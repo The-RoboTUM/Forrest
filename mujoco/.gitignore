@@ -3,3 +3,8 @@
 !.pixi/config.toml
 src/isaaclab/tendons
 **/__pycache__
+collected_data
+outputs
+agent_scripts
+MUJOCO_LOG.TXT
+*.stats
