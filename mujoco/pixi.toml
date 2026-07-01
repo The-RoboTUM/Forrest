@@ -1,0 +1,14 @@
+[workspace]
+authors = ["Andres Gonzalez <andres.gonzalez@robotum.info>"]
+channels = ["conda-forge"]
+name = "forrest-mujoco"
+platforms = ["linux-64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+python = ">=3.10,<3.12"
+mujoco = ">=3.0"
+pytorch = ">=2.0"
+numpy = "*"
