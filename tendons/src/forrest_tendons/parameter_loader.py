@@ -656,6 +656,13 @@ class TerminationParameters:
 
 
 @dataclass
+class TendonBnnParameters:
+    enabled: bool = False
+    num_particles: int = 8
+    npz_path: str | None = None
+
+
+@dataclass
 class TrainingParameters:
     episode_length_s: float | None = None
     play_episode_length_s: float = 40.0
@@ -666,6 +673,7 @@ class TrainingParameters:
     commands: CommandParameters = field(default_factory=CommandParameters)
     command_curriculum: CommandBinCurriculumParameters = field(default_factory=CommandBinCurriculumParameters)
     terminations: TerminationParameters = field(default_factory=TerminationParameters)
+    tendon_bnn: TendonBnnParameters = field(default_factory=TendonBnnParameters)
 
 
 @dataclass
