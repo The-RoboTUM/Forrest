@@ -178,12 +178,13 @@ def plot_torques(ax, torques, joint_names, title, max_length):
 
 def main():
     parser = argparse.ArgumentParser(description="Plot Forrest MuJoCo Tendon Simulation Debug State")
-    parser.add_argument("--dir", type=str, default="outputs", help="Directory containing JSONL data files")
+    parser.add_argument("--input-file-name", type=str, default="gst_data", help="Filename of JSONL data files")
+    parser.add_argument("--plot-file-name", type=str, default="states_gst_plot.png", help="Filename of output plot")
     args = parser.parse_args()
 
-    input_dir = Path(args.dir)
-    left_path = input_dir / "gst_data_left.jsonl"
-    right_path = input_dir / "gst_data_right.jsonl"
+    input_dir = Path("outputs")
+    left_path = input_dir / f"{args.input_file_name}_left.jsonl"
+    right_path = input_dir / f"{args.input_file_name}_right.jsonl"
 
     print(f"Loading data from: {left_path} and {right_path}")
     all_data_left = load_jsonl(left_path)
@@ -269,7 +270,7 @@ def main():
     )
 
     plt.tight_layout()
-    output_plot_path = input_dir / "states_gst_plot.png"
+    output_plot_path = input_dir / f"{args.input_file_name}_plot.png"
     plt.savefig(output_plot_path, dpi=150, bbox_inches="tight")
     print(f"Plot saved to {output_plot_path}")
 

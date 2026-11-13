@@ -286,7 +286,7 @@ def main():
                         help="Path to the MuJoCo XML file")
     parser.add_argument("--debug", action="store_true", help="Enable outputting debug information to JSONL files")
     parser.add_argument("--debug-duration", type=float, default=5.0, help="Simulation duration to log in seconds (default: 5.0)")
-    parser.add_argument("--output-dir", type=str, default="outputs", help="Output directory for debug JSONL files (default: outputs)")
+    parser.add_argument("--output-file-name", type=str, default="gst_data", help="Filename of output JSONL files")
     parser.add_argument("--device", type=str, default="cpu", choices=["cpu", "cuda"], help="Torch device to run the tendon model on (cpu or cuda)")
     parser.add_argument("--jit", action="store_true", help="Enable JIT-compiled path for tendon calculations")
     parser.add_argument("--disable-tendon", action="store_true", help="Disable the tendon model and forces entirely")
@@ -341,10 +341,10 @@ def main():
     logged_done = False
 
     if args.debug:
-        output_path = Path(args.output_dir)
+        output_path = Path("outputs")
         output_path.mkdir(parents=True, exist_ok=True)
-        debug_left_path = output_path / "gst_data_left.jsonl"
-        debug_right_path = output_path / "gst_data_right.jsonl"
+        debug_left_path = output_path / f"{args.output_file_name}_left.jsonl"
+        debug_right_path = output_path / f"{args.output_file_name}_right.jsonl"
         
         # Clear files
         debug_left_path.write_text("", encoding="utf-8")

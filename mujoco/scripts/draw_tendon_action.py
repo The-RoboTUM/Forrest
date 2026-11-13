@@ -19,6 +19,7 @@ Usage:
     python scripts/draw_tendon_action.py --record
     python scripts/draw_tendon_action.py --real-time
     python scripts/draw_tendon_action.py --show-debug-geometry --show-debug-text
+    python scripts/draw_tendon_action.py --stride 5
 """
 
 from __future__ import annotations
@@ -119,6 +120,14 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Disable per-frame geometry assertions while animating/saving.",
     )
+    parser.add_argument(
+        "--stride",
+        "--step",
+        "--nth",
+        type=int,
+        default=1,
+        help="Only draw/save every nth frame (e.g. 2 for every second frame).",
+    )
     return parser.parse_args()
 
 
@@ -148,6 +157,12 @@ def main() -> None:
     all_data = load_jsonl(args.data)
     if not all_data:
         raise ValueError(f"No frames found in {args.data}")
+
+    if args.stride < 1:
+        raise ValueError(f"Stride must be at least 1, got {args.stride}")
+
+    if args.stride > 1:
+        all_data = all_data[::args.stride]
 
     save_path = args.save
     if args.record:
