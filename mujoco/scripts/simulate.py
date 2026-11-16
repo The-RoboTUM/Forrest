@@ -7,11 +7,16 @@ from the analytic tendon model. GST and EDT-2 exist in three versions (wrapped /
 every step a few comparisons on MuJoCo's own wrapping result pick the version matching the cable's
 engagement state (A-D) - see scripts/native_tendons.py. All forces are computed by MuJoCo.
 
+The robot starts from Isaac Lab's initial state (keyframe 'isaac_init', scripts/start_pose.py) and the
+pantograph actuators hold 0.0, as in Isaac. See docs/native_tendons.md for the full explanation.
+
 Usage:
-    python scripts/simulate.py                       # interactive viewer
+    python scripts/simulate.py                       # recommended model, interactive viewer
+    python scripts/simulate.py models/scene_forrest_native_tendons.xml   # model built from the 'default' profile
     python scripts/simulate.py --headless --duration 5
     python scripts/simulate.py --disable-tendon      # same robot, tendon springs/damping switched off
-    python scripts/simulate.py --debug               # log tendon state to outputs/<name>_{left,right}.jsonl
+    python scripts/simulate.py --debug               # log tendon length/stretch/tension/state to outputs/*.jsonl
+    python scripts/simulate.py --keyframe stance --pantograph-target 0.04   # start of the original scripts
 """
 
 import argparse
@@ -24,11 +29,11 @@ import mujoco.viewer
 import numpy as np
 
 from native_tendons import TendonStateSwitcher
+from start_pose import PANTOGRAPH_TARGET, pantograph_actuators, reset_to_isaac_init
 
 REPO = Path(__file__).resolve().parent.parent
-DEFAULT_XML = REPO / "models" / "scene_forrest_native_tendons.xml"
+DEFAULT_XML = REPO / "models" / "scene_forrest_native_tendons_j5_20mm.xml"  # j5 design study (hardware: *_figure1.xml)
 TENDON_NAMES = ("gst", "dft", "kft", "edt1", "edt2")
-PANTOGRAPH_TARGET = 0.04  # pantograph spring actuators (last two controls) are held at this position
 
 
 class TendonLogger:
@@ -78,6 +83,17 @@ def main():
     parser.add_argument("--disable-tendon", action="store_true", help="Switch tendon springs and damping off")
     parser.add_argument("--headless", action="store_true", help="Run without the viewer")
     parser.add_argument("--duration", type=float, default=0.05, help="Headless simulation duration in seconds")
+    parser.add_argument(
+        "--keyframe",
+        default="isaac_init",
+        help="Start pose: 'isaac_init' (Isaac Lab's init_state, default) or any keyframe in the XML, e.g. 'stance'",
+    )
+    parser.add_argument(
+        "--pantograph-target",
+        type=float,
+        default=PANTOGRAPH_TARGET,
+        help="Pantograph slide held by its actuators [m]; Isaac uses 0.0 (old MuJoCo scripts used 0.04)",
+    )
     args = parser.parse_args()
 
     print(f"Loading MuJoCo model from: {args.xml}")
@@ -95,14 +111,19 @@ def main():
         names = sorted({model.tendon(i).name.removesuffix("_j5").removesuffix("_j6") for i in range(model.ntendon)})
         print(f"Native tendons active: {', '.join(names)} (GST/EDT-2 switch A-D versions every step)")
 
-    if model.nkey > 0:
-        try:
-            key_id = model.key("stance").id
-        except KeyError:
-            key_id = 0
-        print(f"Resetting simulation to keyframe '{model.key(key_id).name}'")
+    if mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_KEY, args.keyframe) >= 0:
+        key_id = model.key(args.keyframe).id
         mujoco.mj_resetDataKeyframe(model, data, key_id)
         data.ctrl[:] = model.key_ctrl[key_id]
+        print(f"Start pose: keyframe '{args.keyframe}'")
+    elif args.keyframe == "isaac_init":
+        reset_to_isaac_init(model, data, args.pantograph_target)
+        print("Start pose: Isaac init_state (computed; this XML has no 'isaac_init' keyframe)")
+    else:
+        raise SystemExit(f"Keyframe '{args.keyframe}' not found in {args.xml}")
+    pant = pantograph_actuators(model)
+    data.ctrl[pant] = args.pantograph_target
+    print(f"Pantograph actuators hold {args.pantograph_target:.3f} m")
     switcher.forward_passive(model, data)  # pick the right tendon versions for the initial pose
 
     logger = TendonLogger(model, REPO / "outputs", args.output_file_name, switcher) if args.debug else None
@@ -110,7 +131,7 @@ def main():
 
     def controller_callback(m, d):
         nonlocal logged_done
-        d.ctrl[-2:] = PANTOGRAPH_TARGET
+        d.ctrl[pant] = args.pantograph_target
         # Switch tendon versions from this step's geometry. The passive forces of the current step are
         # already computed, so the switch takes effect next step (2 ms); since the versions have equal
         # length at the switching point, this lag does not cause a force jump.
@@ -135,6 +156,7 @@ def main():
         print(f"Simulation completed. Elapsed real time: {elapsed:.3f}s (Realtime factor: {data.time / elapsed:.3f}x)")
     else:
         print("Launching interactive MuJoCo viewer...  (tendons are drawn; enable site/geom group 3 to see pulleys)")
+        model.geom_rgba[model.geom_group == 2, 3] = 0.0  # hide the collision shapes (drawing only, contacts unchanged)
         mujoco.viewer.launch(model, data, show_left_ui=True, show_right_ui=True)
 
 

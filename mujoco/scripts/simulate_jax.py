@@ -314,7 +314,7 @@ def leg_tensordict_to_python_dict(tensordict):
 
 def main():
     parser = argparse.ArgumentParser(description="Forrest Robot MuJoCo Tendon Simulation (JAX)")
-    parser.add_argument("xml", nargs="?", default="/home/linus/prg/RoboTUM/humanoid/robot_models/forrest_urdf/urdf/scene_forrest_isaac.xml",
+    parser.add_argument("xml", nargs="?", default=str(Path(os.environ.get("FORREST_ROBOT_MODELS", Path(__file__).resolve().parents[2] / "humanoid_robot_models")) / "forrest_urdf" / "urdf" / "scene_forrest_isaac.xml"),
                         help="Path to the MuJoCo XML file")
     parser.add_argument("--debug", action="store_true", help="Enable outputting debug information to JSONL files")
     parser.add_argument("--debug-duration", type=float, default=5.0, help="Simulation duration to log in seconds (default: 5.0)")

@@ -8,3 +8,10 @@ outputs
 agent_scripts
 MUJOCO_LOG.TXT
 *.stats
+# local environments, training output, simulator dumps
+.venv/
+logs/
+MJMODEL.TXT
+*.pt
+!policies/*/policy.pt
+policies/*/videos/

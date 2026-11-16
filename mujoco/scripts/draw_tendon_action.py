@@ -33,7 +33,8 @@ from pathlib import Path
 
 # Append src/ to Python path to import isaaclab.tendons
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
-sys.path.append("/home/linus/IsaacNext/source/isaaclab")
+# analytic visualization package from the IsaacNext checkout next to this repo (override: ISAACNEXT_DIR)
+sys.path.append(os.path.join(os.environ.get("ISAACNEXT_DIR", os.path.join(os.path.dirname(__file__), "..", "..", "IsaacNext")), "source", "isaaclab"))
 
 # Mock isaaclab.curriculums to support standalone parameter loading
 from unittest.mock import MagicMock

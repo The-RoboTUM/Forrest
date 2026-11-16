@@ -1,0 +1,14 @@
+# Lightweight CPU environment for building, validating and running the native-tendon model
+# (the pixi environment in pixi.toml is the CUDA setup for GPU machines).
+#   python3 -m venv .venv && .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   .venv/bin/pip install -r requirements-cpu.txt
+mujoco>=3.3
+numpy
+matplotlib
+pyyaml
+numpy-stl            # tools/decimate_meshes.py
+fast-simplification  # tools/decimate_meshes.py
+mujoco-warp          # forrest_rl (scripts/play_viewer.py runs it on the CPU)
+warp-lang
+imageio[ffmpeg]      # scripts/play.py videos
+# rsl-rl-lib / tensordict are only needed for training (requirements-gpu.txt)

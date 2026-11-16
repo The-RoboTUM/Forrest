@@ -1,6 +1,6 @@
 ---
 name: forrest-tendon-model
-description: Physics and geometry of Forrest's leg tendon network (KFT, GST, DFT, EDT-1, EDT-2): elastic potential energies, engagement states A–D, h-distance switching conditions, wrapping angles, and pulley-pair geometric constants. Use when reading, debugging, extending or validating the analytic tendon model (src/isaaclab/tendons/models/analytic, analytic_jax), the native MuJoCo tendons (tools/build_native_tendons.py, scripts/native_tendons.py, models/scene_forrest_native_tendons.xml), or comparing the two.
+description: Physics and geometry of Forrest's leg tendon network (KFT, GST, DFT, EDT-1, EDT-2): elastic potential energies, engagement states A–D, h-distance switching conditions, wrapping angles, and pulley-pair geometric constants. Use when reading, debugging, extending or validating the analytic tendon model (src/isaaclab/tendons/models/analytic, analytic_jax), the native MuJoCo tendons (tools/build_native_tendons.py, scripts/native_tendons.py, models/scene_forrest_native_tendons.xml), or comparing the two. Also covers the real pulley radii measured from the CAD meshes (tools/measure_pulley_profiles.py), the j5 snap-through / leg-collapse problem, and the history of earlier sessions.
 ---
 
 # Forrest tendon model
@@ -201,9 +201,11 @@ Code: `same_sided_wrap`, `opposite_sided_wrap` in `models/analytic/tendon_data.p
 | Same model in JAX | `src/isaaclab/tendons/models/analytic_jax/` — must stay numerically identical to the torch version; mirror any change in both |
 | Index constants | `models/analytic*/indices.py` (`I_THETA_*`, `I_Q_*`, `I_RADIUS_*`, `I_TENDON_SECTION_LENGTH_*`, `I_TENDON_TANGENCY_ANGLE_*`) |
 | Torques into the sim | `src/isaaclab/tendons/torque_mapper.py`, `manager.py`, `plugin/action_term.py` |
-| Native MuJoCo tendons | `tools/build_native_tendons.py` → `models/scene_forrest_native_tendons.xml`; runtime state switch `scripts/native_tendons.py`; sim `scripts/simulate.py` |
+| Native MuJoCo tendons | `tools/build_native_tendons.py` → `models/scene_forrest_native_tendons_figure1.xml` (recommended; `models/scene_forrest_native_tendons.xml` = team `default` profile); runtime state switch `scripts/native_tendons.py`; sim `scripts/simulate.py`; full explanation `docs/native_tendons.md` |
+| Parameter profiles | `src/configs/forrest/default/` (team), `src/configs/forrest/figure1/` (default + Figure-1 attachments + derived rest lengths); `tools/derive_rest_lengths.py` |
+| Start pose | `scripts/start_pose.py` (Isaac `init_state`: j5 −19.9°, j6 +25°, pantograph 0); keyframe `isaac_init` |
 | Analytic sims | `scripts/simulate_analytic.py` (torch), `scripts/simulate_jax.py` |
-| Validation | `tools/compare_tendon_dynamics.py`, `tools/plot_tendon_comparison.py`, `tools/plot_tendon_states.py`, `scripts/compare_live.py`, `scripts/plot_states.py` |
+| Validation | `tools/compare_tendon_dynamics.py`, `tools/plot_tendon_comparison.py`, `tools/plot_tendon_states.py`, `tools/check_urdf_vs_mjcf.py`, `scripts/plot_states.py` |
 
 ### Sign conventions in code (easy to get wrong)
 - `delta_l` = `L0 − L` for KFT/DFT/EDT (`*_length − L_s`) and `L_SS − L0_S` style for GST. In all cases the
@@ -223,6 +225,105 @@ Code: `same_sided_wrap`, `opposite_sided_wrap` in `models/analytic/tendon_data.p
   if it touches both pulleys, else the **longer** of `_j5`/`_j6`. Switching happens at zero wrap angle,
   so length and moment arms stay continuous.
 
+## 6b. Hardware geometry: pulleys are real parts, read them from the CAD
+The pulleys exist on the robot and are in the leg meshes (`../humanoid_robot_models/forrest_urdf/meshes`,
+full resolution; `meshes_decimated` is what the MJCF loads). **Never choose, tune or "dimension" a
+pulley radius**. Measure it with `tools/measure_pulley_profiles.py`, which cuts the STL with a half-plane
+through the joint axis. A groove is a rectangular notch between flanges, and its bottom is the wrap radius.
+
+| pulley (what it looks like) | mesh | measured groove radius | config (`default/base.yaml`) |
+|---|---|---|---|
+| j4 compound GST pulley: rotating profile with an **outer and an inner ring** (sectors, not full circles; outer ~−95…−25°, inner ~−95…+65° about the axis) | `main_gst_pully_assy_*` (own body, joint `r4p_intertarsal_pulley`) | outer **100.0 mm**, inner **50.0 mm** (3 mm grooves, 4 mm flanges) | `gst_4` 0.10, `gst_4prime` 0.05 ✔ |
+| j5 lower pulley: **one ring** radius (two parallel 3 mm grooves side by side over part of the arc, one elsewhere) | `s34_foot_connector_assy_*` about `r5_metatarsophalangeal` | **40.0 mm** (flanges 44 mm) | `gst_5`, `dft_5`, `edt1_5`, `edt2_5` 0.04 ✔ (one shared radius is physically right) |
+| j6 drum on the digit | `s45_digit_assy_*` about `r6_interphalangeal` | **10.0 mm** (flanges 13 mm) | `gst_6`, `dft_6`, `edt2_6` 0.01 ✔ |
+| j8 KFT winch | `knee_motor_winch_big_motor_*` | semicircular channel, bottom 32.2 mm, rim 40 mm → cable centre ≈ 35–36 mm | `kft_8` 0.035 ✔ |
+| j3 GST pulley | not identified in `outside_hip_v2_assy_axial_*` / `s12_front_assy_*` | – | `gst_3` 0.029 (unverified) |
+
+The URDF has no tendons, springs or radii. Only the meshes carry the radii.
+
+**GST anchors on the j4 pulley (Figure 1 of the notes + CAD; implemented 2026-11-15).** The GST is two cables
+ending on the free-turning compound pulley (`*4p_intertarsal_pulley`). Each cable is anchored at the **2nd-to-last
+bar** of its ring. The incoming cable (from hip/j3) is on the outer ring (r4 = 100 mm), on the middle of the three
+outer bars. The outgoing cable (to j5/j6/toe) is on the inner ring (r4′ = 50 mm), on the 2nd bar from the inner
+ring's free end. The two anchors are **72° apart**, not on one spoke. In the right pulley's world frame at r4p = 0:
+outer sector −95…−23°, bars −92/**−57**/−25 (knob); inner sector −95…+65°, bars −92/−57/−25/**+15**/+58. In
+Figure 1 (reference stance = Isaac start pose) both cables leave their anchors tangentially, with zero wrap.
+Native model (`tools/build_native_tendons.py`, `pulley_anchors`, `add_pulley_lock`):
+- Both ring cylinders sit on the pulley body, centred on its own joint axis. The anchor sites `*_gst_anchor_big/small`
+  are the real bar points, detected from the mesh.
+- The GST is still one spring tendon: upper branch → outer anchor, `<pulley divisor="0.5"/>`, inner anchor → toe.
+- The pulley angle follows the inextensible lower cable through a fixed tendon `*_gst_pulley_lock`
+  (`r4p − r4f + 0.8·r5 + 0.2·r6 = C`, coefficients = analytic dq4′/dq = r5/r4′, r6/r4′; exact in state A) held by
+  a tendon equality. At the reference the inner wrap is 0 and the pulley angle is −3.7° (≈ CAD pose); the outer
+  cable reaches its anchor 10° short of tangency, so it runs straight to it.
+- **Any qpos written by hand must go through `native_tendons.apply_pulley_lock`.** `start_pose.isaac_init_qpos`,
+  keyframes and the builder's sampling already do.
+- The rest length is fitted only where both cables are on their rings. There, native = analytic (Isaac) to
+  0.0–0.5 mm. Elsewhere a cable runs straight to its anchor (shorter lever) and native differs from analytic **by
+  design** (about 40–60% of random poses; GST j4/j5 moment-arm rms "errors" of 20–25 mm in the build report).
+  Not modelled: a cable running off a ring end (outer 38° beyond the anchor, inner 50°).
+- Result: the stand test is unchanged (j5 still flips at ~0.2 s, GST state A 11% of the first second, verdict tipping
+  at 2.0 s). The anchors do not cause or fix the j5 problem. MJWarp handles the equality (checked on the CPU device).
+
+## 6c. Session history and open problems (keep up to date)
+Carried over from the RL/porting sessions:
+- **j5 snap-through at stance (main open problem).** At the start pose the GST torque on j5 (2 × r5 per
+  newton of spring force, because the 2:1 j4 split doubles the lower-cable tension) beats the load moment
+  (foot contact ≈ 0.09 m in front of j5) by ~1.3–1.75×. j5 flips to +20° right after touchdown, the GST sits
+  in state B, and `tools/stand_test.py` reports LEG COLLAPSE (state A ~4% of the first second).
+- A 20 mm j5 radius (from scaled BirdBot table S2: GST 2.5 mm, DFT/EDT 5 mm at the bistable joint) made
+  the leg hold. **It was reverted on 2026-11-15** because the CAD shows 40 mm. The `figure1` profile now
+  inherits all radii from `default`, and the DFT rest length was re-derived (0.3030 m). Don't reintroduce
+  radius tuning. Look for the cause in what is *not* measured from the CAD: tendon attachment points
+  (the `figure1` ones were read off a drawing), which side of j5 is the stance stop, foot contact
+  position, GST preload/rest length, the KFT/j3 path, or a sign/offset error in `kinematics.py`.
+- **Isaac has the same j5 flip (checked 2026-11-15).** Isaac (`~/Documents/RoboTUM/IsaacNext`) uses the identical
+  analytic tendon code and the same `default/base.yaml`, except `boom.lock_x_angle: true`. Its body-torque mapping
+  (`tendons/torque_mapper.py`, ±τ about link +y, j3/j4 flipped because their axes are −y) equals −dE/dq in joint
+  space, as in `scripts/simulate_analytic.py`. Recreating Isaac's setup in MuJoCo (analytic model, `default`
+  profile, planar boom with pitch locked, 5 ms step, tendon torque held 4 substeps) flips j5 at 0.01 s, as does
+  every other variant (free base, 2 ms, `figure1`). Isaac's own zero-action run on the pod also sagged and fell
+  at about 1.2–1.4 s, with the knees bending about 35° and r6 folding 144°. The cause is upstream, in the shared
+  model or parameters, not in the MuJoCo port.
+- Cable stiffness: DFT/EDT/KFT are 100 kN/m springs (300–500 kN/m commented out in the config; real cables are
+  ≳1 MN/m). Stiffening them to 2 MN/m is stable at 2 ms but doesn't stop the flip. Neither does removing the 26 mm GST preload.
+- Swing does reset j5 (a 0.6 rad forward hip swing brings it to −17°, GST in A), but j5 flips again within 0.4 s of landing.
+- **BirdBot calibration applied to `figure1` (2026-11-15).** Paper Methods: GST "zero slack, legs in the air, all
+  segments extended"; DFT "100 N just before j3 snap-through" on the standing robot, femur vertical; KFT slack
+  removed with femur vertical; ETs set so ankle extension extends the digits. Hanging with the GST slack, the leg
+  settles at the start pose, so `upper_gst` 0.56264 → 0.58861 would give 0 N there. **Applied (2026-11-15; briefly
+  reverted to Isaac's 26 mm preload, then removed again on user request): `figure1` has `upper_gst` 0.58861.** KFT is
+  exactly taut. The DFT rule can't be met because j5 is past snap-through on the GST alone, so the DFT stays
+  exactly taut. `derive_rest_lengths.py --write` drops `upper_gst`: re-add it after running.
+- **Balance (paper Eq. 1–4: GST/load = 1 at balanced and bistable joints, 0.5 at the distal joint) cannot be
+  reached by any tension.** Measured on the boom with j5 held: j5 GST/load 1.3–2.6, j6 ≈ 0.95–1.0. j6 is free, so it
+  rotates until GST·2r6 = F·d6, which pins F_GST to the load. Then j5's ratio ≈ (r5/r6)(d6/d5) = 4·d6/d5,
+  independent of GST/DFT tension, cable length or Ks. Sweeps of GST cable −10…+80 mm and Ks ×0.25…×4 all flip j5
+  within 0.25 s. Fixing it needs geometry: the r5/r6 ratio, the foot contact (d6/d5), or the digit reaching a flat-foot stop
+  (BirdBot's underbalanced distal joint). Note j6 is limited to −45° in the MJCF but ±180° in urdfheim.
+- BirdBot comparison (Sci. Robotics abg4055 + table S2, scale ×4.48): j4 2:1 split and KFT radius match.
+  BirdBot's GST pulley at its bistable joint is half its DFT/EDT pulley, while Forrest's CAD has one 40 mm ring.
+- Analytic DFT state B has a constant +15.7 mm length offset (jump at the A→B switch). The native model
+  is continuous there. Reported, not patched.
+- Native DFT now has three versions (wrapped, `_j5`, `_j6`) and is in `SWITCHED` in `scripts/native_tendons.py`.
+- URDF versions: urdfheim 2025-10-01 vs `forrest_isaac.urdf` (what MJCF uses) differ in knee (−70…+40° vs
+  −90…+20°) and toe limits (±180° vs −45…+150°). The pantograph is fixed in urdfheim and a 0–7 cm slider
+  held at 0 here. Hip and knee flexor share two motors via a differential on hardware, but are independent
+  actuators in sim. Ask the hardware team which version is current.
+- Still for the hardware team: j5 stance-stop side, current knee/toe limits, attachment points, j3 pulley.
+
+## 6d. j5 design study and tools (2026-11-15)
+- `src/configs/forrest/j5_20mm` → `models/scene_forrest_native_tendons_j5_20mm.xml`: hardware model (`figure1`) with
+  the j5 ring at 20 mm (mentor-approved design study; hardware/IsaacNext = 40 mm). It is now the **default** in
+  `forrest_rl/warp_sim.py` (RL env, stand test) and `scripts/simulate.py`. The hardware model stays `*_figure1.xml`.
+  Stand test with the j5 ring at 40 / 30 / 20 / 11 mm: GST state A in the first second 11 / 20 / 100 / 100 %. At 20 and
+  11 mm, j5 holds −20° and the robot tips instead of collapsing.
+- `scripts/tendon_playground.py`: viewer with the base pinned (`--air` to lift it) and a "tighten [mm]" slider per
+  tendon and leg (±60 mm rest-length shift). Prints forces, stretch, states and passive joint angles.
+- j6 is free (no actuator or spring, Isaac's 0.1 damping). In a policy rollout it moves −46…+156° (zero GST
+  preload) or −30…+62° (26 mm preload). EDT-1 does not cross j6. EDT-1/EDT-2 are 55/42 mm slack at the start
+  pose, so they are too long, not too short, and engage rarely (EDT-1 never in random poses).
+
 ## 7. Working rules for agents
 1. Treat the code as ground truth and the notes as the derivation; when they disagree, report it rather
    than "fixing" code to match the notes.
@@ -234,7 +335,8 @@ Code: `same_sided_wrap`, `opposite_sided_wrap` in `models/analytic/tendon_data.p
    are differentiated, so NaN gradients at `sqrt(0)` / `acos(±1)` propagate into torques.
 4. `atan2`-based auxiliary angles intentionally flip sign when the reference joint passes π (θ5, θ6, θ6b).
    Do not "normalise" these; cosine-law lengths are unaffected.
-5. Run Python via the pixi env (`pixi run python …`); scripts add `src/` to `sys.path` themselves.
+5. Run Python via the pixi env (`pixi run python …`) on GPU machines, or the CPU venv from the README
+   (`requirements-cpu.txt`, run with `unset PYTHONPATH` if ROS is installed); scripts add `src/` to `sys.path`.
 
 ## 8. Known errata in the notes (v. 7 Nov 2026)
 - Eq 31c/d: `l² = (l^j)² + r²` should be `(l^j)² − r²` (tangent length).

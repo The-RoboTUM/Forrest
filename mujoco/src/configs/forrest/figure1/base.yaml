@@ -1,0 +1,28 @@
+# Forrest parameter profile "figure1": tendon attachment points measured from Figure 1 of
+# "Tendon-based Forrest Dynamics" (hardware team drawing), everything else from ../default.
+# Rest lengths are filled in by tools/derive_rest_lengths.py (see below).
+includes: ../default
+
+tendons:
+  baseline:
+    lengths:  # derived by tools/derive_rest_lengths.py at the Isaac start pose: edt1, edt2 keep the reference stretch; dft, kft exactly taut
+      edt1: 0.539299
+      edt2: 0.603429
+      dft: 0.303034
+      kft: 0.443279
+      # GST cable calibrated as in BirdBot (Badri-Spröwitz 2022, Methods): "zero slack length, with the robot's
+      # legs in the air and all leg segments extended". Hanging with the GST slack, Forrest's leg settles at the
+      # start pose, so the GST is exactly taut (0 N) there. Isaac/default: 0.56264 (26 mm / ~990 N preload).
+      # Not touched by tools/derive_rest_lengths.py --write: re-add this line if that tool drops it.
+      upper_gst: 0.58861
+    connector_link_lengths_longitudinal:
+      dft_c5: 0.057   # was 0.13  - hole on the back edge of the tarsus bar, ~6 cm above j5
+      edt1_c4: 0.071  # was 0.17  - hole on the front shin bar, ~7 cm above j4
+      edt2_c4: 0.072  # was 0.22  - same hole (EDT-2 starts ~1 cm from EDT-1)
+    connector_link_lengths_lateral:
+      dft_c5: 0.022   # was 0.04 (behind the j4-j5 line)
+      edt1_c4: 0.006  # was 0.04 (in front of the j3-j4 line)
+      edt2_c4: 0.017  # was 0.04
+    # Pulley radii are NOT overridden here: they come from ../default and match the CAD meshes
+    # (humanoid_robot_models/forrest_urdf/meshes): j4 100/50 mm, j5 40 mm, j6 10 mm, j8 winch ~35 mm.
+    # An earlier experiment set j5 to 20 mm to stop the j5 snap-through; that radius is not on the robot.
