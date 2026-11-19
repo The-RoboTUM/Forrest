@@ -49,6 +49,11 @@ standing height, linearly in metres: (1 - contact) * max(dz - lift_max, 0), aver
 Foot width (addition, weight ``feet_width``, 0 = off): penalises the left-right foot spacing (heading frame) below
 ``feet_min_width``, linearly in metres; a negative spacing means the legs are crossed.
 
+Push-off (addition, weight ``push_off``, 0 = off): sprint-style leg sweep. At every lift-off it pays for how far the
+foot is behind the hip along the commanded direction, saturating at ``push_off_dist``; only the first lift-off per leg
+per clock swing is paid (no farming by tapping), scaled like step_length (time-average = the score per second). ``swing_fold_signed`` (with ``swing_fold_relative``)
+lets swing_fold go down to -1 when the swing leg is longer than the other leg, i.e. a straight kicked leg.
+
 Motor speed limits (``motor_velocity_limits``, default on): the hip and knee-flexor motors follow a DC-motor
 torque-speed curve up to the profile's velocity_limit_sim, see forrest_rl/warp_sim.py.
 
@@ -130,6 +135,7 @@ class EnvCfg:
             "swing_fold": 0.0,
             "swing_overlift": 0.0,
             "feet_width": 0.0,
+            "push_off": 0.0,
         }
     )
     base_height_target: float = 1.4
@@ -152,6 +158,8 @@ class EnvCfg:
     swing_clearance_hip_sigma: float = 0.0  # m, >0: clearance only counts with the foot near/under the hip (mid-swing)
     feet_min_width: float = 0.10  # m, feet_width penalises left-right foot spacing (heading frame) below this
     swing_lift_max: float = 0.35  # m, swing_overlift penalises foot lift above standing height beyond this
+    swing_fold_signed: bool = False  # (with swing_fold_relative) a swing leg LONGER than the other leg scores down to -1
+    push_off_dist: float = 0.4  # m, push_off saturates when the foot leaves the ground this far behind the hip
     swing_fold_relative: bool = False  # measure the fold against the other leg (crouch-proof) instead of the standing leg
     swing_fold_length: float = 0.25  # m (the knee flexor can fold the leg ~0.30 m), leg shortening (hip-to-foot) in swing at which swing_fold saturates
     contact_dist: float = 0.003  # m, a foot geom closer than this to the floor counts as contact
@@ -253,6 +261,7 @@ class ForrestEnv:
         self.prev_contact = torch.ones(n, 2, dtype=torch.bool, device=device)
         self.liftoff_pos = torch.zeros(n, 2, 3, **f32)
         self.step_credit = torch.ones(n, 2, **f32)  # one paid touchdown per leg per clock cycle (step_length)
+        self.push_credit = torch.ones(n, 2, **f32)  # one paid lift-off per leg per clock cycle (push_off)
         self.prev_clock_swing = torch.zeros(n, 2, dtype=torch.bool, device=device)
         self.foot_z0 = torch.zeros(n, 2, **f32)  # foot body height when standing in the start pose
         self.leg_len0 = torch.ones(n, 2, **f32)  # hip-to-foot distance when standing in the start pose
@@ -260,6 +269,7 @@ class ForrestEnv:
         self.last_lift = torch.tensor(0.0, device=device)
         self.last_fold = torch.tensor(0.0, device=device)
         self.last_fold_rel = torch.tensor(0.0, device=device)
+        self.last_push = torch.tensor(0.0, device=device)
         self.episode_sums = {}
         self.vmax = cfg.curriculum_start if cfg.curriculum else cfg.lin_vel_x[1]
         self.curriculum_track, self.curriculum_count, self.steps = 0.0, 0, 0
@@ -334,6 +344,7 @@ class ForrestEnv:
         self.leg_len0[ids] = torch.linalg.norm(self.prev_foot_pos[ids] - sim.xpos[ids][:, self.hip_body], dim=-1)
         self.prev_contact[ids] = True
         self.step_credit[ids] = 1.0
+        self.push_credit[ids] = 1.0
         self.prev_clock_swing[ids] = False
 
     # ------------------------------------------------------------------------------------------
@@ -423,12 +434,21 @@ class ForrestEnv:
         e = advance - target
         score = c.step_length_peak_frac * torch.exp(-((e / std) ** 2)) + (1 - c.step_length_peak_frac) * torch.exp(-((e / wide) ** 2))
         clock_swing = stance < 0.5
-        self.step_credit = torch.where(clock_swing & ~self.prev_clock_swing, torch.ones_like(self.step_credit), self.step_credit)
+        swing_entry = clock_swing & ~self.prev_clock_swing
+        self.step_credit = torch.where(swing_entry, torch.ones_like(self.step_credit), self.step_credit)
+        self.push_credit = torch.where(swing_entry, torch.ones_like(self.push_credit), self.push_credit)
         self.prev_clock_swing = clock_swing
         paid = touchdown.float() * self.step_credit
         self.step_credit = self.step_credit * (1.0 - touchdown.float())
         step_r = score * paid / (freq[:, None] * self.dt)
         moving = (speed > 0.1) & ~self.standing
+        # push-off: at lift-off, how far behind the hip the foot is along the commanded direction (sprinting leg sweep)
+        liftoff = (~feet & self.prev_contact & clock_swing).float() * self.push_credit  # first clock-swing lift-off only
+        self.push_credit = self.push_credit * (1.0 - liftoff)
+        behind = ((sim.xpos[:, self.hip_body] - foot_pos)[..., :2] * cmd_dir[:, None, :]).sum(-1)
+        push_r = torch.clamp(behind / c.push_off_dist, 0.0, 1.0) * liftoff / (freq[:, None] * self.dt)
+        push = torch.where(moving, push_r.mean(1), torch.zeros_like(speed))
+        self.last_push = (behind * liftoff).sum() / liftoff.sum().clamp(min=1.0)
         # swing clearance: foot height above standing height while the clock says swing and the foot is off the floor
         lift_h = torch.clamp((foot_pos[..., 2] - self.foot_z0) / c.swing_height, 0.0, 1.0)
         if c.swing_clearance_hip_sigma > 0:  # mid-swing only: a foot kicked out ahead of the hip earns no clearance
@@ -446,7 +466,7 @@ class ForrestEnv:
         # reference: the standing leg length, or (swing_fold_relative) the other leg's current length, so that
         # crouching on both legs earns nothing - only a swing leg shorter than the supporting leg counts
         ref_len = leg_len.flip(1).detach() if c.swing_fold_relative else self.leg_len0
-        fold_h = torch.clamp((ref_len - leg_len) / c.swing_fold_length, 0.0, 1.0)
+        fold_h = torch.clamp((ref_len - leg_len) / c.swing_fold_length, -1.0 if c.swing_fold_signed else 0.0, 1.0)
         fold = ((1 - stance) * (1 - contact) * fold_h).mean(1)
         self.last_fold = ((self.leg_len0 - leg_len) * (1 - contact)).sum() / (1 - contact).sum().clamp(min=1.0)
         self.last_fold_rel = ((leg_len.flip(1) - leg_len) * (1 - contact)).sum() / (1 - contact).sum().clamp(min=1.0)
@@ -472,6 +492,7 @@ class ForrestEnv:
             "swing_fold": fold,
             "swing_overlift": overlift,
             "feet_width": narrow,
+            "push_off": push,
         }
         reward = torch.zeros(self.num_envs, device=self.device)
         for name, value in terms.items():
@@ -542,6 +563,7 @@ class ForrestEnv:
         extras["log"]["/Metrics/swing_fold"] = terms["swing_fold"].mean()
         extras["log"]["/Metrics/swing_overlift_m"] = terms["swing_overlift"].mean()
         extras["log"]["/Metrics/feet_width_m"] = self.last_feet_width.mean()
+        extras["log"]["/Metrics/liftoff_behind_hip_m"] = self.last_push  # foot behind the hip at lift-off
         extras["log"]["/Metrics/feet_crossed_frac"] = (self.last_feet_width < 0).float().mean()
         extras["log"]["/Metrics/swing_leg_shortening_m"] = self.last_fold  # mean over feet off the floor
         extras["log"]["/Metrics/swing_leg_vs_other_m"] = self.last_fold_rel  # swing leg shorter than the other leg by

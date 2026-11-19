@@ -4,10 +4,10 @@ MuJoCo simulation and RL training of **Forrest**, RoboTUM's ostrich-inspired bip
 simulated natively by MuJoCo, and walking policies are trained with PPO on the GPU with MuJoCo Warp
 (16 384 robots in parallel).
 
-![Forrest walking and running with the final policy](assets/forrest_final.gif)
+![Forrest walking and running with the current policy](assets/forrest_final.gif)
 
-*The final policy (`policies/j5_20mm_final_it3000`) with realistic motor speed limits, walking at 1 m/s and
-running at 3.5 m/s. In testing it tracked commands from 1 to 3.5 m/s to within about 0.1–0.2 m/s, without falling.*
+*The current policy (`policies/j5_20mm_v3b_it1750`) with realistic motor speed limits, commanded 1.5 m/s (left)
+and 4.0 m/s (right). In 8 s tests it ran 1.41 m/s at 1.5, 1.88 m/s at 2.0 and 2.20 m/s at 2.5, without falling.*
 
 ## What was done, from A to Z
 
@@ -41,6 +41,10 @@ one RTX 5090 with left-right symmetry augmentation, a mirror loss and a speed cu
   lifts above 35 cm, and add a leg-fold reward.
 - Many tiny steps → the target stride was out of reach. Fix: faster clock, stronger step-length reward.
 - Leg-fold reward → the robot crouched 25 cm and shuffled. Fix: measure the swing leg against the other leg.
+- In a fresh run the straight-leg kick came back (feet up to 1 m high). Fix: a swing leg longer than the
+  supporting leg now costs reward, and lifts above 35 cm cost 5× more.
+- No push from the rear leg → new push-off reward: the foot should leave the ground well behind the hip, like a
+  sprinting ostrich. Its first version could be farmed by tapping; it now pays once per step.
 
 **7. Realism for the real robot.** The MuJoCo port had no motor speed limits, and the knee-flexor winch was
 spinning at 169 rad/s against a real limit of 13 rad/s. The motors now follow a DC-motor torque–speed curve with
@@ -48,11 +52,12 @@ the IsaacNext limits, and each simulated robot gets a randomly shifted torso cen
 final policy stays within the torque limits and only exceeds a speed limit briefly when an impact pushes a joint; it uses full hip torque most of the time and runs the knee
 flexor at its speed limit, which is worth checking against the real motors.
 
-**8. Result.** `policies/j5_20mm_final_it3000` walks and runs up to about 3.5 m/s at a steady 1.2 m body height,
-with real steps and no falls in testing. It runs straight from the repo on a laptop:
+**8. Result.** `policies/j5_20mm_v3b_it1750` runs with long, clock-timed strides (about 1.5–2 m per step at
+2 m/s), a folded swing leg and a push-off from behind the hip, at a steady 1.2 m body height. It runs straight from
+the repo on a laptop:
 
 ```bash
-python scripts/play_viewer.py policies/j5_20mm_final_it3000 --speed 2.0
+python scripts/play_viewer.py policies/j5_20mm_v3b_it1750 --speed 2.0
 ```
 
 ## Repository layout
@@ -143,24 +148,26 @@ python scripts/simulate.py
 python scripts/simulate.py models/scene_forrest_native_tendons.xml     # IsaacNext values
 
 # watch a trained policy live (arrows: speed / turn, R reset, P pause); trained policies are in policies/
-python scripts/play_viewer.py policies/j5_20mm_final_it3000 --speed 2.0
+python scripts/play_viewer.py policies/j5_20mm_v3b_it1750 --speed 2.0
 
-# train (GPU); the configuration of the current run (warm-started from an earlier run with --resume):
+# train (GPU); the settings of the current policy (trained in stages: fresh run, resumed at 800 and 1200
+# while the push-off and anti-kick terms were added; this command uses the final settings from the start):
 python scripts/train.py --num-envs 16384 --max-iterations 3000 --symmetry --mirror-loss 0.1 \
   --weight track_lin_vel_xy_exp=5.0 --weight track_ang_vel_z_exp=1.0 --weight track_base_height_exp=2.0 \
-  --weight gait_clock=4.0 --weight step_length=5.0 --weight swing_fold=3.0 --weight swing_clearance=1.0 \
-  --weight hip_deviation_l1=-1.0 --weight joint_deviation_l1=-0.5 --weight flat_orientation_l2=-5.0 \
-  --weight ang_vel_xy_l2=-0.1 --weight feet_width=-5.0 --weight swing_overlift=-2.0 \
+  --weight gait_clock=4.0 --weight step_length=5.0 --weight swing_fold=5.0 --weight swing_clearance=1.0 \
+  --weight push_off=3.0 --weight hip_deviation_l1=-3.0 --weight joint_deviation_l1=-0.5 \
+  --weight flat_orientation_l2=-5.0 --weight ang_vel_xy_l2=-0.1 --weight feet_width=-5.0 --weight swing_overlift=-10.0 \
   --weight lin_vel_z_l2=0.0 --weight dof_acc_l2=0.0 --weight dof_torques_l2=0.0 \
-  --env motor_velocity_limits=true --env base_com_range=0.05,0.05,0.01 --env swing_fold_relative=true \
+  --env motor_velocity_limits=true --env base_com_range=0.05,0.05,0.01 \
+  --env swing_fold_relative=true --env swing_fold_signed=true --env push_off_dist=0.55 \
   --env swing_height=0.05 --env swing_clearance_hip_sigma=0.3 --env swing_lift_max=0.35 \
-  --env lin_vel_x=0,5.0 --env curriculum_start=3.0 --env gait_freq_base=0.8 --env gait_freq_per_mps=0.15 \
-  --env feet_min_width=0.10 --env lin_vel_std=1.0 --run-name final
+  --env lin_vel_x=0,5.0 --env curriculum_start=2.6 --env gait_freq_base=0.8 --env gait_freq_per_mps=0.15 \
+  --env feet_min_width=0.10 --env lin_vel_std=1.0 --run-name v3b
 tools/periodic_videos.sh logs/rsl_rl/forrest_mujoco/<run> 180 "1.0 2.5 4.0"    # videos while training
 tensorboard --logdir logs/rsl_rl
 
 # evaluate without a viewer: gait statistics + video (works on CPU too)
-python scripts/play.py policies/j5_20mm_final_it3000 --speed 2.0
+python scripts/play.py policies/j5_20mm_v3b_it1750 --speed 2.0
 ```
 
 Both play scripts take a policy folder or a checkpoint file and read the `env_cfg.json` next to it. Paths in
@@ -174,8 +181,9 @@ otherwise set `FORREST_ROBOT_MODELS` / `ISAACNEXT_DIR`.
   actions (hip roll / lateral / flexion, knee flexor per leg), Isaac's PD gains and effort limits.
 - **Gait clock:** a phase oscillator, f = 0.8 + 0.15·v Hz, legs half a period apart; it sets stance/swing timing
   and the target stride (v / f per foot).
-- **Rewards** (15 terms, weights above): speed, heading and height tracking; gait clock, stride length, foot
-  height and leg fold in swing (measured against the other leg, so crouching doesn't count); posture (hip twist, hip abduction, torso tilt and wobble, foot spacing); falling, action smoothness and an
+- **Rewards** (16 terms, weights above): speed, heading and height tracking; gait clock, stride length, foot
+  height and leg fold in swing (measured against the other leg, so crouching doesn't count, and a straight leg is
+  penalised), push-off behind the hip at lift-off; posture (hip twist, hip abduction, torso tilt and wobble, foot spacing); falling, action smoothness and an
   over-lift guard. Definitions: `forrest_rl/env.py`.
 - **Symmetry:** left-right data augmentation + mirror loss.
 - **Motor speed limits:** DC-motor torque-speed curve with the profile's limits (hip swing / lateral 28 rad/s,

@@ -1,16 +1,18 @@
 # policies
 
-Trained walking policy for the j5 20 mm model, ready to run from the repo. The folder holds the actor
+Trained walking policies for the j5 20 mm model, ready to run from the repo. Each folder holds the actor
 network (`policy.pt`) and the exact environment settings it was trained with (`env_cfg.json`).
 
 ```bash
-python scripts/play_viewer.py policies/j5_20mm_final_it3000 --speed 2.0   # live viewer
-python scripts/play.py policies/j5_20mm_final_it3000 --speed 2.0          # gait stats + video
+python scripts/play_viewer.py policies/j5_20mm_v3b_it1750 --speed 2.0   # live viewer
+python scripts/play.py policies/j5_20mm_v3b_it1750 --speed 2.0          # gait stats + video
 ```
 
-`j5_20mm_final_it3000` was trained with realistic motor speed limits, torso mass randomization and a leg-fold
-reward that can't be gamed by crouching. It was warm-started from an earlier run without motor limits and
-runs about 3.4 m/s when commanded 3.5 m/s.
+| policy | notes |
+|---|---|
+| `j5_20mm_v3b_it1750` | Current. Long clock-timed strides, folded swing leg, push-off from behind the hip, hip twist kept small. Tested 1.4–3.7 m/s without falls |
+| `j5_20mm_final_it3000` | Previous. Same motor limits and mass randomization, shorter steps, no push-off reward. Runs about 3.4 m/s when commanded 3.5 m/s |
 
-The file only contains the actor, so it can't be used with `train.py --resume`. Full training checkpoints stay
-in `logs/` on the training machine.
+Both were trained with realistic motor speed limits and torso mass randomization. The files only contain the
+actor, so they can't be used with `train.py --resume`. Full training checkpoints stay in `logs/` on the
+training machine.
