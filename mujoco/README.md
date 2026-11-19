@@ -6,8 +6,9 @@ simulated natively by MuJoCo, and walking policies are trained with PPO on the G
 
 ![Forrest walking and running with the current policy](assets/forrest_final.gif)
 
-*The current policy (`policies/j5_20mm_v3b_it1750`) with realistic motor speed limits, commanded 1.5 m/s (left)
-and 4.0 m/s (right). In 8 s tests it ran 1.41 m/s at 1.5, 1.88 m/s at 2.0 and 2.20 m/s at 2.5, without falling.*
+*The current policy (`policies/j5_20mm_v3b_it1750`) with realistic motor speed limits, commanded 2.0 m/s (left)
+and 4.0 m/s (right): 2.05 and 3.89 m/s along its heading, no falls. The camera turns with the robot; at 2 m/s it
+still veers off course (see open issues).*
 
 ## What was done, from A to Z
 
@@ -209,6 +210,8 @@ reward term is explained at the top of `forrest_rl/env.py`.
 
 - Hardware j5 pulley (40 mm) collapses under body weight; training uses the 20 mm design study (above).
 - Real attachment points and rest lengths from the hardware team are still pending.
+- Heading: at around 2 m/s `j5_20mm_v3b_it1750` veers right (about 135° within 7.5 s) and doesn't follow the
+  turn command back; at 4 m/s it holds its course. Turning tracking needs work (heading reward, hip twist penalty).
 - The policy uses the torso's linear velocity and the passive joint angles as inputs; check with the hardware
   team which of these the real robot can measure.
 - With realistic motor speed limits, the knee curl in swing is limited by the knee-flexor motor (13 rad/s);
