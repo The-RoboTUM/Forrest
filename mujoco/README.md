@@ -1,29 +1,15 @@
 # forrest-mujoco
 
-MuJoCo simulation and reinforcement learning for **Forrest**, RoboTUM's ostrich-inspired biped. The lower legs
-are driven by a network of spring-loaded tendons instead of motors, and this repository simulates that network
-inside MuJoCo, trains walking and running policies for it on the GPU, and prepares those policies for the real
-robot.
-
 ![Forrest running with the baseline policy](assets/walk.gif)
 
 *[`baseline_v2`](policies/baseline_v2/README.md) commanded to 2.0 m/s (left) and 4.0 m/s (right).*
 
-## The robot
-
-Each leg has four motors and a passive lower leg:
-
-| | joints | driven by |
-|---|---|---|
-| hip | roll, swing, lateral | maxon HEJ 90 (roll); two maxon HEJ 70 on a differential share swing and lateral |
-| knee winch (j8) | reels in the knee-flexor cable | CubeMars AK10-9 |
-| knee, ankle, toe base, toe (j3–j6) | passive | five tendons per leg: GST (with a spring), DFT, KFT, EDT-1, EDT-2 |
-
-The tendons run over pulleys and engage or slip off them during the stride (states A–D), storing energy at
-touchdown and returning it at push-off, as in an ostrich's leg. The policy controls 8 joints at 50 Hz; everything
-below the knee follows from the tendons.
-
 ## What this repository does
+
+MuJoCo simulation and reinforcement learning for **Forrest**, RoboTUM's ostrich-inspired biped. The lower legs
+are driven by a network of spring-loaded tendons instead of motors, and this repository simulates that network
+inside MuJoCo, trains walking and running policies for it on the GPU, and prepares those policies for the real
+robot.
 
 - **Native tendons.** The five tendons per leg are MuJoCo spatial tendons with pulleys and one-sided springs,
   built from the team's analytic tendon model. They run about 35× faster than computing the forces in Python,
@@ -37,33 +23,6 @@ below the knee follows from the tendons.
   distributions (`configs/current/sim2real.yaml`) for every robot at every episode, so a policy can't rely on
   one exact robot. The system identification team's measured distributions go into that file.
 - **Tools** to rebuild the model from parameters, and to check the native tendons against the analytic model.
-
-## The j5 pulley
-
-With the toe-base pulley of the real robot (40 mm), the toe joint snaps through as soon as the robot stands, in
-Isaac Sim too. The balance that decides it is geometric, so no tendon preload fixes it. With a 20 mm pulley the
-leg holds. Training uses that 20 mm design study (the `proposed` robot) until the hardware team decides; the
-40 mm models stay available for comparison.
-
-![IsaacNext values vs 20 mm j5 pulley](assets/j5_pulley.png)
-
-## Results
-
-| | |
-|---|---|
-| [`baseline_v2`](policies/baseline_v2/README.md) | runs 1.4–3.7 m/s without falling, about 2 m per step at 2.5 m/s, with a tucked swing leg and a push-off. Trained with Isaac's motor limits |
-| real actuators | the robot learns to walk, but with a limp (two runs so far) |
-| tendon validation | 66 checks on the training model pass: geometry, three dynamic scenarios and a walking policy |
-
-## Status and open issues
-
-- **Heading:** `baseline_v2` drifts off course at about 2 m/s.
-- **Knee winch load:** the baseline pulls the knee cable up to about 2300 N, around 80 N·m on the winch, while the
-  real AK10-9 peaks at 53 N·m. The next policies train on the real motor models.
-- **KFT spool fix (v0.2):** all policies so far were trained before the knee-cable fix and should be retrained.
-- **Waiting on the hardware team:** attachment points, rest lengths, the motor setup and the j5 pulley
-  ([hardware parameters](docs/hardware-parameters.md)), and on system identification for the parameter
-  distributions.
 
 ## Repository layout
 
@@ -102,6 +61,47 @@ New here? Read it in this order; each page links to the next one at the bottom.
 | [History](docs/history.md) | what was done and why, step by step |
 
 [CHANGELOG.md](CHANGELOG.md) lists the changes; [CONTRIBUTING.md](CONTRIBUTING.md) how to work on the code.
+
+## The robot
+
+Each leg has four motors and a passive lower leg:
+
+| | joints | driven by |
+|---|---|---|
+| hip | roll, swing, lateral | maxon HEJ 90 (roll); two maxon HEJ 70 on a differential share swing and lateral |
+| knee winch (j8) | reels in the knee-flexor cable | CubeMars AK10-9 |
+| knee, ankle, toe base, toe (j3–j6) | passive | five tendons per leg: GST (with a spring), DFT, KFT, EDT-1, EDT-2 |
+
+The tendons run over pulleys and engage or slip off them during the stride (states A–D), storing energy at
+touchdown and returning it at push-off, as in an ostrich's leg. The policy controls 8 joints at 50 Hz; everything
+below the knee follows from the tendons.
+
+## Results
+
+| | |
+|---|---|
+| [`baseline_v2`](policies/baseline_v2/README.md) | runs 1.4–3.7 m/s without falling, about 2 m per step at 2.5 m/s, with a tucked swing leg and a push-off. Trained with Isaac's motor limits |
+| real actuators | the robot learns to walk, but with a limp (two runs so far) |
+| tendon validation | 66 checks on the training model pass: geometry, three dynamic scenarios and a walking policy |
+
+## Status and open issues
+
+- **Heading:** `baseline_v2` drifts off course at about 2 m/s.
+- **Knee winch load:** the baseline pulls the knee cable up to about 2300 N, around 80 N·m on the winch, while the
+  real AK10-9 peaks at 53 N·m. The next policies train on the real motor models.
+- **KFT spool fix (v0.2):** all policies so far were trained before the knee-cable fix and should be retrained.
+- **Waiting on the hardware team:** attachment points, rest lengths, the motor setup and the j5 pulley
+  ([hardware parameters](docs/hardware-parameters.md)), and on system identification for the parameter
+  distributions.
+
+## The j5 pulley
+
+With the toe-base pulley of the real robot (40 mm), the toe joint snaps through as soon as the robot stands, in
+Isaac Sim too. The balance that decides it is geometric, so no tendon preload fixes it. With a 20 mm pulley the
+leg holds. Training uses that 20 mm design study (the `proposed` robot) until the hardware team decides; the
+40 mm models stay available for comparison.
+
+![IsaacNext values vs 20 mm j5 pulley](assets/j5_pulley.png)
 
 ## Setup
 
