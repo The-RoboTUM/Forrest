@@ -1,0 +1,54 @@
+# Forrest, current setup (actuators: PD gains, effort and speed limits of the Isaac motor model). Part of configs/current; values as in IsaacNext unless marked.
+
+actuation:
+  flexor_angle_deg: 0.0  # Default flexor angle offset used by tendon/controller setup.
+  pantograph:
+    joint_names_expr: [ "rp1_pantograph", "lp1_pantograph" ]  # Joint name patterns controlled by this actuator group.
+    effort_limit_sim: 10000000000.0  # Sim effort limit for the actuator group.
+    velocity_limit_sim: 10000.0  # Sim velocity limit for the actuator group.
+    stiffness: 128000.0  # PD stiffness for the implicit actuator.
+    damping: 480  # PD damping for the implicit actuator.
+  hip_swing:
+    joint_names_expr: [ "r2_pseudo_acetabulofemoral_flexion", "l2_pseudo_acetabulofemoral_flexion" ]  # Hip flexion joints.
+    effort_limit_sim: 100.0  # Sim effort limit for hip swing joints.
+    velocity_limit_sim: 28.0  # Sim velocity limit for hip swing joints.
+    stiffness: 400.0  # PD stiffness for hip swing joints.
+    damping: 2.0  # PD damping for hip swing joints.
+  hip_roll:
+    joint_names_expr: [ "r0_acetabulofemoral_roll", "l0_acetabulofemoral_roll" ]  # Hip roll joints.
+    effort_limit_sim: 140.0  # Sim effort limit for hip roll joints.
+    velocity_limit_sim: 13.0  # Sim velocity limit for hip roll joints.
+    stiffness: 400.0  # PD stiffness for hip roll joints.
+    damping: 2.0  # PD damping for hip roll joints.
+  hip_lateral:
+    joint_names_expr: [ "r1_acetabulofemoral_lateral", "l1_acetabulofemoral_lateral" ]  # Hip lateral/yaw joints.
+    effort_limit_sim: 100.0  # Sim effort limit for hip lateral joints.
+    velocity_limit_sim: 28.0  # Sim velocity limit for hip lateral joints.
+    stiffness: 400.0  # PD stiffness for hip lateral joints.
+    damping: 2.0  # PD damping for hip lateral joints.
+  knee_flex:
+    joint_names_expr: [ "r8_knee_flexor", "l8_knee_flexor" ]  # Knee flexor joints.
+    effort_limit_sim: 140.0  # Sim effort limit for knee flexor joints.
+    velocity_limit_sim: 13.0  # Sim velocity limit for knee flexor joints.
+    stiffness: 400.0  # PD stiffness for knee flexor joints.
+    damping: 2.0  # PD damping for knee flexor joints.
+  passive_tendon_chain:
+    joint_names_expr: # Passive leg-chain joints damped to reduce tendon-driven ringing.
+      - "l3b_femorotibial_back"
+      - "l4b_intertarsal_back"
+      - "l3f_femorotibial_front"
+      - "l4f_intertarsal_front"
+      - "l4p_intertarsal_pulley"
+      - "l5_metatarsophalangeal"
+      - "l6_interphalangeal"
+      - "r3b_femorotibial_back"
+      - "r4b_intertarsal_back"
+      - "r3f_femorotibial_front"
+      - "r4f_intertarsal_front"
+      - "r4p_intertarsal_pulley"
+      - "r5_metatarsophalangeal"
+      - "r6_interphalangeal"
+    effort_limit_sim: 10000000.0  # Small damping-only actuator limit for passive joints.
+    velocity_limit_sim: 10000000.0  # Keep passive damping available over normal joint speeds.
+    stiffness: 0.0  # No artificial centering spring on passive joints.
+    damping: 0.1  # Small viscous joint damping in N*m*s/rad.

@@ -91,15 +91,24 @@ def isaaclab_tendons() -> types.ModuleType:
 
 def load_parameters(profile: str | Path) -> Any:
     isaaclab_tendons()
-    from isaaclab.tendons.parameter_loader import load_forrest_parameter_config
+    from dataclasses import fields
 
-    from forrest_mujoco.paths import repo_path
+    from isaaclab.tendons.parameter_loader import ForrestParameterConfig, _merge_dataclass
 
+    from forrest_mujoco.config import load_profile
+
+    # Our loader reads any file layout (configs/current is split by topic); IsaacNext's only reads its own file
+    # names, so its typed config is filled from our merged result instead, minus the sections it doesn't know.
+    merged = load_profile(profile)
+    config = ForrestParameterConfig()
+    known = {f.name for f in fields(config)}
     try:
-        return load_forrest_parameter_config(str(repo_path(profile)))
+        _merge_dataclass(config, {k: v for k, v in merged.items() if k in known}, path="forrest")
     except ValueError as e:
         if "Unknown Forrest parameter" in str(e):
             raise AnalyticModelNotFound(
-                f"{e}\nThe IsaacNext checkout at {ISAACNEXT} is on the wrong branch: check out {REQUIRED_BRANCH}."
+                f"{e}\nThe IsaacNext tendon code at {isaaclab_source()} doesn't match the profiles: it must come "
+                f"from IsaacNext's {REQUIRED_BRANCH} branch."
             ) from e
         raise
+    return config

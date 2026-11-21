@@ -2,21 +2,21 @@
 
 Used by: `forrest-train`; tests use `build_cfg`.
 
-The PPO settings come from the parameter profile's agent.yaml (the same values Isaac Lab uses: actor/critic
+The PPO settings come from the profile's ppo.yaml (configs/current; the same values Isaac Lab uses: actor/critic
 MLP 512-256-128 ELU, init noise std 1.6, lr 1e-4 adaptive, gamma 0.99, lambda 0.95, clip 0.2, entropy 0.008,
 5 epochs x 4 mini-batches, 24 steps per env). The task is forrest_mujoco/rl/env.py.
 
 Logs and checkpoints: logs/rsl_rl/forrest_mujoco/<date>_<run-name>/ (TensorBoard + model_<it>.pt + config).
 
-A training run is described by a preset in configs/training/ (reward weights, EnvCfg fields, PPO options).
-Command-line options override the preset.
+A training run is described by a preset: configs/current/training.yaml by default (reward weights, EnvCfg
+fields, PPO options); older ones are in configs/legacy/training/. Command-line options override the preset.
 
 Usage (GPU machine):
-    forrest-train --config configs/training/baseline.yaml                      # the current baseline task
-    forrest-train --config configs/training/baseline.yaml --num-envs 4096 --run-name test
-    forrest-train --config configs/training/real_motors.yaml                      # real motors + sim-to-real
-    forrest-train --weight track_lin_vel_xy_exp=6.0 --env lin_vel_std=1.0      # single overrides (repeatable)
-    forrest-train --config <preset> --resume logs/rsl_rl/forrest_mujoco/<run>/model_500.pt
+    forrest-train                                                                # the current setup
+    forrest-train --num-envs 4096 --run-name test
+    forrest-train --weight track_lin_vel_xy_exp=6.0 --env lin_vel_std=1.0        # single overrides (repeatable)
+    forrest-train --config configs/legacy/training/baseline.yaml                 # the recipe of baseline_v2
+    forrest-train --resume logs/rsl_rl/forrest_mujoco/<run>/model_500.pt
 
 Preset format (YAML; every key optional):
     num_envs: 16384
@@ -38,7 +38,7 @@ from typing import Any
 import torch
 
 from forrest_mujoco.config import load_profile
-from forrest_mujoco.paths import LOGS, repo_path, to_repo_relative
+from forrest_mujoco.paths import DEFAULT_TRAINING, LOGS, repo_path, to_repo_relative
 from forrest_mujoco.rl.env import EnvCfg, ForrestEnv
 
 
@@ -126,12 +126,13 @@ def build_cfg(args: argparse.Namespace, preset: dict) -> EnvCfg:
             raise SystemExit(f"unknown/unsupported EnvCfg field '{name}'")
         old = getattr(cfg, name)
         setattr(cfg, name, tuple(value) if isinstance(old, tuple) else type(old)(value) if old is not None else value)
+    ForrestEnv._sim2real_spec(cfg)  # so --dry-run and the saved env_cfg.json show the profile's sensor values
     return cfg
 
 
 def main() -> None:
     pre = argparse.ArgumentParser(add_help=False)
-    pre.add_argument("--config", default=None)
+    pre.add_argument("--config", default=str(DEFAULT_TRAINING))
     known, _ = pre.parse_known_args()
     preset = {}
     if known.config:
@@ -140,14 +141,16 @@ def main() -> None:
         preset = yaml.safe_load(repo_path(known.config).read_text()) or {}
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", default=None, help="training preset (YAML), e.g. configs/training/baseline.yaml")
+    ap.add_argument(
+        "--config", default=str(DEFAULT_TRAINING), help="training preset (YAML); default: the current setup"
+    )
     ap.add_argument("--num-envs", type=int, default=preset.get("num_envs", 4096))
     ap.add_argument("--max-iterations", type=int, default=preset.get("max_iterations", 1500))
     ap.add_argument("--save-interval", type=int, default=preset.get("save_interval", 50))
     ap.add_argument("--run-name", default=preset.get("run_name", ""))
     ap.add_argument("--experiment", default=preset.get("experiment", "forrest_mujoco"))
     ap.add_argument("--model", default=None, help="native-tendon scene (default: preset, else the training model)")
-    ap.add_argument("--profile", default=None, help="parameter profile (default: preset, else configs/proposed)")
+    ap.add_argument("--profile", default=None, help="parameter profile folder (default: preset, else configs/current)")
     ap.add_argument(
         "--no-curriculum",
         action="store_true",

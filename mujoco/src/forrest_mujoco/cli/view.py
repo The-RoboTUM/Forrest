@@ -56,6 +56,7 @@ def main() -> None:
     cfg, _ = load_env_cfg(ckpt.parent)
     cfg.num_envs, cfg.obs_noise, cfg.curriculum = 1, False, False
     cfg.base_com_range = (0.0, 0.0, 0.0)
+    cfg.sim2real_spread = 0.0  # the expected robot: means of the sim2real distributions
     if args.motor_limits != "auto":
         cfg.motor_velocity_limits = args.motor_limits == "on"
     cfg.lin_vel_x, cfg.lin_vel_y, cfg.rel_standing_envs = (args.speed, args.speed), (0.0, 0.0), 0.0

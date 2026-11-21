@@ -41,7 +41,7 @@ import mujoco
 import numpy as np
 import torch
 
-from forrest_mujoco.paths import CONFIGS, OUTPUTS, PROFILE_MODELS, REPO
+from forrest_mujoco.paths import OUTPUTS, PROFILE_DIRS, PROFILE_MODELS, REPO
 from forrest_mujoco.sim.start_pose import PANTOGRAPH_TARGET, pantograph_actuators, reset_to_isaac_init
 from forrest_mujoco.sim.tendon_switch import TendonStateSwitcher
 from forrest_mujoco.tendons import builder as B
@@ -151,7 +151,7 @@ def make(kind: str, profile: str, scenario: str = "stand") -> tuple:
         m.tendon_stiffness[:] = 0.0
         m.tendon_damping[:] = 0.0
         m.tendon_rgba[:, 3] = 0.0
-        forces = AnalyticTendons(m, CONFIGS / profile)
+        forces = AnalyticTendons(m, PROFILE_DIRS[profile])
     else:
         forces = NativeTendons(m)
     d = mujoco.MjData(m)

@@ -191,7 +191,7 @@ constant over the gait and depend only on `r_α, r_β, l^j_αβ`:
 
 Code: `same_sided_wrap`, `opposite_sided_wrap` in `models/analytic/tendon_data.py` (precomputed into
 `tendon_tangency_angles`, `tendon_section_lengths`). Raw parameters: `models/analytic/constants.py`,
-`configs/isaac/*.yaml`, loaded via `IsaacNext: isaaclab/tendons/parameter_loader.py`.
+`configs/legacy/isaac/*.yaml` (current setup: `configs/current/`), loaded via `IsaacNext: isaaclab/tendons/parameter_loader.py`.
 
 ## 6. Repo map
 
@@ -208,7 +208,7 @@ The analytic model is imported from the sibling IsaacNext checkout (branch featu
 | Index constants | `models/analytic*/indices.py` (`I_THETA_*`, `I_Q_*`, `I_RADIUS_*`, `I_TENDON_SECTION_LENGTH_*`, `I_TENDON_TANGENCY_ANGLE_*`) |
 | Torques into the sim | `IsaacNext: isaaclab/tendons/torque_mapper.py`, `manager.py`, `plugin/action_term.py` |
 | Native MuJoCo tendons | `src/forrest_mujoco/tendons/builder.py (forrest-build-model)` → `models/hardware.xml` (recommended; `models/isaac.xml` = team `default` profile); runtime state switch `src/forrest_mujoco/sim/tendon_switch.py`; sim `forrest-sim`; full explanation `docs/native_tendons.md` |
-| Parameter profiles | `configs/isaac/` (team), `configs/hardware/` (default + Figure-1 attachments + derived rest lengths); `forrest-derive-rest-lengths` |
+| Parameter profiles | `configs/current/` (proposed robot, topic files), `configs/legacy/isaac/` (team), `configs/legacy/hardware/` (default + Figure-1 attachments + derived rest lengths); `forrest-derive-rest-lengths` |
 | Start pose | `src/forrest_mujoco/sim/start_pose.py` (Isaac `init_state`: j5 −19.9°, j6 +25°, pantograph 0); keyframe `isaac_init` |
 | Analytic sims | `forrest-compare-tendons` (torch, same robot as native), `analysis/simulate_jax.py` |
 | Validation | `forrest-check-tendons` (static / dynamic / policy layers, pass/fail), `tests/test_tendons.py`, `analysis/plot_states.py` |
@@ -319,7 +319,7 @@ Carried over from the RL/porting sessions:
 - Still for the hardware team: j5 stance-stop side, current knee/toe limits, attachment points, j3 pulley.
 
 ## 6d. j5 design study and tools (2026-11-15)
-- `configs/proposed` → `models/proposed.xml`: hardware model (`figure1`) with
+- `configs/current` → `models/proposed.xml`: hardware model (`figure1`) with
   the j5 ring at 20 mm (mentor-approved design study; hardware/IsaacNext = 40 mm). It is now the **default** in
   `src/forrest_mujoco/sim/warp_sim.py` (RL env, stand test) and `forrest-sim`. The hardware model stays `*_figure1.xml`.
   Stand test with the j5 ring at 40 / 30 / 20 / 11 mm: GST state A in the first second 11 / 20 / 100 / 100 %. At 20 and

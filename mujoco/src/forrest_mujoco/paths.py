@@ -20,16 +20,26 @@ LOGS = REPO / "logs"
 ROBOT_MODELS = Path(os.environ.get("FORREST_ROBOT_MODELS", REPO.parent / "humanoid_robot_models"))
 ISAACNEXT = Path(os.environ.get("ISAACNEXT_DIR", REPO.parent / "IsaacNext"))
 
-PROFILE_MODELS = {name: MODELS / f"{name}.xml" for name in ("isaac", "hardware", "proposed")}
-DEFAULT_PROFILE = CONFIGS / "proposed"
+PROFILE_DIRS = {
+    "proposed": CONFIGS / "current",
+    "hardware": CONFIGS / "legacy" / "hardware",
+    "isaac": CONFIGS / "legacy" / "isaac",
+}
+PROFILE_MODELS = {name: MODELS / f"{name}.xml" for name in PROFILE_DIRS}
+DEFAULT_PROFILE = PROFILE_DIRS["proposed"]
 DEFAULT_MODEL = PROFILE_MODELS["proposed"]
+DEFAULT_TRAINING = CONFIGS / "current" / "training.yaml"
 
 # So run configs written before the renames still resolve.
 _LEGACY_NAMES = {
     "src/configs/forrest/": "configs/",
-    "configs/default": "configs/isaac",
-    "configs/figure1": "configs/hardware",
-    "configs/j5_20mm": "configs/proposed",
+    "configs/default": "configs/legacy/isaac",
+    "configs/figure1": "configs/legacy/hardware",
+    "configs/j5_20mm": "configs/current",
+    "configs/proposed": "configs/current",
+    "configs/hardware": "configs/legacy/hardware",
+    "configs/isaac": "configs/legacy/isaac",
+    "configs/training/": "configs/legacy/training/",
     "scene_forrest_native_tendons_j5_20mm_sym.xml": "proposed_sym.xml",
     "scene_forrest_native_tendons_j5_20mm.xml": "proposed.xml",
     "scene_forrest_native_tendons_figure1.xml": "hardware.xml",

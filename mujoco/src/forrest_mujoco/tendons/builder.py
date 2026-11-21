@@ -3,7 +3,7 @@
 Used by: `forrest-build-model`; `comparison.py` and `validation.py` reuse its analytic helpers.
 
 Input:  the robot scene MJCF (humanoid_robot_models) + the analytic tendon model and a Forrest
-        parameter profile (configs/<profile>).
+        parameter profile (configs/current or configs/legacy/<name>).
 Output: models/<profile>.xml (e.g. models/proposed.xml), a self-contained scene in which MuJoCo
         computes all tendon physics, plus a validation report against the analytic model.
 
@@ -41,7 +41,7 @@ Keyframes: the original 'stance' (remapped, the spool slides shift joint address
 
 Usage:
     forrest-build-model                                                   # hardware profile (default)
-    forrest-build-model --parameters-file configs/proposed \
+    forrest-build-model --parameters-file configs/current \
         --out models/proposed.xml               # training model
 """
 
@@ -57,7 +57,7 @@ import mujoco
 import numpy as np
 import torch
 
-from forrest_mujoco.paths import CONFIGS, PROFILE_MODELS, ROBOT_MODELS
+from forrest_mujoco.paths import PROFILE_DIRS, PROFILE_MODELS, ROBOT_MODELS
 from forrest_mujoco.sim.start_pose import ISAAC_CHAIN_POSE, isaac_init_ctrl, isaac_init_qpos
 from forrest_mujoco.sim.tendon_switch import PULLEY_LOCK, SWITCHED, TendonStateSwitcher, apply_pulley_lock
 from forrest_mujoco.tendons.analytic import isaaclab_tendons, load_parameters
@@ -70,7 +70,7 @@ from isaaclab.tendons.models.analytic.tendon_data import TendonData  # noqa: E40
 
 VARIANT_SUFFIXES = ("_j5", "_j6")
 
-DEFAULT_PROFILE = CONFIGS / "hardware"
+DEFAULT_PROFILE = PROFILE_DIRS["hardware"]
 DEFAULT_MODEL = PROFILE_MODELS["hardware"]
 DEFAULT_SCENE = ROBOT_MODELS / "forrest_urdf" / "urdf" / "scene_forrest_isaac.xml"
 

@@ -12,7 +12,7 @@ import yaml
 from forrest_mujoco.cli.train import build_cfg
 from forrest_mujoco.paths import CONFIGS
 
-PRESETS = sorted((CONFIGS / "training").glob("*.yaml"))
+PRESETS = [CONFIGS / "current" / "training.yaml", *sorted((CONFIGS / "legacy" / "training").glob("*.yaml"))]
 
 
 def _args(**kw):
@@ -27,11 +27,11 @@ def test_preset_resolves(preset):
     cfg = build_cfg(_args(), data)
     for name, value in data.get("weights", {}).items():
         assert cfg.weights[name] == value
-    assert cfg.profile.endswith("configs/proposed")
+    assert cfg.profile.endswith("configs/current")
 
 
 def test_command_line_overrides_preset():
-    data = yaml.safe_load((CONFIGS / "training" / "baseline.yaml").read_text())
+    data = yaml.safe_load((CONFIGS / "legacy" / "training" / "baseline.yaml").read_text())
     cfg = build_cfg(_args(weight=["gait_clock=7"], env=["lin_vel_x=0,3", "obs_contacts=true"]), data)
     assert cfg.weights["gait_clock"] == 7.0
     assert cfg.lin_vel_x == (0.0, 3.0) and cfg.obs_contacts is True

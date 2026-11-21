@@ -3,7 +3,7 @@
 ## Data flow
 
 ```
-configs/<profile>/*.yaml ──► forrest-build-model ──► models/<profile>.xml
+configs/current/*.yaml ──► forrest-build-model ──► models/proposed.xml
   (tendons, pulleys,          (tendons/builder.py,      (MuJoCo scene with native tendons;
    actuators, PPO)             + analytic model)         committed, so nobody needs to rebuild)
          │                                                   │
@@ -12,7 +12,7 @@ configs/<profile>/*.yaml ──► forrest-build-model ──► models/<profile
    (actuator gains, limits)    batched MuJoCo Warp simulation, GPU tendon switcher, motor models
                                        │
                                        ▼
-configs/training/*.yaml ──►  rl/env.ForrestEnv  ──► RSL-RL PPO (cli/train.py) ──► logs/rsl_rl/<run>/
+configs/current/      ──►  rl/env.ForrestEnv  ──► RSL-RL PPO (cli/train.py) ──► logs/rsl_rl/<run>/
   (reward weights, task)      observations, rewards,                               model_<it>.pt, env_cfg.json
                               gait clock, curriculum                                      │
                                                                                           ▼
@@ -47,7 +47,7 @@ model. Nothing in `sim` or `rl` imports IsaacNext, so training doesn't need it.
 
 ## Conventions
 
-- **Profiles and models share a name.** `configs/proposed/` builds `models/proposed.xml`. `paths.PROFILE_MODELS`
+- **One active profile.** `configs/current/` builds `models/proposed.xml`; the older `isaac` and `hardware` profiles are in `configs/legacy/`. `paths.PROFILE_DIRS` and `paths.PROFILE_MODELS`
   is the single list of them.
 - **Paths in configs are repository-relative.** `paths.repo_path` also maps absolute paths from other machines
   (e.g. `/workspace/.../forrest-mujoco/...`) and names from older versions of the repository, so old run
@@ -61,12 +61,13 @@ model. Nothing in `sim` or `rl` imports IsaacNext, so training doesn't need it.
 
 | you want to | change |
 |---|---|
-| reward weights, speeds, randomization for a run | a preset in `configs/training/`, or `--weight` / `--env` |
+| reward weights, speeds, task settings for a run | `configs/current/training.yaml`, or `--weight` / `--env` |
 | add a reward term | `rl/env.py`: an entry in `EnvCfg.weights` (default 0), its computation in `ForrestEnv._rewards`, a line in the module docstring |
 | add an observation | `rl/env.py` `_observations`, and its mirror rule in `rl/symmetry.py` (the symmetry test catches mismatches) |
-| motor data | `sim/motors.py` |
-| actuator gains, effort and speed limits (Isaac model) | `configs/<profile>/base.yaml` → `actuation` |
-| tendon parameters, pulleys, attachments | `configs/<profile>/base.yaml` → `tendons`, then `forrest-build-model` and `forrest-check-tendons` |
+| motor data (nominal) | `sim/motors.py` |
+| parameter distributions for robust training | `configs/current/sim2real.yaml` |
+| actuator gains, effort and speed limits (Isaac model) | `configs/current/actuators.yaml` |
+| tendon parameters, pulleys, attachments | `configs/current/tendons.yaml`, then `forrest-build-model` and `forrest-check-tendons` |
 | the robot itself (links, joints, meshes) | `humanoid_robot_models`, then rebuild the models |
 
 ---

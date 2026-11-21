@@ -150,14 +150,14 @@ and preloads the linkage with ~5 kN; available via `--keyframe stance --pantogra
 
 ## 4. Parameter profiles
 
-Profiles live in `configs/<name>/` and are loaded by `forrest_mujoco.config.load_profile` (same format as
+Profiles live in `configs/current/` (the `proposed` robot, split into topic files) and `configs/legacy/<name>/`, and are loaded by `forrest_mujoco.config.load_profile` (same format as
 IsaacNext's `isaaclab.tendons.parameter_loader`). A profile may `include` another and override only what
 changes. Each profile has a model of the same name in `models/`.
 
 * **`isaac`**: the team's parameters, copied unchanged from IsaacNext.
 * **`hardware`**: `isaac` plus the changes below. This is the robot as built.
-* **`proposed`**: `hardware` with a 20 mm j5 pulley instead of 40 mm (design study, see the README). This is
-  the model training uses.
+* **`proposed`** (`configs/current/`): `hardware` with a 20 mm j5 pulley instead of 40 mm (design study, see
+  the README), flattened into one file per topic. This is the model training uses.
 
 `hardware` differs from `isaac` in:
   * **Tendon start points measured from Figure 1** of the tendon notes (hardware drawing, to scale at
@@ -175,9 +175,9 @@ changes. Each profile has a model of the same name in `models/`.
     (`0.4225 → 0.3030 m`), following the notes ("tensioned by j6 flexion through stance"). With the team's
     value the DFT could never become taut anywhere in the joint range.
 
-Changing attachments: edit the profile, run `forrest-derive-rest-lengths --reference configs/isaac
---profile configs/<name> --tendons edt1 edt2 --engage dft --write`, then rebuild
-(`forrest-build-model --parameters-file configs/<name> --out models/<name>.xml`) and run
+Changing attachments: edit the profile, run `forrest-derive-rest-lengths --reference configs/legacy/isaac
+--profile configs/current --tendons edt1 edt2 --engage dft --write`, then rebuild
+(`forrest-build-model --parameters-file configs/current --out models/proposed.xml`) and run
 `forrest-check-tendons`.
 
 ---

@@ -1,11 +1,11 @@
 # Baseline locomotion task: the recipe of policies/baseline_v2 (the current best policy).
 # Isaac's motor limits (140 / 100 N*m), no sensor realism beyond the velocity noise, torso mass randomization.
-#   forrest-train --config configs/training/baseline.yaml
+#   forrest-train --config configs/legacy/training/baseline.yaml
 # Everything not listed uses the defaults in forrest_mujoco/rl/env.py (EnvCfg). Override from the command line
 # with --weight NAME=VALUE / --env NAME=VALUE.
 
 model: models/proposed.xml
-profile: configs/proposed
+profile: configs/current
 num_envs: 16384
 max_iterations: 3000
 symmetry: true          # left-right data augmentation

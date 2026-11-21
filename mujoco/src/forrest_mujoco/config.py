@@ -13,7 +13,9 @@ import yaml
 
 from forrest_mujoco.paths import repo_path
 
+# IsaacNext's file order first (their profiles override in that order), then any other topic file.
 PROFILE_FILES = ("base.yaml", "train.yaml", "run.yaml", "recording.yaml", "agent.yaml")
+TRAINING_PRESET = "training.yaml"  # a training run, not robot parameters; read by forrest-train only
 
 
 class Section(dict):
@@ -43,8 +45,9 @@ def _merge(target: dict, values: dict) -> None:
 def _files(path: Path) -> list[Path]:
     if path.is_dir():
         files = [path / name for name in PROFILE_FILES if (path / name).exists()]
+        files += sorted(p for p in path.glob("*.yaml") if p.name not in PROFILE_FILES + (TRAINING_PRESET,))
         if not files:
-            raise FileNotFoundError(f"profile folder contains none of {PROFILE_FILES}: {path}")
+            raise FileNotFoundError(f"profile folder contains no YAML files: {path}")
         return files
     return [path]
 

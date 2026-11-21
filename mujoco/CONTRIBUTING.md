@@ -21,7 +21,7 @@ forrest-check-tendons         # if you changed a profile's tendon parameters or 
 ## Guidelines
 
 - **Keep behaviour reproducible.** The settings that define a training run belong in a preset in
-  `configs/training/`, not in shell scripts. New `EnvCfg` options default to "off", so existing presets and
+  `configs/current/training.yaml` (or a copy), not in shell scripts. New `EnvCfg` options default to "off", so existing presets and
   policies keep behaving the same.
 - **Models are generated.** Don't edit `models/*.xml` by hand. Change the profile or
   `tendons/builder.py`, rebuild with `forrest-build-model`, and check with `forrest-check-tendons`.

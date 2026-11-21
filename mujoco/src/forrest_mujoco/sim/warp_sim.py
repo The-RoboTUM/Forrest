@@ -141,22 +141,22 @@ def motor_pd_dc(
 
 
 @wp.func
-def _envelope(prm: wp.array2d(dtype=float), m: int, speed: float) -> float:
+def _envelope(prm: wp.array3d(dtype=float), w: int, m: int, speed: float) -> float:
     s = wp.abs(speed)
     out = float(0.0)
-    if s <= prm[m, 3]:
-        out = prm[m, 7]
+    if s <= prm[w, m, 3]:
+        out = prm[w, m, 7]
     for i in range(3):
-        a = prm[m, 3 + i]
-        b = prm[m, 4 + i]
+        a = prm[w, m, 3 + i]
+        b = prm[w, m, 4 + i]
         if s > a and s <= b:
-            out = prm[m, 7 + i] + (prm[m, 8 + i] - prm[m, 7 + i]) * (s - a) / (b - a)
+            out = prm[w, m, 7 + i] + (prm[w, m, 8 + i] - prm[w, m, 7 + i]) * (s - a) / (b - a)
     return out
 
 
 @wp.func
 def _motor(
-    prm: wp.array2d(dtype=float),
+    prm: wp.array3d(dtype=float),
     heat: wp.array2d(dtype=float),
     strength: wp.array2d(dtype=float),
     w: int,
@@ -164,8 +164,8 @@ def _motor(
     tau: float,
     speed: float,
 ) -> float:
-    peak = prm[m, 0]
-    cont = prm[m, 1]
+    peak = prm[w, m, 0]
+    cont = prm[w, m, 1]
     hn = wp.sqrt(wp.max(heat[w, m], 0.0)) / cont
     avail = peak
     if hn > 1.0:
@@ -174,7 +174,7 @@ def _motor(
     lim = peak * scale
     # The envelope limits motoring only; braking may use the full available torque.
     if tau * speed > 0.0:
-        lim = _envelope(prm, m, speed) * scale
+        lim = _envelope(prm, w, m, speed) * scale
     return wp.clamp(tau, -lim, lim)
 
 
@@ -188,7 +188,7 @@ def hw_motors(
     jprm: wp.array2d(dtype=float),  # kp, kd, ctrl lo, ctrl hi
     kp_scale: wp.array2d(dtype=float),
     kd_scale: wp.array2d(dtype=float),
-    mprm: wp.array2d(dtype=float),  # peak, cont, tau_th, 4 envelope speeds, 4 envelope torques
+    mprm: wp.array3d(dtype=float),  # per world and motor: peak, cont, tau_th, 4 envelope speeds, 4 envelope torques
     strength: wp.array2d(dtype=float),
     heat: wp.array2d(dtype=float),  # squared motor torque low-passed with tau_th
     motor_tau: wp.array2d(dtype=float),
@@ -210,7 +210,7 @@ def hw_motors(
         t1 = _motor(mprm, heat, strength, w, m1, ta, qa)
         qfrc_applied[w, jidx[ja, 2]] = t1
         motor_tau[w, m1] = t1
-        heat[w, m1] = heat[w, m1] + dt / mprm[m1, 2] * (t1 * t1 - heat[w, m1])
+        heat[w, m1] = heat[w, m1] + dt / mprm[w, m1, 2] * (t1 * t1 - heat[w, m1])
     else:
         jb = units[u, 2]
         m2 = units[u, 4]
@@ -228,8 +228,8 @@ def hw_motors(
         qfrc_applied[w, jidx[jb, 2]] = t1 - t2
         motor_tau[w, m1] = t1
         motor_tau[w, m2] = t2
-        heat[w, m1] = heat[w, m1] + dt / mprm[m1, 2] * (t1 * t1 - heat[w, m1])
-        heat[w, m2] = heat[w, m2] + dt / mprm[m2, 2] * (t2 * t2 - heat[w, m2])
+        heat[w, m1] = heat[w, m1] + dt / mprm[w, m1, 2] * (t1 * t1 - heat[w, m1])
+        heat[w, m2] = heat[w, m2] + dt / mprm[w, m2, 2] * (t2 * t2 - heat[w, m2])
 
 
 class WarpSim:
@@ -249,6 +249,7 @@ class WarpSim:
         com_offsets: dict | None = None,
         motor_model: str = "isaac",
         randomize: dict | None = None,
+        per_world: bool = False,
     ) -> None:
         wp.config.quiet = True
         wp.init()
@@ -377,10 +378,12 @@ class WarpSim:
                 ones = lambda k: np.ones((nworld, k), dtype=np.float32)  # noqa: E731
                 self.hw_kp = wp.array(rnd.get("kp_scale", ones(nj)).astype(np.float32), dtype=float)
                 self.hw_kd = wp.array(rnd.get("kd_scale", ones(nj)).astype(np.float32), dtype=float)
-                self.hw_mprm = wp.array(np.array(mrows, dtype=np.float32), dtype=float)
+                self.hw_mprm = wp.array(np.tile(np.array(mrows, dtype=np.float32), (nworld, 1, 1)), dtype=float)
                 self.hw_strength = wp.array(rnd.get("motor_strength", ones(nm)).astype(np.float32), dtype=float)
                 self.hw_heat = wp.zeros((nworld, nm), dtype=float)
                 self.hw_tau = wp.zeros((nworld, nm), dtype=float)
+            if per_world:
+                self._make_per_world(m)
             self.n_motors = len(motor_rows)
             if motor_rows:
                 col = lambda k: wp.array(np.array([r[k] for r in motor_rows], dtype=np.int32), dtype=int)  # noqa: E731
@@ -411,6 +414,38 @@ class WarpSim:
                 with wp.ScopedCapture() as cap:
                     self._substeps()
                 self.graph = cap.graph
+
+    # Model fields sim2real may vary per world; per-world copies keep their pointers fixed for the CUDA graph.
+    PER_WORLD_FIELDS = (
+        "body_mass",
+        "body_inertia",
+        "body_subtreemass",
+        "body_ipos",
+        "geom_friction",
+        "dof_frictionloss",
+        "dof_armature",
+        "dof_damping",
+        "tendon_lengthspring",
+    )
+
+    def _make_per_world(self, m: mujoco.MjModel) -> None:
+        self.nominal = {}
+        for name in self.PER_WORLD_FIELDS:
+            arr = getattr(self.mw, name)
+            self.nominal[name] = np.array(getattr(m, name), dtype=np.float32)
+            if arr.shape[0] == self.nworld:
+                continue
+            tiled = np.tile(self.nominal[name], (self.nworld,) + (1,) * self.nominal[name].ndim)
+            setattr(self.mw, name, wp.array(tiled, dtype=arr.dtype))
+        self.nominal["tendon_stiffness"] = np.array(m.tendon_stiffness, dtype=np.float32)
+        self.nominal["switch_k"] = self._switch_k_nom.copy()
+        if self.hw_units:
+            self.nominal["hw_mprm"] = self.hw_mprm.numpy()[0].copy()
+
+    def view(self, name: str) -> torch.Tensor:
+        """Zero-copy torch view of a per-world model array (``mw`` field, ``switch_k`` or ``hw_*``)."""
+        arr = getattr(self, name) if name.startswith(("switch_", "hw_")) else getattr(self.mw, name)
+        return wp.to_torch(arr)
 
     def _init_switcher(self, m: mujoco.MjModel) -> None:
         rows, k, b, names = [], [], [], []

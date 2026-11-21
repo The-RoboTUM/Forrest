@@ -1,7 +1,7 @@
 {
   "num_envs": 16384,
   "model": "models/proposed.xml",
-  "profile": "configs/proposed",
+  "profile": "configs/current",
   "substeps": 10,
   "episode_length_s": 8.0,
   "njmax": 512,

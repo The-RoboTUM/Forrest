@@ -1,13 +1,13 @@
 # Baseline task on the real actuators, with sim-to-real randomization and realistic sensors.
 # Work in progress: the policies trained with this so far (hw1/hw2) learned to walk but limp, and were trained
 # before the KFT spool fix. See docs/training.md.
-#   forrest-train --config configs/training/real_motors.yaml
+#   forrest-train --config configs/legacy/training/real_motors.yaml
 #
 # Motor assumptions (forrest_mujoco/sim/motors.py, to be confirmed by the hardware team): 48 V supply,
 # CubeMars AK10-9 on hip roll and knee winch, two maxon HEJ 70 on a 1:1 differential for hip swing + lateral.
 
 model: models/proposed.xml
-profile: configs/proposed
+profile: configs/current
 num_envs: 16384
 max_iterations: 3000
 symmetry: true

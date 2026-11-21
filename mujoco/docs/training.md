@@ -71,7 +71,40 @@ Every term is multiplied by the control period, as in Isaac Lab.
   also includes rotor inertia and gearbox friction. The assumptions (48 V, HEJ 70, 1:1 differential, no
   extra gearing) are listed in the file and are still to be confirmed.
 
-### Sim-to-real options
+### Robustness: parameter distributions (`sim2real`)
+
+The system identification team's parameter distributions go into `configs/current/sim2real.yaml`. With
+`sim2real: true` (on in `configs/current/training.yaml`), every simulated robot gets its own draw of every parameter, and a new
+draw at every episode reset (`sim2real_resample: once` keeps one draw per robot instead).
+
+| section | parameters |
+|---|---|
+| `motors` (real-motor model only) | per motor type (`ak10_9`, `hej70`): `peak`, `cont`, `no_load_speed`, `friction`, `armature`, `tau_th`; per joint: `kp_scale`, `kd_scale` |
+| `joints` | `passive_damping`, `passive_friction` (passive leg joints) |
+| `tendons` | per cable and leg (`gst`, `dft`, `kft`, `edt1`, `edt2`): `stiffness`, `rest_offset` |
+| `contact` | `foot_friction` |
+| `body` | `mass_scale` (every body), `torso_com` (centre-of-mass offset) |
+| `sensors` | noise levels and delays (fixed values) |
+
+Each value is a number (fixed), `{mean, std, min, max}` (normal, clipped) or `{uniform: [lo, hi]}`:
+
+```yaml
+sim2real:
+  motors:
+    ak10_9:
+      peak: {mean: 53.0, std: 4.0, min: 40.0}
+      armature: 0.0081
+  contact:
+    foot_friction: {uniform: [0.6, 1.4]}
+```
+
+- A misspelled key is an error, not silently ignored.
+- `sim2real_spread` scales every width: 0 trains on the means only, and values below 1 make an easy start.
+- `forrest-play` and `forrest-view` always show the robot with the means.
+- The spreads in the file are placeholders until system identification delivers measured ones.
+- `sim2real` replaces the older `rand_*` options below; the two can't be combined.
+
+### Older sim-to-real options
 
 All are off by default and on in `real_motors.yaml`:
 
@@ -88,12 +121,14 @@ All are off by default and on in `real_motors.yaml`:
 
 ## Presets
 
-A training run is described by a YAML preset in `configs/training/`:
+A training run is described by a YAML preset. The current one is `configs/current/training.yaml`, which
+`forrest-train` uses by default; earlier ones are in `configs/legacy/training/`:
 
 | preset | what it is |
 |---|---|
-| `baseline.yaml` | the recipe of [`policies/baseline_v2`](../policies/baseline_v2/README.md): Isaac's motor limits, gait shaping, torso mass randomization |
-| `real_motors.yaml` | the baseline task on the real actuators, with all randomization and sensor realism |
+| `current/training.yaml` | the current setup: real motors, randomized from `current/sim2real.yaml`, redrawn every episode |
+| `legacy/training/baseline.yaml` | the recipe of [`policies/baseline_v2`](../policies/baseline_v2/README.md): Isaac's motor limits, gait shaping, torso mass randomization |
+| `legacy/training/real_motors.yaml` | the baseline task on the real actuators, with the older `rand_*` randomization |
 
 ```yaml
 num_envs: 16384
@@ -107,14 +142,14 @@ env: {motor_model: hardware_v1, lin_vel_x: [0, 5], ...}   # any EnvCfg field
 The command line overrides the preset:
 
 ```bash
-forrest-train --config configs/training/baseline.yaml --weight push_off=5 --env lin_vel_x=0,3 --run-name test
-forrest-train --config configs/training/baseline.yaml --dry-run     # print the resolved settings, no GPU needed
+forrest-train --weight push_off=5 --env lin_vel_x=0,3 --run-name test
+forrest-train --dry-run     # print the resolved settings, no GPU needed
 ```
 
 ## Running a training
 
 ```bash
-forrest-train --config configs/training/baseline.yaml --run-name my_run
+forrest-train --run-name my_run
 scripts/periodic_videos.sh logs/rsl_rl/forrest_mujoco/<run> 180 "1.0 2.0 3.0"   # a video of every new checkpoint
 tensorboard --logdir logs/rsl_rl
 ```
@@ -150,7 +185,7 @@ Then add a line to [`policies/README.md`](../policies/README.md) and a `README.m
 
 ## Training your own policy
 
-1. Start from `baseline.yaml`: copy it to `configs/training/<name>.yaml` and change weights or settings.
+1. Edit `configs/current/training.yaml` (or copy it and pass `--config <copy>`) and change weights or settings.
 2. **A new reward term:**
    - add it to `EnvCfg.weights` in `rl/env.py` with weight 0, so existing presets don't change;
    - compute it in `ForrestEnv._rewards` (a value per robot, roughly 0..1, the weight sets its sign and size);

@@ -27,6 +27,9 @@ AK10_9 = MotorType(
     "AK10-9 V3.0 KV60", 53.0, 18.0, ((0.0, 53.0), (28.1, 53.0), (30.8, 26.5), (33.5, 0.0)), 0.0081, 0.5, 20.0
 )
 
+# Names used for these motors in sim2real.yaml.
+MOTOR_TYPES = {"ak10_9": AK10_9, "hej70": HEJ70}
+
 SINGLE = {"0_acetabulofemoral_roll": AK10_9, "8_knee_flexor": AK10_9}
 DIFFERENTIAL = (("2_pseudo_acetabulofemoral_flexion", "1_acetabulofemoral_lateral"), HEJ70)
 

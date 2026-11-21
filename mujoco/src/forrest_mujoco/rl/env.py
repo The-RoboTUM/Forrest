@@ -14,7 +14,9 @@ import torch
 import warp as wp
 from tensordict import TensorDict
 
+from forrest_mujoco.config import load_profile
 from forrest_mujoco.rl.symmetry import build_mirror_maps
+from forrest_mujoco.sim.sim2real import SENSOR_KEYS, Sim2Real
 from forrest_mujoco.sim.tendon_switch import SIDES, SWITCHED
 from forrest_mujoco.sim.warp_sim import DEFAULT_MODEL, DEFAULT_PROFILE, WarpSim
 
@@ -98,6 +100,10 @@ class EnvCfg:
     obs_contacts: bool = False
     contact_flip_prob: float = 0.02
     lin_vel_noise: float = 0.1
+    ang_vel_noise: float = 0.2
+    gravity_noise: float = 0.05
+    joint_pos_noise: float = 0.01
+    joint_vel_noise: float = 1.5
     lin_vel_bias: float = 0.0
     # Any value > 0 gives a random half of the episodes a one-step delay, not 0..N steps.
     obs_delay_steps: int = 0
@@ -124,6 +130,10 @@ class EnvCfg:
     swing_fold_relative: bool = False
     swing_fold_length: float = 0.25  # the winch folds the leg at most ~0.30 m
     contact_dist: float = 0.003
+    # Physical parameters drawn per robot from the profile's sim2real.yaml (system identification).
+    sim2real: bool = False
+    sim2real_resample: str = "episode"  # "episode": new draw at every reset; "once": fixed per robot
+    sim2real_spread: float = 1.0  # scales every std and uniform width; 0 = the means only
     seed: int = 0
 
 
@@ -147,6 +157,7 @@ def _yaw(q: torch.Tensor) -> torch.Tensor:
 class ForrestEnv:
     def __init__(self, cfg: EnvCfg, device: str = "cuda:0") -> None:
         self.c, self.device = cfg, device
+        s2r_spec = self._sim2real_spec(cfg)
         self.cfg = asdict(cfg)  # RSL-RL's logger saves env.cfg with the run
         com = None
         if any(r > 0 for r in cfg.base_com_range):
@@ -164,8 +175,14 @@ class ForrestEnv:
             com_offsets=com,
             motor_model=cfg.motor_model,
             randomize=self._randomization(cfg),
+            per_world=s2r_spec is not None,
         )
         m = self.sim.mjm
+        self.s2r = None
+        if s2r_spec is not None:
+            self.s2r = Sim2Real(s2r_spec, self.sim, BASE_BODY, cfg.sim2real_spread, cfg.seed + 2)
+            if cfg.sim2real_resample == "once":
+                self.s2r.sample(torch.arange(cfg.num_envs, device=device))
         self.num_envs = cfg.num_envs
         self.dt = self.sim.dt
         self.max_episode_length = int(round(cfg.episode_length_s / self.dt))
@@ -257,6 +274,24 @@ class ForrestEnv:
 
         self._reset(torch.arange(n, device=device))
         self.obs = self._observations()
+
+    @staticmethod
+    def _sim2real_spec(cfg: EnvCfg) -> dict | None:
+        """The profile's sim2real section, with its sensor values written into ``cfg``; None when off."""
+        if not cfg.sim2real:
+            return None
+        legacy = [f for f in vars(cfg) if f.startswith("rand_") and getattr(cfg, f) not in (0, 0.0, (0.0, 0.0))]
+        if legacy or any(r > 0 for r in cfg.base_com_range):
+            raise ValueError(f"sim2real replaces rand_* and base_com_range; unset {legacy or ['base_com_range']}")
+        if cfg.sim2real_resample not in ("episode", "once"):
+            raise ValueError(f"sim2real_resample must be 'episode' or 'once', not {cfg.sim2real_resample!r}")
+        spec = load_profile(cfg.profile).get("sim2real")
+        if spec is None:
+            raise ValueError(f"sim2real is on but {cfg.profile} has no sim2real.yaml (or it lacks 'sim2real:')")
+        for k in SENSOR_KEYS:
+            if k in (spec.get("sensors") or {}):
+                setattr(cfg, k, type(getattr(cfg, k))(spec["sensors"][k]))
+        return spec
 
     @staticmethod
     def _randomization(cfg: EnvCfg) -> dict:
@@ -359,6 +394,8 @@ class ForrestEnv:
         self._resample_commands(ids)
         for k in self.episode_sums:
             self.episode_sums[k][ids] = 0.0
+        if self.s2r is not None and self.c.sim2real_resample == "episode":
+            self.s2r.sample(ids)
         sim.forward()
         self.prev_foot_pos[ids] = sim.xpos[ids][:, self.foot_body]
         self.liftoff_pos[ids] = self.prev_foot_pos[ids]
@@ -416,11 +453,11 @@ class ForrestEnv:
             u = lambda x, s: x + self._rand(x.shape, -s, s)  # noqa: E731
             noisy = [
                 u(lin_b, c.lin_vel_noise) + self.lin_bias,
-                u(ang_b, 0.2),
-                u(grav_b, 0.05),
+                u(ang_b, c.ang_vel_noise),
+                u(grav_b, c.gravity_noise),
                 self.commands,
-                u(q, 0.01),
-                u(qd, 1.5),
+                u(q, c.joint_pos_noise),
+                u(qd, c.joint_vel_noise),
                 self.actions,
                 clock,
             ]

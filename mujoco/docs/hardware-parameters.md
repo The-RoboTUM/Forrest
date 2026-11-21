@@ -3,7 +3,7 @@
 Physical parameters of the leg as the two simulations use them, so the hardware team can check them against the
 robot.
 
-- **Isaac Sim** = the IsaacNext config (profile `isaac`, `configs/isaac/base.yaml` here).
+- **Isaac Sim** = the IsaacNext config (profile `isaac`, `configs/legacy/isaac/base.yaml` here).
 - **MuJoCo** = the model we currently train on (profile `proposed`, `models/proposed.xml`).
 
 Rows marked **changed** differ between the two; the reason is given underneath. Lengths are in mm unless stated

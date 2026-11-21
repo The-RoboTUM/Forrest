@@ -157,7 +157,7 @@ The sensors are made realistic too:
 - [`policies/baseline_v2`](../policies/baseline_v2/README.md) is the best policy so far. It runs with long strides, a tucked swing leg and a
   push-off, but it was trained before the real motor limits and the randomization. On the real motors its hip
   swing would be too fast, and it pulls the knee cable much harder than the real winch could.
-- With the real motors and all the randomization (`configs/training/real_motors.yaml`) the robot learns to
+- With the real motors and all the randomization (`configs/legacy/training/real_motors.yaml`) the robot learns to
   walk, but so far with a limp: it skips on one leg. A likely cause is a small left/right difference in the
   simulated tendons that comes from the CAD; a mirrored model (`models/proposed_sym.xml`) removes it.
 - The knee cable connection was too soft in the simulation until recently (fixed, see `docs/tendons.md`).

@@ -25,6 +25,8 @@
 - `requirements-*.txt` are replaced by `pyproject.toml` extras (`train`, `mesh`, `dev`).
 
 ### Added
+- **Parameter distributions for robust training** (`configs/current/sim2real.yaml`, `EnvCfg.sim2real`): motors, joints, tendons, foot friction, masses and sensors, as
+  `{mean, std, min, max}` or `{uniform}`, drawn per robot and redrawn at every episode reset.
 - **Real actuator models** (`motor_model: hardware_v1`): AK10-9, and HEJ 70 through a differential, with
   torque–speed curves, heating, inertia and friction.
 - **Sim-to-real options:**
@@ -32,7 +34,7 @@
   - foot contacts, velocity noise and bias, input and action delays;
   - a privileged critic;
   - reward terms `motor_effort`, `touchdown_vel`, `flexor_stop` and `leg_balance`.
-- **Training presets** (`configs/training/`, `forrest-train --config`, `--dry-run`).
+- **Training presets** (`forrest-train --config`, `--dry-run`).
 - **Tendon validation:** `forrest-check-tendons` (static, dynamic and policy layers) and
   `forrest-compare-tendons` (native vs analytic side by side).
 - `forrest-symmetrize-model` and `models/proposed_sym.xml`, with matching left/right tendon pre-stretch.

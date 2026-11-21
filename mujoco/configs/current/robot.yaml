@@ -1,0 +1,62 @@
+# Forrest, current setup (robot asset and physics). Part of configs/current; values as in IsaacNext unless marked.
+
+schema_version: 1  # Config schema version used to guard future migrations.
+
+robot:
+  prim_path: "{ENV_REGEX_NS}/forrest_isaac"  # Prim path pattern for the robot inside each env namespace.
+  usd_path: "symlinks/forrest_ws/urdf/forrest_isaac/forrest_isaac.usd"  # USD asset loaded for Forrest.
+  use_height_scanner: true  # Keep terrain height scan observations enabled; set false to remove scanner observations.
+  height_scanner_prim_path: "{ENV_REGEX_NS}/forrest_isaac/base_assy_v2_1"  # Prim followed by the terrain height scanner.
+  initial_base_position: [ 0.0, 0.0, 1.32 ]  # Initial robot root position in meters.
+  soft_joint_pos_limit_factor: 0.9  # Scale applied to USD joint limits to keep actions away from hard stops.
+  fixed_world_body_path: "/World/Bot/base_assy_v2_1"  # Body anchored by the fixed-world joint in the tendon run script.
+  fixed_world_joint_path: "/World/Bot/base_assy_v2_1_fixed_joint"  # USD path where the fixed-world joint is created.
+  fixed_world_joint_local_pos0: null  # null reads current body world position; set explicitly only for anchor debugging.
+  fixed_world_joint_local_rot0_wxyz: null  # null reads current body world orientation as wxyz quaternion.
+
+boom:
+  body_path_template: "/World/envs/env_{env_id}/forrest_isaac/base_assy_v2_1"  # Rigid body constrained by the boom.
+  joint_path_template: "/World/envs/env_{env_id}/forrest_isaac/base_assy_v2_1_planar_boom_joint"  # Boom joint prim path.
+  locked_axes: [ "transY", "rotX", "rotZ" ]  # D6 axes locked by the +X-front planar boom.
+  lock_x_angle: false  # Keep sagittal pitch free; locking it blocks natural boom-assisted walking.
+  body_anchor_pos: [ 0.0, 0.0, 0.0 ]  # Joint anchor position in the constrained body frame.
+  body_anchor_rot_wxyz: [ 1.0, 0.0, 0.0, 0.0 ]  # Joint anchor orientation in the constrained body frame.
+  debug: false  # Print created boom joints and locked axes.
+
+physics:
+  sim_dt: 0.005  # Physics simulation timestep in seconds.
+  gravity: [ 0.0, 0.0, -9.81 ]  # World gravity vector in m/s^2.
+  physx_gpu_collision_stack_size: 167772160  # PhysX GPU collision stack size for large contact-heavy env batches.
+  physx_gpu_found_lost_aggregate_pairs_capacity: 134217728  # Broadphase found/lost aggregate pair buffer.
+  physx_gpu_total_aggregate_pairs_capacity: 4194304  # Broadphase total aggregate pair buffer.
+  ground:
+    static_friction: 1.2  # Dry lab floor/concrete-like ground static friction coefficient for rubber feet.
+    dynamic_friction: 1.0  # Dry lab floor/concrete-like ground dynamic friction coefficient for rubber feet.
+    restitution: 0.0  # Ground bounciness; keep zero for walking/contact calibration.
+    friction_combine_mode: "max"  # Use the higher foot/ground friction instead of diluting it with USD defaults.
+    restitution_combine_mode: "average"  # PhysX combine mode for bounce.
+  rigid_body:
+    disable_gravity: false  # Disable gravity on robot rigid bodies when true.
+    retain_accelerations: false  # Keep acceleration data available after simulation steps.
+    linear_damping: 0.0  # Linear velocity damping applied to rigid bodies.
+    angular_damping: 0.0  # Angular velocity damping applied to rigid bodies.
+    max_linear_velocity: 1000.0  # Clamp for rigid-body linear velocity in m/s.
+    max_angular_velocity: 1000.0  # Clamp for rigid-body angular velocity in rad/s.
+    max_depenetration_velocity: 1.0  # Clamp for contact depenetration speed.
+  articulation:
+    enabled_self_collisions: true  # Enable collisions between links in the same articulation.
+    solver_position_iteration_count: 2  # PhysX solver position iterations; higher can improve constraint stability.
+    solver_velocity_iteration_count: 0  # PhysX solver velocity iterations; improves damping/contact accuracy.
+    selective_self_collision_body_names: # Only these body names remain self-colliding with each other.
+      - "s23_assy_1"
+      - "s34_foot_connector_assy_1"
+      - "s45_digit_assy_1"
+      - "s23_assy_2"
+      - "s34_foot_connector_assy_2"
+      - "s45_digit_assy_2"
+    selective_self_collision_debug: false  # Print authored self-collision filtering stats.
+
+# Foot friction the native model is built with (forrest-build-model). IsaacNext keeps it in its training section.
+training:
+  events:
+    foot_dynamic_friction_range: [ 1.1, 1.1 ]  # Dry rubber foot dynamic friction.

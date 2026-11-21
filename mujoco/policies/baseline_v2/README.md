@@ -4,7 +4,7 @@
 
 The current baseline: long, clock-timed strides, a tucked swing leg and a push-off from behind the hip, with
 little hip twist. Iteration 1750 of a three-stage run, trained 17 Nov 2026 on the `proposed` model (j5 pulley
-20 mm), 16 384 robots on an RTX 5090. `configs/training/baseline.yaml` holds its final settings.
+20 mm), 16 384 robots on an RTX 5090. `configs/legacy/training/baseline.yaml` holds its final settings.
 
 **Result:**
 - **Speed:** 1.4–3.7 m/s without falls. 1.41 m/s at a 1.5 command, 1.88 at 2.0, 2.20 at 2.5, 3.89 at 4.0.
@@ -120,7 +120,7 @@ Training was stopped at 1788. `baseline_v2` is checkpoint 1750.
 
 ## Final rewards
 
-At checkpoint 1750. These are the weights in `configs/training/baseline.yaml`. The leg fold is signed (a straight swing leg scores negative), and the push-off pays once per leg per clock cycle.
+At checkpoint 1750. These are the weights in `configs/legacy/training/baseline.yaml`. The leg fold is signed (a straight swing leg scores negative), and the push-off pays once per leg per clock cycle.
 
 | term | weight | vs start | what it rewards / penalises |
 |---|---|---|---|

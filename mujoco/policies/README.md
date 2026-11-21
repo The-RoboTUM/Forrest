@@ -10,7 +10,7 @@ forrest-play policies/baseline_v2 --speed 2.0   # gait statistics + video
 
 | policy | trained with | notes |
 |---|---|---|
-| [`baseline_v2`](baseline_v2/README.md) | [`configs/training/baseline.yaml`](../configs/training/baseline.yaml) | Current baseline. Long, clock-timed strides, a tucked swing leg, a push-off from behind the hip, little hip twist. 1.4–3.7 m/s without falls; drifts off its heading at about 2 m/s. |
+| [`baseline_v2`](baseline_v2/README.md) | [`configs/legacy/training/baseline.yaml`](../configs/legacy/training/baseline.yaml) | Current baseline. Long, clock-timed strides, a tucked swing leg, a push-off from behind the hip, little hip twist. 1.4–3.7 m/s without falls; drifts off its heading at about 2 m/s. |
 | [`baseline_v1`](baseline_v1/README.md) | the baseline before the push-off and anti-kick terms | Shorter steps; reaches about 3.4 m/s when commanded 3.5 m/s. |
 
 Each folder's `README.md` tells the story of its run: the reward weights it started with, the stages,
@@ -22,7 +22,8 @@ Both were trained with Isaac's motor limits, torso mass randomization, and the o
 only contain the actor, so they can't be used with `forrest-train --resume`. Full checkpoints stay in `logs/`
 on the training machine.
 
-To train your own policy and add it here, see
+New policies train on the current setup (`forrest-train`, `configs/current/training.yaml`: real motors and the
+parameter distributions). To train your own and add it here, see
 [docs/training.md](../docs/training.md#training-your-own-policy).
 
 ---

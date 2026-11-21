@@ -30,7 +30,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from forrest_mujoco.paths import CONFIGS
+from forrest_mujoco.paths import PROFILE_DIRS
 from forrest_mujoco.tendons import builder as B
 from forrest_mujoco.tendons import comparison as C
 
@@ -74,7 +74,7 @@ def note_for(side: str, tendon: str = "") -> str:
 
 def static(profile: str, n: int, rng: np.random.Generator) -> None:
     m = mujoco.MjModel.from_xml_path(str(C.PROFILES[profile]))
-    an = B.Analytic(CONFIGS / profile)
+    an = B.Analytic(PROFILE_DIRS[profile])
     for side, leg in LEGS.items():
         Q = B.sample_chain(m, leg, rng, n)
         states = {}
@@ -154,7 +154,7 @@ def dynamic(profile: str, scenario: str, duration: float, window: float) -> None
         )
 
     m, d, forces, control, _, step = C.make("native", profile, scenario)
-    an = C.AnalyticTendons(m, CONFIGS / profile)
+    an = C.AnalyticTendons(m, PROFILE_DIRS[profile])
     nat = C.NativeTendons(m)
     # Both force models on the same states, so trajectory drift doesn't count as model error.
     scratch = mujoco.MjData(m)
@@ -202,6 +202,7 @@ def policy(profile_unused: str, policy_dir: str, seconds: float, speed: float) -
     cfg, _ = load_env_cfg(ckpt.parent)
     cfg.num_envs, cfg.obs_noise, cfg.curriculum = 1, False, False
     cfg.base_com_range = (0.0, 0.0, 0.0)
+    cfg.sim2real_spread = 0.0  # the expected robot: means of the sim2real distributions
     for name in vars(type(cfg)) | vars(cfg):
         if name.startswith("rand_"):
             setattr(cfg, name, (0.0, 0.0) if isinstance(getattr(cfg, name), tuple) else 0.0)
@@ -217,8 +218,8 @@ def policy(profile_unused: str, policy_dir: str, seconds: float, speed: float) -
     m = mujoco.MjModel.from_xml_path(str(C.PROFILES[profile]))
     d = mujoco.MjData(m)
     native = C.NativeTendons(m)
-    an = C.AnalyticTendons(m, CONFIGS / profile)
-    an_B = B.Analytic(CONFIGS / profile)
+    an = C.AnalyticTendons(m, PROFILE_DIRS[profile])
+    an_B = B.Analytic(PROFILE_DIRS[profile])
     T_n = {t: [] for t in TENDONS}
     T_a = {t: [] for t in TENDONS}
     st_n, st_a = [], []

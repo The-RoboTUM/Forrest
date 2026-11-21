@@ -42,6 +42,7 @@ def main() -> None:
     cfg, _ = load_env_cfg(run_dir)
     cfg.num_envs, cfg.obs_noise, cfg.curriculum = 1, False, False
     cfg.base_com_range = (0.0, 0.0, 0.0)
+    cfg.sim2real_spread = 0.0  # the expected robot: means of the sim2real distributions
     cfg.lin_vel_x, cfg.lin_vel_y, cfg.rel_standing_envs = (args.speed, args.speed), (0.0, 0.0), 0.0
     cfg.episode_length_s = max(cfg.episode_length_s, args.seconds + 1)
     device = "cuda:0" if torch.cuda.is_available() else "cpu"

@@ -1,99 +1,149 @@
 # forrest-mujoco
 
-MuJoCo simulation and reinforcement learning for **Forrest**, RoboTUM's ostrich-inspired biped.
-
-- The leg tendon network (five spring-loaded cables per leg) is simulated natively by MuJoCo, about 35× faster
-  than computing the tendon forces in Python, and validated against the analytic tendon model used in Isaac Sim.
-- Walking policies are trained with PPO on the GPU, with 16 384 robots in parallel on MuJoCo Warp.
-- Trained policies run on a laptop CPU.
+MuJoCo simulation and reinforcement learning for **Forrest**, RoboTUM's ostrich-inspired biped. The lower legs
+are driven by a network of spring-loaded tendons instead of motors, and this repository simulates that network
+inside MuJoCo, trains walking and running policies for it on the GPU, and prepares those policies for the real
+robot.
 
 ![Forrest running with the baseline policy](assets/walk.gif)
 
-*[`policies/baseline_v2`](policies/baseline_v2/README.md) commanded to 2.0 m/s (left) and 4.0 m/s (right).*
+*[`baseline_v2`](policies/baseline_v2/README.md) commanded to 2.0 m/s (left) and 4.0 m/s (right).*
 
-## Quick start
+## The robot
 
-```bash
-# next to humanoid_robot_models/ (and IsaacNext/ for the tendon tools), see docs/getting-started.md
-python3 -m venv .venv && source .venv/bin/activate
-pip install torch --index-url https://download.pytorch.org/whl/cpu   # or the CUDA build on a GPU machine
-pip install -e ".[dev]"            # add ,train on the training machine
+Each leg has four motors and a passive lower leg:
 
-forrest-view policies/baseline_v2 --speed 2.0     # watch a trained policy (arrows: speed/turn, R: reset)
-forrest-sim                                       # the robot standing, tendons visible
-pytest -m "not slow"                              # check the installation (about 15 s)
-```
+| | joints | driven by |
+|---|---|---|
+| hip | roll, swing, lateral | CubeMars AK10-9 (roll); two maxon HEJ 70 on a differential share swing and lateral |
+| knee winch (j8) | reels in the knee-flexor cable | CubeMars AK10-9 |
+| knee, ankle, toe base, toe (j3–j6) | passive | five tendons per leg: GST (with a spring), DFT, KFT, EDT-1, EDT-2 |
 
-Training (GPU machine):
+The tendons run over pulleys and engage or slip off them during the stride (states A–D), storing energy at
+touchdown and returning it at push-off, as in an ostrich's leg. The policy controls 8 joints at 50 Hz; everything
+below the knee follows from the tendons.
 
-```bash
-forrest-train --config configs/training/baseline.yaml --run-name my_run
-tensorboard --logdir logs/rsl_rl
-forrest-play logs/rsl_rl/forrest_mujoco/<run>/model_3000.pt --speed 2.0   # gait statistics + video
-```
+## What this repository does
+
+- **Native tendons.** The five tendons per leg are MuJoCo spatial tendons with pulleys and one-sided springs,
+  built from the team's analytic tendon model. They run about 35× faster than computing the forces in Python,
+  and agree with the analytic model Isaac Sim uses: forces within 1% on every state a walking policy visits.
+- **GPU training.** 16 384 robots in parallel on one GPU with MuJoCo Warp and PPO (RSL-RL), with left/right
+  symmetry, a gait clock that sets the step timing, and rewards that shape an ostrich-like gait: long strides,
+  a tucked swing leg, a push-off from behind the hip.
+- **The real actuators.** Datasheet models of the AK10-9 and HEJ 70 motors, with torque–speed curves, heating,
+  the hip differential, rotor inertia and friction.
+- **Robust sim-to-real training.** Motor, joint, tendon, friction, mass and sensor parameters are drawn from
+  distributions (`configs/current/sim2real.yaml`) for every robot at every episode, so a policy can't rely on
+  one exact robot. The system identification team's measured distributions go into that file.
+- **Tools** to rebuild the model from parameters, and to check the native tendons against the analytic model.
+
+## The j5 pulley
+
+With the toe-base pulley of the real robot (40 mm), the toe joint snaps through as soon as the robot stands, in
+Isaac Sim too. The balance that decides it is geometric, so no tendon preload fixes it. With a 20 mm pulley the
+leg holds. Training uses that 20 mm design study (the `proposed` robot) until the hardware team decides; the
+40 mm models stay available for comparison.
+
+![IsaacNext values vs 20 mm j5 pulley](assets/j5_pulley.png)
+
+## Results
+
+| | |
+|---|---|
+| [`baseline_v2`](policies/baseline_v2/README.md) | runs 1.4–3.7 m/s without falling, about 2 m per step at 2.5 m/s, with a tucked swing leg and a push-off. Trained with Isaac's motor limits |
+| real actuators | the robot learns to walk, but with a limp (two runs so far) |
+| tendon validation | 66 checks on the training model pass: geometry, three dynamic scenarios and a walking policy |
+
+## Status and open issues
+
+- **Heading:** `baseline_v2` drifts off course at about 2 m/s.
+- **Knee winch load:** the baseline pulls the knee cable up to about 2300 N, around 80 N·m on the winch, while the
+  real AK10-9 peaks at 53 N·m. The next policies train on the real motor models.
+- **KFT spool fix (v0.2):** all policies so far were trained before the knee-cable fix and should be retrained.
+- **Waiting on the hardware team:** attachment points, rest lengths, the motor setup and the j5 pulley
+  ([hardware parameters](docs/hardware-parameters.md)), and on system identification for the parameter
+  distributions.
 
 ## Repository layout
 
 ```
-configs/            parameter profiles (tendons, pulleys, actuators, PPO) and training presets
-  isaac/              IsaacNext's values (j5 pulley 40 mm, GST preload)
-  hardware/           the robot as built (CAD pulley radii, attachment points from the hardware drawing)
-  proposed/           hardware + 20 mm j5 pulley (design study; used for training)
-  training/           baseline.yaml, real_motors.yaml
-models/             MuJoCo scenes with native tendons, one per profile (+ proposed_sym.xml)
-policies/           trained policies, ready to run
+configs/            robot parameters and training settings (see configs/README.md)
+  current/            the setup in use: training.yaml (rewards, task), sim2real.yaml (distributions),
+                      actuators.yaml, tendons.yaml, robot.yaml, ppo.yaml
+  legacy/             earlier profiles (IsaacNext values, the 40 mm robot) and presets
+models/             MuJoCo scenes with native tendons: proposed.xml (training), hardware.xml, isaac.xml
+policies/           trained policies, ready to run, each with the story of its run
 src/forrest_mujoco/ the Python package
-  sim/                start pose, tendon-state switcher, motor models, batched GPU simulation
+  sim/                start pose, tendon switching, motor models, parameter distributions, GPU simulation
   rl/                 the locomotion task (observations, rewards, gait clock), symmetry, checkpoints
   tendons/            model builder and validation against the analytic model
   cli/                the forrest-* commands
-tests/              pytest suite
+tests/              pytest suite (CI runs lint, formatting and the fast tests)
 docs/               documentation
 analysis/           research scripts for the analytic tendon model
 scripts/            shell helpers for training machines
-assets/             images for the docs
 ```
-
-## Commands
-
-| command | what it does |
-|---|---|
-| `forrest-sim` | the robot in the MuJoCo viewer, standing in Isaac's start pose |
-| `forrest-view <policy>` | a policy running live in the viewer (CPU is enough) |
-| `forrest-play <policy>` | a policy without a viewer: gait statistics and an MP4 |
-| `forrest-train` | trains a policy (GPU, needs `.[train]`) |
-| `forrest-build-model` | rebuilds a model in `models/` from a profile * |
-| `forrest-check-tendons` | native tendons vs the analytic model, pass/fail * |
-| `forrest-compare-tendons` | native and analytic tendons side by side in two windows * |
-| `forrest-derive-rest-lengths`, `forrest-symmetrize-model`, `forrest-decimate-meshes` | model maintenance * |
-
-\* needs the IsaacNext git checkout next to this repository (any branch; the tendon code is taken from its `feature/full-model` branch). Every command takes `--help`.
 
 ## Documentation
 
-New here? Read it in this order. Each page links to the next one at the bottom.
+New here? Read it in this order; each page links to the next one at the bottom.
 
 | | |
 |---|---|
 | [How it works](docs/how-it-works.md) | the whole project in plain language |
 | [Getting started](docs/getting-started.md) | workspace layout, installation, first runs |
 | [Architecture](docs/architecture.md) | package structure, data flow, conventions |
-| [Training](docs/training.md) | the task, rewards, presets, training your own policy |
+| [Training](docs/training.md) | the task, rewards, parameter distributions, training your own policy |
 | [Policies](policies/README.md) | the trained policies, and how each run got there, reward by reward |
 | [Tendons](docs/tendons.md) | how the native tendon model is built and validated |
 | [Testing](docs/testing.md) | test suite and tendon validation |
 | [Hardware parameters](docs/hardware-parameters.md) | simulation parameters vs Isaac Sim, open questions for the hardware team |
 | [History](docs/history.md) | what was done and why, step by step |
 
-## Status
+[CHANGELOG.md](CHANGELOG.md) lists the changes; [CONTRIBUTING.md](CONTRIBUTING.md) how to work on the code.
 
-- **The j5 pulley:** with the real 40 mm j5 pulley the toe joint collapses under the robot's weight, in Isaac Sim
-  too. Training uses a proposed 20 mm pulley (`proposed` profile) until the hardware team decides.
-- **The baseline policy** ([`baseline_v2`](policies/baseline_v2/README.md)) runs from 1.4 to 3.7 m/s without falling, but drifts off its heading
-  at about 2 m/s. It was trained with Isaac's motor limits and needs a lot more knee-winch force than the real motor has.
-- **On the real actuators** (`configs/training/real_motors.yaml`) the robot learns to walk, but with a limp.
-- **KFT spool fix (v0.2):** all policies so far were trained before the knee-cable fix and should be retrained.
-- **Waiting on the hardware team:** attachment points, rest lengths and the motor setup. See
-  [hardware parameters](docs/hardware-parameters.md).
+## Setup
 
-See [CHANGELOG.md](CHANGELOG.md) for changes and [CONTRIBUTING.md](CONTRIBUTING.md) for how to work on the code.
+Clone next to the robot description (and IsaacNext, only for the tendon tools); the meshes need a one-time
+setup, see [getting started](docs/getting-started.md):
+
+```
+RoboTUM/
+├── forrest-mujoco/           this repository
+├── humanoid_robot_models/    robot description and meshes
+└── IsaacNext/                analytic tendon model (tendon tools only)
+```
+
+Install (Python 3.10+; ROS users: `unset PYTHONPATH` first):
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # CUDA build on a GPU machine
+pip install -e ".[dev]"                                              # add ,train on the training machine
+pytest -m "not slow"                                                 # check the installation (~15 s)
+```
+
+Run:
+
+```bash
+forrest-view policies/baseline_v2 --speed 2.0    # a trained policy live (arrows: speed/turn, R: reset)
+forrest-sim                                      # the robot standing, tendons visible
+forrest-train --run-name my_run                  # train with configs/current/training.yaml (GPU)
+tensorboard --logdir logs/rsl_rl
+forrest-play logs/rsl_rl/forrest_mujoco/<run> --speed 2.0   # gait statistics + video of a run
+```
+
+| command | what it does |
+|---|---|
+| `forrest-sim` | the robot in the MuJoCo viewer, standing in Isaac's start pose |
+| `forrest-view <policy>` | a policy running live in the viewer (CPU is enough) |
+| `forrest-play <policy>` | a policy without a viewer: gait statistics and an MP4 |
+| `forrest-train` | trains a policy (GPU, needs `.[train]`); `--dry-run` shows the resolved settings |
+| `forrest-build-model` | rebuilds a model in `models/` from its parameters * |
+| `forrest-check-tendons` | native tendons vs the analytic model, pass/fail * |
+| `forrest-compare-tendons` | native and analytic tendons side by side * |
+| `forrest-derive-rest-lengths`, `forrest-symmetrize-model`, `forrest-decimate-meshes` | model maintenance * |
+
+\* needs the IsaacNext checkout next to this repository (any branch; the tendon code comes from its
+`feature/full-model` branch). Every command takes `--help`.

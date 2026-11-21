@@ -15,7 +15,7 @@ With ``--engage`` the listed tendons instead get the rest length at which they a
 tightening direction. The reference pose defaults to Isaac Lab's start pose (forrest_mujoco.sim.start_pose).
 
 Usage:
-    forrest-derive-rest-lengths --reference configs/isaac --profile configs/hardware \
+    forrest-derive-rest-lengths --reference configs/legacy/isaac --profile configs/legacy/hardware \
         --tendons edt1 edt2 --engage dft --write
 """
 
@@ -72,7 +72,9 @@ def main() -> None:
         default=list(ISAAC_CHAIN_POSE),
         help="chain angles j3 j4 j5 j6 j8 [rad] (default: Isaac start pose)",
     )
-    ap.add_argument("--write", action="store_true", help="write the lengths into <profile>/base.yaml")
+    ap.add_argument(
+        "--write", action="store_true", help="write the lengths into the profile's tendons.yaml (or base.yaml)"
+    )
     args = ap.parse_args()
 
     ref = load_parameters(args.reference)
@@ -104,7 +106,7 @@ def main() -> None:
         )
 
     if args.write:
-        path = args.profile / "base.yaml"
+        path = args.profile / "tendons.yaml" if (args.profile / "tendons.yaml").exists() else args.profile / "base.yaml"
         text = path.read_text()
         block = (
             "    lengths:  # derived by forrest-derive-rest-lengths at the Isaac start pose: "
