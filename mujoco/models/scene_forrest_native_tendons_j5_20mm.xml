@@ -459,10 +459,10 @@
     <connect name="close_s23_assy_2_virtual" site1="s12p_pantograph_spring_assy_bot_2_s23_assy_2_virtual_site1" site2="s23_assy_2_s23_assy_2_virtual_site2"/>
 
     <tendon name="r_gst_pulley_lock" tendon1="r_gst_pulley_lock" polycoef="-0.0601797 0 0 0 0"/>
-    <joint name="r_kft_spool_winch" joint1="r_kft_spool_slide" joint2="r8_knee_flexor" polycoef="0 -0.035 0 0 0" solref="0.004"/>
+    <joint name="r_kft_spool_winch" joint1="r_kft_spool_slide" joint2="r8_knee_flexor" polycoef="0 -0.035 0 0 0" solref="0.004" solimp="0.9999 0.9999 0.001 0.5 2"/>
 
     <tendon name="l_gst_pulley_lock" tendon1="l_gst_pulley_lock" polycoef="-0.0643866 0 0 0 0"/>
-    <joint name="l_kft_spool_winch" joint1="l_kft_spool_slide" joint2="l8_knee_flexor" polycoef="0 -0.035 0 0 0" solref="0.004"/>
+    <joint name="l_kft_spool_winch" joint1="l_kft_spool_slide" joint2="l8_knee_flexor" polycoef="0 -0.035 0 0 0" solref="0.004" solimp="0.9999 0.9999 0.001 0.5 2"/>
   </equality>
 
   <actuator>
