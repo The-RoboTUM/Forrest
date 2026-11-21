@@ -1,5 +1,7 @@
 """Make the left leg's tendon pre-stretch identical to the right leg's at Isaac's start pose.
 
+Used by: `forrest-symmetrize-model`; wrote `models/proposed_sym.xml`.
+
 The converter fits each leg's rest lengths against that leg's own CAD geometry, and the CAD legs are not exact mirror
 images, so at the start pose the left tendons end up stretched by fractions of a millimetre where the right ones are
 exactly taut (GST +0.99 mm, DFT +0.36 mm, KFT +0.14 mm on the proposed model). With 38-100 kN/m cables that is tens of newtons,
@@ -25,7 +27,7 @@ from forrest_mujoco.sim.start_pose import isaac_init_qpos
 from forrest_mujoco.sim.tendon_switch import TendonStateSwitcher
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("xml", type=Path)
     ap.add_argument("--out", type=Path, required=True)
@@ -40,15 +42,19 @@ def main():
     mujoco.mj_forward(m, d)
 
     def active(side: str, base: str) -> int:
-        """Id of the cable version carrying the spring at the start pose (switched tendons) or the tendon itself."""
         try:
             return sw.effective(f"{side}_{base}")[0]
         except KeyError:
             return m.tendon(f"{side}_{base}").id
 
     spec = mujoco.MjSpec.from_file(str(args.xml))
-    bases = sorted({m.tendon(t).name[2:].removesuffix("_j5").removesuffix("_j6") for t in range(m.ntendon)
-                    if m.tendon(t).name.startswith("r_") and "lock" not in m.tendon(t).name})
+    bases = sorted(
+        {
+            m.tendon(t).name[2:].removesuffix("_j5").removesuffix("_j6")
+            for t in range(m.ntendon)
+            if m.tendon(t).name.startswith("r_") and "lock" not in m.tendon(t).name
+        }
+    )
     for base in bases:
         r, l = active("r", base), active("l", base)
         stretch_r = d.ten_length[r] - m.tendon_lengthspring[r, 1]
@@ -61,8 +67,10 @@ def main():
             lo, hi = t.springlength
             t.springlength = [new_l0 if abs(lo - hi) < 1e-12 else lo, new_l0]
         old_stretch_l = d.ten_length[l] - m.tendon_lengthspring[l, 1]
-        print(f"{base:6s} right stretch {stretch_r * 1e3:+7.2f} mm | left {old_stretch_l * 1e3:+7.2f} -> {stretch_r * 1e3:+7.2f} mm"
-              f"  (left rest {m.tendon_lengthspring[l, 1]:.5f} -> {new_l0:.5f} m)")
+        print(
+            f"{base:6s} right stretch {stretch_r * 1e3:+7.2f} mm | left {old_stretch_l * 1e3:+7.2f} -> {stretch_r * 1e3:+7.2f} mm"
+            f"  (left rest {m.tendon_lengthspring[l, 1]:.5f} -> {new_l0:.5f} m)"
+        )
     spec.compile()
     args.out.write_text(spec.to_xml())
     print(f"wrote {args.out}")

@@ -1,6 +1,7 @@
-"""Native MuJoCo tendons against the analytic model from IsaacNext (forrest_mujoco/tendons/validation.py).
+"""Native tendons against the analytic model, a reduced `forrest-check-tendons`.
 
-These are the same checks as ``forrest-check-tendons``, reduced so they run in a couple of minutes.
+Used by: `pytest` (slow, needs the meshes and IsaacNext).
+How: Runs the static and dynamic layers of `tendons/validation.py` and fails on any unexplained deviation.
 """
 
 import numpy as np
@@ -19,7 +20,7 @@ def _fresh_rows():
 
 
 def _failures(validation):
-    return [r for r in validation.rows if not r[5] and not r[6]]  # outside the limit without a known reason
+    return [r for r in validation.rows if not r[5] and not r[6]]
 
 
 def test_static_geometry():

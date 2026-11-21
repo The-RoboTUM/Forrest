@@ -1,4 +1,8 @@
-"""Shared fixtures. Markers: ``slow`` (runs the simulation, minutes) and ``analytic`` (needs IsaacNext)."""
+"""Shared pytest fixtures, and skipping of tests whose sibling checkouts are missing.
+
+Used by: Collected by pytest for every test file; CI relies on the skips (no meshes there).
+How: Adds skip markers at collection time when the robot meshes or IsaacNext aren't found.
+"""
 
 from __future__ import annotations
 
@@ -22,7 +26,7 @@ def pytest_collection_modifyitems(config, items):
     if "meshes" in skips or not analytic.available():
         skips["analytic"] = pytest.mark.skip(reason="analytic tendon model (IsaacNext) or robot meshes not found")
     if "meshes" in skips:
-        skips["slow"] = skips["meshes"]  # every slow test runs the simulation
+        skips["slow"] = skips["meshes"]
     for item in items:
         for marker, skip in skips.items():
             if marker in item.keywords:
@@ -36,7 +40,6 @@ def training_model() -> mujoco.MjModel:
 
 @pytest.fixture(scope="session")
 def cpu_env():
-    """One training environment on the CPU (MuJoCo Warp), baseline settings, no randomization."""
     from forrest_mujoco.rl.env import EnvCfg, ForrestEnv
 
     cfg = EnvCfg(num_envs=2, curriculum=False)

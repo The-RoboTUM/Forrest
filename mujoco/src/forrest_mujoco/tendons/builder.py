@@ -1,5 +1,7 @@
 """Build a Forrest MJCF with *native* MuJoCo spatial tendons.
 
+Used by: `forrest-build-model`; `comparison.py` and `validation.py` reuse its analytic helpers.
+
 Input:  the robot scene MJCF (humanoid_robot_models) + the analytic tendon model and a Forrest
         parameter profile (configs/<profile>).
 Output: models/<profile>.xml (e.g. models/proposed.xml), a self-contained scene in which MuJoCo
@@ -47,6 +49,7 @@ from __future__ import annotations
 
 import argparse
 import os
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -59,37 +62,33 @@ from forrest_mujoco.sim.start_pose import ISAAC_CHAIN_POSE, isaac_init_ctrl, isa
 from forrest_mujoco.sim.tendon_switch import PULLEY_LOCK, SWITCHED, TendonStateSwitcher, apply_pulley_lock
 from forrest_mujoco.tendons.analytic import isaaclab_tendons, load_parameters
 
-isaaclab_tendons()  # the analytic model, from the IsaacNext checkout next to this repository
+isaaclab_tendons()
 import isaaclab.tendons.models.analytic.indices as tids  # noqa: E402
 from isaaclab.tendons.models.analytic.analytic_energy_model import AnalyticTendonEnergyModel  # noqa: E402
 from isaaclab.tendons.models.analytic.constants import dummy_randomization  # noqa: E402
 from isaaclab.tendons.models.analytic.tendon_data import TendonData  # noqa: E402
 
-VARIANT_SUFFIXES = ("_j5", "_j6")  # straight-line versions of the switched tendons
+VARIANT_SUFFIXES = ("_j5", "_j6")
 
-# Recommended parameter profile and the native model built from it (used as defaults by all tools).
-# "hardware" = team defaults + tendon attachments measured from Figure 1 of the tendon notes + re-derived
-# rest lengths. IsaacNext's unmodified values are the "isaac" profile (--parameters-file configs/isaac).
 DEFAULT_PROFILE = CONFIGS / "hardware"
 DEFAULT_MODEL = PROFILE_MODELS["hardware"]
-# robot description: the humanoid_robot_models checkout next to this repo (override: FORREST_ROBOT_MODELS)
 DEFAULT_SCENE = ROBOT_MODELS / "forrest_urdf" / "urdf" / "scene_forrest_isaac.xml"
 
 TENDONS = ("gst", "dft", "kft", "edt1", "edt2")
-CHAIN = ("j3", "j4", "j5", "j6", "j8")  # analytic joint order
-DEFAULT_ALPHA_2 = np.deg2rad(280.0)  # thigh direction in the analytic 2-D frame (matches the MJCF at q=0)
+CHAIN = ("j3", "j4", "j5", "j6", "j8")
+DEFAULT_ALPHA_2 = np.deg2rad(280.0)  # thigh direction in the analytic frame; matches the MJCF at q = 0
 
 
 @dataclass(frozen=True)
 class Leg:
-    side: str  # "r" / "l"
+    side: str
     thigh: str
-    shin: str  # link 34
-    tarsus: str  # link 4'5
-    foot: str  # link 56
-    digit: str  # link 67
-    joints: dict  # analytic joint key -> MJCF joint name
-    pulley: str = ""  # j4 compound GST pulley body (outer + inner ring), turns freely on pulley_joint
+    shin: str
+    tarsus: str
+    foot: str
+    digit: str
+    joints: dict
+    pulley: str = ""
     pulley_joint: str = ""
 
 
@@ -139,19 +138,13 @@ COLORS = {
 }
 
 
-# ----------------------------------------------------------------------------------------------
-# Analytic model access
-# ----------------------------------------------------------------------------------------------
 class Analytic:
-    """Deterministic analytic model (no parameter randomization) loaded from the Forrest YAML."""
-
-    def __init__(self, params_path=None):
+    def __init__(self, params_path: str | Path | None = None) -> None:
         params = load_parameters(params_path)
         self.tc = params.to_tendon_constants(device="cpu")
         self.damping = params.tendon_damping()
         self.td1 = TendonData(1, randomization_ranges=dummy_randomization, tc=self.tc, device="cpu")
         self.model1 = AnalyticTendonEnergyModel(self.td1)
-        # The visualization path helpers read module-level td/tc: point them at the deterministic data.
         import isaaclab.tendons.models.analytic.visualization.context as ctx
         import isaaclab.tendons.models.analytic.visualization.kinematics as vkin
         import isaaclab.tendons.models.analytic.visualization.paths as vpaths
@@ -160,17 +153,16 @@ class Analytic:
             mod.td, mod.tc = self.td1, self.tc
         self.vkin, self.vpaths = vkin, vpaths
 
-    def scalar(self, name):
+    def scalar(self, name: str) -> float:
         return float(getattr(self.td1, name).flatten()[0])
 
-    def radius(self, idx):
+    def radius(self, idx: int) -> float:
         return float(self.td1.pulley_radii[0, idx])
 
-    def stiffness(self, tendon):
+    def stiffness(self, tendon: str) -> float:
         return self.scalar(f"{tendon}_stiffness")
 
-    def debug_frame(self, q):
-        """Analytic debug dict (python scalars) for one leg at chain angles q (j3, j4, j5, j6, j8)."""
+    def debug_frame(self, q: np.ndarray) -> dict:
         qt = torch.tensor(np.array([q, q]), dtype=torch.float32)
         out = self.model1.energy(qt, debug=True)
         frame = {}
@@ -181,15 +173,17 @@ class Analytic:
         frame["deltas"] = {k: float(v.detach()[0]) for k, v in out.delta_lengths.items()}
         return frame
 
-    def thetas(self, q):
+    def thetas(self, q: np.ndarray) -> np.ndarray:
         td = self.td1
-        ids = [0, 1, 2, 3, 2, 1, 2, 1, 2, 0, 4]  # theta index -> joint index (see kinematics.py)
+        ids = [0, 1, 2, 3, 2, 1, 2, 1, 2, 0, 4]  # theta index -> joint index, see analytic kinematics.py
         return np.array(
-            [float(td.joint_directions.reshape(-1, 5)[0, j]) * q[j] + float(td.tendon_offsets_theta[0, i]) for i, j in enumerate(ids)]
+            [
+                float(td.joint_directions.reshape(-1, 5)[0, j]) * q[j] + float(td.tendon_offsets_theta[0, i])
+                for i, j in enumerate(ids)
+            ]
         )
 
-    def paths(self, q):
-        """All analytic tendon polylines (2-D, J2 at the origin) at chain angles q."""
+    def paths(self, q: np.ndarray) -> dict:
         f = self.debug_frame(q)
         alphas = self.vkin.compute_alphas(DEFAULT_ALPHA_2, self.thetas(q))
         joints = self.vkin.compute_joint_locations(alphas)
@@ -200,7 +194,9 @@ class Analytic:
             "alphas": alphas,
             "gst_upper": [np.asarray(p) for p in g[0]],
             "gst_lower": [np.asarray(p) for p in g[3]],
-            "kft": [np.asarray(p) for p in P.compute_kft_points(alphas[5], joints, f, self.radius(tids.I_RADIUS_KFT_8))[0]],
+            "kft": [
+                np.asarray(p) for p in P.compute_kft_points(alphas[5], joints, f, self.radius(tids.I_RADIUS_KFT_8))[0]
+            ],
             "dft": [np.asarray(p) for p in P.compute_dft_points(alphas, joints, f, 0.04, 0.01)[0]],
             "edt1": [np.asarray(p) for p in P.compute_edt1_points(alphas, joints, f, 0.04)[0]],
             "edt2": [np.asarray(p) for p in P.compute_edt2_points(alphas, joints, f, 0.04, 0.01)[0]],
@@ -208,12 +204,10 @@ class Analytic:
         }
         return out
 
-    def deltas_and_grads(self, Q):
-        """delta_l per tendon and d(delta)/dq for a batch of chain angles Q (N x 5)."""
+    def deltas_and_grads(self, Q: np.ndarray) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
         n = Q.shape[0]
         td = TendonData(n, randomization_ranges=dummy_randomization, tc=self.tc, device="cpu")
         model = AnalyticTendonEnergyModel(td)
-        # TendonData(batch) holds 2 rows per batch entry (left / right leg): feed every sample twice.
         qt = torch.tensor(np.repeat(Q, 2, axis=0), dtype=torch.float32, requires_grad=True)
         deltas = model.delta_lengths(qt).as_dict()
         out_d, out_g = {}, {}
@@ -223,26 +217,15 @@ class Analytic:
             out_g[k] = grad.numpy()[::2]
         return out_d, out_g
 
-    def state_ok(self, q, tendon):
-        """True when the tendon is in its fully wrapped state (all pulleys engaged) at q."""
+    def state_ok(self, q: np.ndarray, tendon: str) -> bool:
         f = self.debug_frame(q)
         key = {"gst": "GST_state_A", "dft": "DFT_state_A", "edt1": "EDT1_state_a", "edt2": "EDT2_state_a"}[tendon]
         alt = {"gst": "GST_state_a"}.get(tendon)
         return bool(f.get(key, False) or (alt and f.get(alt, False)))
 
 
-# ----------------------------------------------------------------------------------------------
-# Geometry helpers
-# ----------------------------------------------------------------------------------------------
 class Poser:
-    """MJCF body poses of one leg for given analytic chain angles (j3, j4, j5, j6, j8).
-
-    The analytic model is planar: its 2-D frame has J2 (hip flexion / knee-flexor axis) at the origin
-    and coincides with the leg's x-z plane in the MJCF (thigh at -80 deg, identical link lengths), so
-    a 2-D point maps to world as (x, plane_y, z) relative to J2.
-    """
-
-    def __init__(self, model, leg: Leg):
+    def __init__(self, model: mujoco.MjModel, leg: Leg) -> None:
         self.m, self.leg = model, leg
         self.d = mujoco.MjData(model)
         self.qadr = {k: model.joint(n).qposadr[0] for k, n in leg.joints.items()}
@@ -250,8 +233,7 @@ class Poser:
         self.plane_y = None
         self.q = np.zeros(5)
 
-    def set(self, q):
-        """Pose the leg (all other joints at qpos0) and run forward kinematics."""
+    def set(self, q: np.ndarray) -> None:
         self.q = np.asarray(q, dtype=float).copy()
         self.d.qpos[:] = self.m.qpos0
         for k, v in zip(CHAIN, q, strict=True):
@@ -261,18 +243,17 @@ class Poser:
             self.j2_xz = self.d.xpos[self.m.body(self.leg.thigh).id][[0, 2]].copy()
             self.plane_y = float(self.d.xanchor[self.m.joint(self.leg.joints["j3"]).id][1])
 
-    def world(self, p2):
-        """Analytic 2-D point (J2 at origin, x-z plane) -> world point on this leg's plane."""
+    def world(self, p2: np.ndarray) -> np.ndarray:
         return np.array([self.j2_xz[0] + p2[0], self.plane_y, self.j2_xz[1] + p2[1]])
 
-    def local(self, body, pw):
-        """World point -> position in the frame of ``body`` at the current pose."""
+    def local(self, body: str, pw: np.ndarray) -> np.ndarray:
         b = self.m.body(body).id
         return self.d.xmat[b].reshape(3, 3).T @ (pw - self.d.xpos[b])
 
 
-def find_wrapped_config(an: Analytic, tendon, rng, ranges, tries=4000):
-    """A chain configuration where the tendon wraps all its pulleys (state A), preferring q = 0."""
+def find_wrapped_config(
+    an: Analytic, tendon: str, rng: np.random.Generator, ranges: np.ndarray, tries: int = 4000
+) -> np.ndarray:
     preferred = np.zeros(5)
     if an.state_ok(preferred, tendon):
         return preferred
@@ -283,8 +264,7 @@ def find_wrapped_config(an: Analytic, tendon, rng, ranges, tries=4000):
     raise RuntimeError(f"no fully wrapped configuration found for {tendon}")
 
 
-def _angular_clusters(ang_deg, merge_gap=6.0):
-    """Centres of the angular intervals covered by ``ang_deg`` (gaps < merge_gap deg are bridged)."""
+def _angular_clusters(ang_deg: np.ndarray, merge_gap: float = 6.0) -> list[float]:
     occ = np.zeros(720, bool)
     occ[((np.asarray(ang_deg) + 180.0) * 2).astype(int) % 720] = True
     idx = np.flatnonzero(occ)
@@ -297,22 +277,15 @@ def _angular_clusters(ang_deg, merge_gap=6.0):
             start = i
         prev = i
     groups.append((start, prev))
-    if len(groups) > 1 and groups[0][0] == 0 and groups[-1][1] == 719:  # wraps around +-180
+    if len(groups) > 1 and groups[0][0] == 0 and groups[-1][1] == 719:
         groups[0] = (groups[-1][0] - 720, groups[0][1])
         groups.pop()
     return [((a + b) / 2) / 2 - 180.0 for a, b in groups]
 
 
-def pulley_anchors(base_model, leg: Leg, r_outer: float, r_inner: float):
-    """GST anchor points on the j4 compound pulley, in the pulley body frame.
-
-    Hardware (Figure 1 of the tendon notes + the CAD mesh): the pulley is a spoked sector with an outer ring
-    (r4, incoming GST from the hip) and an inner ring (r4', outgoing GST to the foot). Each cable is anchored at
-    the 2nd-to-last bar of its ring: the outer cable on the middle of the three outer-ring bars, the inner
-    cable on the 2nd bar counted from the inner ring's free end (the end not shared with the outer ring).
-    Bars are found as angular clusters of mesh material between the rings (outer) and between hub and inner
-    ring (inner). Returns (outer_anchor_local, inner_anchor_local, info).
-    """
+def pulley_anchors(
+    base_model: mujoco.MjModel, leg: Leg, r_outer: float, r_inner: float
+) -> tuple[np.ndarray, np.ndarray, dict]:
     m = base_model
     b = m.body(leg.pulley).id
     jnt = m.joint(leg.pulley_joint).id
@@ -334,15 +307,20 @@ def pulley_anchors(base_model, leg: Leg, r_outer: float, r_inner: float):
         T = Vb[F]
         u = rng.random((len(T), 40, 2))
         u = np.where(u.sum(-1, keepdims=True) > 1, 1 - u, u)
-        pts.append((T[:, None, 0] + u[..., :1] * (T[:, None, 1] - T[:, None, 0]) + u[..., 1:] * (T[:, None, 2] - T[:, None, 0])).reshape(-1, 3))
-        break  # the visual mesh is enough
+        pts.append(
+            (
+                T[:, None, 0]
+                + u[..., :1] * (T[:, None, 1] - T[:, None, 0])
+                + u[..., 1:] * (T[:, None, 2] - T[:, None, 0])
+            ).reshape(-1, 3)
+        )
+        break
     P = np.concatenate(pts) - c
     x, y = P @ e1, P @ e2
     r = np.hypot(x, y)
     ang = np.degrees(np.arctan2(y, x))
 
-    def extent(rr):
-        """Angular sector [lo, hi] (deg, lo in [0, 360), hi may exceed 360) covered by the ring at radius rr."""
+    def extent(rr: np.ndarray) -> tuple[float, float]:
         s = np.sort(np.mod(ang[np.abs(r - rr) < 0.0015], 360.0))
         gaps = np.diff(np.concatenate([s, [s[0] + 360.0]]))
         k = int(np.argmax(gaps))
@@ -352,28 +330,32 @@ def pulley_anchors(base_model, leg: Leg, r_outer: float, r_inner: float):
     o_lo, o_hi = extent(r_outer)
     i_lo, i_hi = extent(r_inner)
     unwrap = lambda a, lo: lo + np.mod(a - lo, 360.0)  # noqa: E731
-    bars_o = sorted(unwrap(a, o_lo - 10) for a in _angular_clusters(ang[np.abs(r - 0.5 * (r_outer + r_inner) * 1.0) < 0.003]))
+    bars_o = sorted(
+        unwrap(a, o_lo - 10) for a in _angular_clusters(ang[np.abs(r - 0.5 * (r_outer + r_inner) * 1.0) < 0.003])
+    )
     bars_i = sorted(unwrap(a, i_lo - 10) for a in _angular_clusters(ang[np.abs(r - 0.7 * r_inner) < 0.003]))
     bars_o = [a for a in bars_o if o_lo - 8 <= a <= o_hi + 8]
     bars_i = [a for a in bars_i if unwrap(a, i_lo - 10) <= i_hi + 8]
     assert len(bars_o) == 3, f"{leg.pulley}: expected 3 outer-ring bars, found {np.round(bars_o, 1)}"
     a_out = bars_o[1]
-    # inner ring free end = the end of the inner sector farther from the outer sector's centre
     o_mid = unwrap(0.5 * (o_lo + o_hi), i_lo - 10)
     free_hi = abs(unwrap(i_hi, i_lo - 10) - o_mid) > abs(i_lo - o_mid)
-    order = sorted(bars_i, reverse=free_hi)  # from the free end inward: [last, 2nd to last, ...]
+    order = sorted(bars_i, reverse=free_hi)
     assert len(order) >= 3, f"{leg.pulley}: too few inner-ring bars {np.round(bars_i, 1)}"
     a_in = order[1]
     pt = lambda a, rad: c + rad * (np.cos(np.radians(a)) * e1 + np.sin(np.radians(a)) * e2)  # noqa: E731
     info = {
-        "outer_sector": (o_lo, o_hi), "inner_sector": (i_lo, i_hi),
-        "outer_bars": bars_o, "inner_bars": bars_i, "outer_anchor_deg": a_out, "inner_anchor_deg": a_in,
+        "outer_sector": (o_lo, o_hi),
+        "inner_sector": (i_lo, i_hi),
+        "outer_bars": bars_o,
+        "inner_bars": bars_i,
+        "outer_anchor_deg": a_out,
+        "inner_anchor_deg": a_in,
     }
     return pt(a_out, r_outer + ANCHOR_EPS), pt(a_in, r_inner + ANCHOR_EPS), info
 
 
 def pulley_radii(an: Analytic) -> dict:
-    """Pulley radii from the analytic model. All tendons share one cylinder per joint, so radii must agree."""
     r = {
         "j3": an.radius(tids.I_RADIUS_GST_3),
         "j4": an.radius(tids.I_RADIUS_GST_4),
@@ -389,22 +371,22 @@ def pulley_radii(an: Analytic) -> dict:
     return r
 
 
-# ----------------------------------------------------------------------------------------------
-# Model construction
-# ----------------------------------------------------------------------------------------------
-CYLINDER_QUAT = [np.cos(-np.pi / 4), np.sin(-np.pi / 4), 0.0, 0.0]  # cylinder z-axis -> world y (joint axes)
-ANCHOR_EPS = 1e-4  # sites that sit on a pulley rim are placed this far outside it (MuJoCo needs them outside)
+CYLINDER_QUAT = [np.cos(-np.pi / 4), np.sin(-np.pi / 4), 0.0, 0.0]
+ANCHOR_EPS = 1e-4
 
 
 class LegBuilder:
-    """Adds the pulleys, sites and tendons of one leg to the MjSpec.
-
-    Geometry is taken from the analytic model's tendon paths (visualization/paths.py): attachment points
-    at a pose where the tendon is fully wrapped, wrap sides over the whole joint range. Every point is
-    stored in the frame of the body it belongs to, so it moves with that link.
-    """
-
-    def __init__(self, spec, base_model, an: Analytic, leg: Leg, rng, radii: dict, via56: float, arc_report: dict):
+    def __init__(
+        self,
+        spec: mujoco.MjSpec,
+        base_model: mujoco.MjModel,
+        an: Analytic,
+        leg: Leg,
+        rng: np.random.Generator,
+        radii: dict,
+        via56: float,
+        arc_report: dict,
+    ) -> None:
         self.spec, self.an, self.leg, self.rng, self.r, self.via56 = spec, an, leg, rng, radii, via56
         self.base_model = base_model
         self.arc_report = arc_report
@@ -414,14 +396,13 @@ class LegBuilder:
         self.bodies = {n: spec.body(n) for n in (leg.thigh, leg.shin, leg.tarsus, leg.foot, leg.digit, leg.pulley)}
         self.wrapped_cache = {}
 
-    # ---- primitives ------------------------------------------------------------------------
-    def site(self, body, name, pw, size=0.004, rgba=(1, 1, 1, 0.6)):
-        """Site at world point ``pw`` (current pose), fixed in ``body``."""
+    def site(
+        self, body: str, name: str, pw: np.ndarray, size: float = 0.004, rgba: Sequence[float] | None = (1, 1, 1, 0.6)
+    ) -> str:
         self.bodies[body].add_site(name=name, pos=self.P.local(body, pw), size=[size, 0, 0], rgba=list(rgba), group=3)
         return name
 
-    def cyl(self, body, name, center_w, radius):
-        """Wrap-only pulley cylinder (no contact, no mass) on a joint axis."""
+    def cyl(self, body: str, name: str, center_w: np.ndarray, radius: float) -> str:
         self.bodies[body].add_geom(
             name=name,
             type=mujoco.mjtGeom.mjGEOM_CYLINDER,
@@ -436,28 +417,30 @@ class LegBuilder:
         )
         return name
 
-    def via(self, body, name, a_w, b_w, lam=0.5):
-        """Via site on the straight segment a->b between two pulleys (lam=0: at a, lam=1: at b).
-
-        MuJoCo requires a site between two wrap geoms. A segment between two pulleys is fixed in the
-        link that carries both pulley axes, so the via site is exact while the cable wraps both pulleys.
-        """
+    def via(self, body: str, name: str, a_w: np.ndarray, b_w: np.ndarray, lam: float = 0.5) -> str:
         return self.site(body, name, a_w + lam * (b_w - a_w), size=0.0025)
 
-    def wrapped_samples(self, tendon, n=400):
-        """Analytic paths at random poses (full joint ranges) where the tendon wraps all its pulleys."""
+    def wrapped_samples(self, tendon: str, n: int = 400) -> np.ndarray:
         if tendon not in self.wrapped_cache:
-            qs = [q for q in self.rng.uniform(self.ranges[:, 0], self.ranges[:, 1], size=(n, 5)) if self.an.state_ok(q, tendon)]
+            qs = [
+                q
+                for q in self.rng.uniform(self.ranges[:, 0], self.ranges[:, 1], size=(n, 5))
+                if self.an.state_ok(q, tendon)
+            ]
             self.wrapped_cache[tendon] = [(q, self.an.paths(q)) for q in qs]
         return self.wrapped_cache[tendon]
 
-    def side_site(self, body, name, tendon, path_key, tangent_ids, joint_id, radius, k=1.6):
-        """Side site at the centre of the arc the tendon uses on this pulley over the whole joint range.
-
-        MuJoCo wraps on the side of the cylinder closest to the side site. The tangent points of every
-        wrapped sample are expressed in the side-site body frame; the site goes on the bisector of the
-        smallest arc that contains all of them, at k * radius from the axis.
-        """
+    def side_site(
+        self,
+        body: str,
+        name: str,
+        tendon: str,
+        path_key: str,
+        tangent_ids: Sequence[int],
+        joint_id: int,
+        radius: float,
+        k: float = 1.6,
+    ) -> str:
         P = self.P
         angles, center, saved_q = [], None, P.q.copy()
         for q, pw in self.wrapped_samples(tendon):
@@ -479,26 +462,21 @@ class LegBuilder:
         P.set(saved_q)
         return name
 
-    def wrapped_pose(self, tendon):
-        """Pose the leg in a fully wrapped configuration; returns (analytic paths, joint positions in world)."""
+    def wrapped_pose(self, tendon: str) -> tuple:
         q_w = find_wrapped_config(self.an, tendon, self.rng, self.ranges)
         self.P.set(q_w)
         pw = self.an.paths(q_w)
         return q_w, pw, [self.P.world(j) for j in pw["joints"]]
 
-    # ---- the leg -------------------------------------------------------------------------------
-    def build(self):
+    def build(self) -> None:
         P, leg, s, r = self.P, self.leg, self.s, self.r
         P.set(np.zeros(5))
         self.ref = self.an.paths(np.zeros(5))
-        j2, j3, j4, j5, j6, toe = [P.world(j) for j in self.ref["joints"]]  # p7 = toe tip
+        j2, j3, j4, j5, j6, toe = [P.world(j) for j in self.ref["joints"]]
         self.j2 = j2
 
-        # Pulleys, coaxial with the joints (which of the two links carries one does not change lengths).
         self.c3 = self.cyl(leg.thigh, f"{s}_pulley_j3_gst", j3, r["j3"])
-        # j4 compound pulley: both rings sit on the free-turning pulley body (its angle follows the lower GST)
-        # (centred on the pulley's own rotation axis, where the anchors are measured; the analytic j4 point can
-        # be ~1 mm off on the left leg, which would put the rim anchors inside the cylinder)
+        # On the pulley's own axis, where the anchors were measured; the analytic j4 point is ~1 mm off on the left leg.
         j4p_axis = P.d.xanchor[self.base_model.joint(leg.pulley_joint).id].copy()
         self.c4 = self.cyl(leg.pulley, f"{s}_pulley_j4_gst_big", j4p_axis, r["j4"])
         self.c4p = self.cyl(leg.pulley, f"{s}_pulley_j4_gst_small", j4p_axis, r["j4p"])
@@ -513,27 +491,14 @@ class LegBuilder:
         self.add_edt2()
         self.add_kft()
 
-    def add_gst(self):
-        """GST: spring cable (thigh -> j3 -> outer ring of the j4 pulley) + inextensible lower cable (inner ring -> toe).
-
-        Hardware: both cables end on the free-turning j4 compound pulley, at the 2nd-to-last bar of their ring
-        (``pulley_anchors``). The pulley angle is set by the inextensible lower cable. While the lower cable is
-        on the j5 and j6 pulleys its wrap on the inner ring is linear in the joints (dq4'/dj5 = r5/r4', dq4'/dj6 =
-        r6/r4'), so a fixed tendon ``<s>_gst_pulley_lock`` held constant by an equality turns the pulley exactly
-        as the cable does. The GST is still one spatial tendon: upper branch to the outer anchor, then
-        <pulley divisor="0.5"/> and the lower branch from the inner anchor (r4 / r4' = 2). While both cables are
-        wrapped its length does not depend on the pulley angle, so the stretch equals the analytic model's. When
-        a cable would unwind past its anchor it runs straight to it (MuJoCo stops wrapping), and the equality
-        hands the pulley-torque imbalance to j5/j6 like the real lower cable.
-        """
+    def add_gst(self) -> None:
         leg, s, r = self.leg, self.s, self.r
         q_w, pw, Jw = self.wrapped_pose("gst")
-        up = [self.P.world(p) for p in pw["gst_upper"]]  # start, p3_i, p3_o, p4_i, (p4_o: drawing only)
-        lo = [self.P.world(p) for p in pw["gst_lower"]]  # p4'_i, p4'_o, p5_i, p5_o, p6_i, p6_o, p7
+        up = [self.P.world(p) for p in pw["gst_upper"]]
+        lo = [self.P.world(p) for p in pw["gst_lower"]]
         start = self.site(leg.thigh, f"{s}_gst_start", up[0])
         ss3 = self.side_site(leg.thigh, f"{s}_gst_side_j3", "gst", "gst_upper", (1, 2), 1, r["j3"])
 
-        # Real anchors on the pulley body (fixed in its frame, independent of the pose).
         a_out, a_in, info = pulley_anchors(self.base_model, leg, r["j4"], r["j4p"])
         pb = self.bodies[leg.pulley]
         pb.add_site(name=f"{s}_gst_anchor_big", pos=a_out, size=[0.004, 0, 0], rgba=[1, 1, 1, 0.8], group=3)
@@ -545,59 +510,56 @@ class LegBuilder:
         q4_lo, q4_hi = self.ranges[1]
         mid = t_ang + 0.5 * (0.35 + (q4_hi - q4_lo) / 2)
         ss4 = self.site(
-            leg.shin, f"{s}_gst_side_j4", Jw[2] + 1.3 * r["j4"] * np.array([np.cos(mid), 0, np.sin(mid)]), 0.002, (1, 1, 1, 0.3)
+            leg.shin,
+            f"{s}_gst_side_j4",
+            Jw[2] + 1.3 * r["j4"] * np.array([np.cos(mid), 0, np.sin(mid)]),
+            0.002,
+            (1, 1, 1, 0.3),
         )
         ss4p = self.side_site(leg.tarsus, f"{s}_gst_side_j4p", "gst", "gst_lower", (1,), 2, r["j4p"])
         ss5 = self.side_site(leg.tarsus, f"{s}_gst_side_j5", "gst", "gst_lower", (2, 3), 3, r["j5"])
         ss6 = self.side_site(leg.foot, f"{s}_gst_side_j6", "gst", "gst_lower", (4, 5), 4, r["j6"])
         via34 = self.via(leg.shin, f"{s}_gst_via_34", up[2], up[3])
-        via45 = self.via(leg.tarsus, f"{s}_gst_via_4p5", lo[1], lo[2], lam=0.02)  # at the j4' exit (always wrapped)
+        via45 = self.via(leg.tarsus, f"{s}_gst_via_4p5", lo[1], lo[2], lam=0.02)
         via56 = self.via(leg.foot, f"{s}_gst_via_56", lo[3], lo[4], lam=self.via56)
 
-        def upper(t):
+        def upper(t: mujoco.MjsTendon) -> None:
             t.wrap_site(start)
             t.wrap_geom(self.c3, ss3)
             t.wrap_site(via34)
             t.wrap_geom(self.c4, ss4)
             t.wrap_site(anchor_big)
-            t.wrap_pulley(0.5)  # the lower branch counts twice (r4 / r4' = 2)
+            t.wrap_pulley(0.5)
             t.wrap_site(anchor_small)
             t.wrap_geom(self.c4p, ss4p)
             t.wrap_site(via45)
 
-        t = self.spec.add_tendon(name=f"{s}_gst")  # wrapped version: state A
+        t = self.spec.add_tendon(name=f"{s}_gst")
         upper(t)
         t.wrap_geom(self.c5, ss5)
         t.wrap_site(via56)
         t.wrap_geom(self.c6, ss6)
         t.wrap_site(self.toe_site)
-        # Straight-line versions for lift-off (forrest_mujoco.sim.tendon_switch): j5-only (D, C), j6-only (B, C).
         for suffix, (cg, sg) in (("_j5", (self.c5, ss5)), ("_j6", (self.c6, ss6))):
             t = self.spec.add_tendon(name=f"{s}_gst{suffix}")
             upper(t)
             t.wrap_geom(cg, sg)
             t.wrap_site(self.toe_site)
 
-    def add_pulley_lock(self, a_out_local, a_in_local, info):
-        """Fixed tendon + equality that turn the j4 pulley with the inextensible lower GST.
-
-        Reference (Figure 1 of the notes, the Isaac start pose): the lower cable leaves its inner-ring anchor
-        exactly tangentially (zero wrap). Elsewhere the inner-ring wrap is w = q4'(q) - q4'(q_ref), with q4' the
-        analytic lower-cable wrap (linear in j5, j6 in state A), and the anchor sits w behind the tangent point.
-        """
+    def add_pulley_lock(self, a_out_local: np.ndarray, a_in_local: np.ndarray, info: dict) -> None:
         leg, s, P, an, m = self.leg, self.s, self.P, self.an, self.base_model
         saved_q = P.q.copy()
         q_ref = np.asarray(ISAAC_CHAIN_POSE, float)
         jp, j4j = m.joint(leg.pulley_joint).id, m.joint(leg.joints["j4"]).id
         pb = m.body(leg.pulley).id
 
-        def frame():
+        def frame() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
             ax = P.d.xaxis[jp] / np.linalg.norm(P.d.xaxis[jp])
             e1 = np.cross(ax, [0.0, 0.0, 1.0])
             e1 /= np.linalg.norm(e1)
             return P.d.xanchor[jp].copy(), ax, e1, np.cross(ax, e1)
 
-        def ang(p, fr):
+        def ang(p: np.ndarray, fr: tuple) -> float:
             c, _, e1, e2 = fr
             return np.arctan2((p - c) @ e2, (p - c) @ e1)
 
@@ -605,14 +567,12 @@ class LegBuilder:
         P.set(q_ref)
         fr = frame()
         pw = an.paths(q_ref)
-        p4i, p4o = (P.world(p) for p in pw["gst_lower"][:2])  # lower cable: split point, departure tangent
-        u4i = P.world(pw["gst_upper"][3])  # upper cable: arrival tangent on the j4 pulley
-        dir_l = np.sign(wrap(ang(p4o, fr) - ang(p4i, fr)))  # sense of the lower wrap (towards the departure)
+        p4i, p4o = (P.world(p) for p in pw["gst_lower"][:2])
+        u4i = P.world(pw["gst_upper"][3])
+        dir_l = np.sign(wrap(ang(p4o, fr) - ang(p4i, fr)))
         anchor_w = lambda local: P.d.xpos[pb] + P.d.xmat[pb].reshape(3, 3) @ local  # noqa: E731
-        # pulley joint angle that puts the inner anchor on the departure tangent (rotation about +axis)
-        r4p_ref = wrap(ang(p4o, fr) - ang(anchor_w(a_in_local), fr))  # P.set leaves the pulley joint at 0
-        sgn_t = float(np.sign(P.d.xaxis[j4j] @ fr[1]))  # tarsus joint axis vs pulley joint axis
-        # analytic lower-cable wrap sensitivities (rad/rad) at the reference
+        r4p_ref = wrap(ang(p4o, fr) - ang(anchor_w(a_in_local), fr))
+        sgn_t = float(np.sign(P.d.xaxis[j4j] @ fr[1]))
         q4p = lambda q: float(an.debug_frame(q)["GST_q4prime"])  # noqa: E731
         h = 1e-3
         a = np.zeros(5)
@@ -621,8 +581,12 @@ class LegBuilder:
             dq[i] = h
             a[i] = (q4p(q_ref + dq) - q4p(q_ref - dq)) / (2 * h)
         assert abs(a[0]) < 1e-3 and abs(a[1]) < 1e-3, f"lower GST wrap depends on j3/j4: {a}"
-        # r4p(q) = r4p_ref + sgn_t (j4 - j4_ref) - dir_l * (a5 (j5 - j5_ref) + a6 (j6 - j6_ref))
-        coef = {leg.pulley_joint: 1.0, leg.joints["j4"]: -sgn_t, leg.joints["j5"]: dir_l * a[2], leg.joints["j6"]: dir_l * a[3]}
+        coef = {
+            leg.pulley_joint: 1.0,
+            leg.joints["j4"]: -sgn_t,
+            leg.joints["j5"]: dir_l * a[2],
+            leg.joints["j6"]: dir_l * a[3],
+        }
         C = r4p_ref - sgn_t * q_ref[1] + dir_l * (a[2] * q_ref[2] + a[3] * q_ref[3])
         name = PULLEY_LOCK.format(s=s)
         t = self.spec.add_tendon(name=name)
@@ -630,10 +594,14 @@ class LegBuilder:
             t.wrap_joint(jn, float(cf))
         t.group = 5
         L0 = sum(cf * m.qpos0[m.joint(jn).qposadr[0]] for jn, cf in coef.items())
-        self.spec.add_equality(type=mujoco.mjtEq.mjEQ_TENDON, objtype=mujoco.mjtObj.mjOBJ_TENDON, name1=name,
-                               name=name, data=[C - L0] + [0.0] * 11)
+        self.spec.add_equality(
+            type=mujoco.mjtEq.mjEQ_TENDON,
+            objtype=mujoco.mjtObj.mjOBJ_TENDON,
+            name1=name,
+            name=name,
+            data=[C - L0] + [0.0] * 11,
+        )
 
-        # report: wraps at the reference pose (Figure 1 shows both cables leaving their anchors tangentially)
         d2 = P.d
         d2.qpos[m.joint(leg.pulley_joint).qposadr[0]] = r4p_ref
         mujoco.mj_kinematics(m, d2)
@@ -647,16 +615,10 @@ class LegBuilder:
         )
         P.set(saved_q)
 
-    def add_dft(self):
-        """DFT: tarsus (behind, above j5) -> back of j5 -> under j6 -> toe tip. Three versions like the GST.
-
-        The analytic DFT is only taut in state A, but a single wrapped version keeps its j5-j6 via site after
-        lift-off; that detour made it taut (up to ~450 N) in ~4 % of the lifted-off poses where the real tendon is
-        slack. The straight versions follow the true path, so the switcher keeps it slack there.
-        """
+    def add_dft(self) -> None:
         leg, s, r = self.leg, self.s, self.r
         _, pw, _ = self.wrapped_pose("dft")
-        pts = [self.P.world(p) for p in pw["dft"]]  # pc5, p5_i, p5_o, p6_i, p6_o, p7
+        pts = [self.P.world(p) for p in pw["dft"]]
         start = self.site(leg.tarsus, f"{s}_dft_start", pts[0])
         ss5 = self.side_site(leg.tarsus, f"{s}_dft_side_j5", "dft", "dft", (1, 2), 3, r["j5"])
         ss6 = self.side_site(leg.foot, f"{s}_dft_side_j6", "dft", "dft", (3, 4), 4, r["j6"])
@@ -673,11 +635,10 @@ class LegBuilder:
             t.wrap_geom(cg, sg)
             t.wrap_site(self.toe_site)
 
-    def add_edt1(self):
-        """EDT-1: shin (front, above j4) -> front of j5 -> foot link 56. One pulley, so MuJoCo lifts it off j5 natively."""
+    def add_edt1(self) -> None:
         leg, s, r = self.leg, self.s, self.r
         _, pw, _ = self.wrapped_pose("edt1")
-        pts = [self.P.world(p) for p in pw["edt1"]]  # pc4, p5_i, p5_o, end on link 56
+        pts = [self.P.world(p) for p in pw["edt1"]]
         start = self.site(leg.shin, f"{s}_edt1_start", pts[0])
         ss5 = self.side_site(leg.tarsus, f"{s}_edt1_side_j5", "edt1", "edt1", (1, 2), 3, r["j5"])
         end = self.site(leg.foot, f"{s}_edt1_end", pts[3])
@@ -686,11 +647,10 @@ class LegBuilder:
         t.wrap_geom(self.c5, ss5)
         t.wrap_site(end)
 
-    def add_edt2(self):
-        """EDT-2: shin (front, above j4) -> front of j5 -> over j6 -> toe tip. Taut in all states: three versions."""
+    def add_edt2(self) -> None:
         leg, s, r = self.leg, self.s, self.r
         _, pw, _ = self.wrapped_pose("edt2")
-        pts = [self.P.world(p) for p in pw["edt2"]]  # pc4, p5_i, p5_o, p6_i, p6_o, p7
+        pts = [self.P.world(p) for p in pw["edt2"]]
         start = self.site(leg.shin, f"{s}_edt2_start", pts[0])
         ss5 = self.side_site(leg.tarsus, f"{s}_edt2_side_j5", "edt2", "edt2", (1, 2), 3, r["j5"])
         ss6 = self.side_site(leg.foot, f"{s}_edt2_side_j6", "edt2", "edt2", (3, 4), 4, r["j6"])
@@ -707,32 +667,23 @@ class LegBuilder:
             t.wrap_geom(cg, sg)
             t.wrap_site(self.toe_site)
 
-    def add_kft(self):
-        """KFT: knee-flexor winch (coaxial with j2) -> connector on the shin near j3.
-
-        The winch can hold > 180 deg of cable, beyond MuJoCo's cylinder wrapping. Since the winch is coaxial
-        with the hip, the KFT length = -r8 * q8 (linear, unbounded) + a function of the knee angle only.
-        The linear part is a virtual spool slider on the thigh tied to the winch by a joint equality
-        (slide = -r8 * q8); the spatial tendon runs from the spool around a thigh-fixed cylinder, whose wrap
-        angle depends only on the knee and stays far below 180 deg.
-        """
+    def add_kft(self) -> None:
         leg, s, r, P = self.leg, self.s, self.r, self.P
         P.set(np.zeros(5))
-        kp = [P.world(p) for p in self.ref["kft"]]  # winch anchor, tangent point, connector on the shin
+        kp = [P.world(p) for p in self.ref["kft"]]
         end = self.site(leg.shin, f"{s}_kft_end", kp[2])
-        # Angle at which the cable leaves the winch, over the knee range (depends on q3 only).
         tangents = []
         for q3 in np.linspace(*self.ranges[0], 25):
             pk = self.an.paths(np.array([q3, 0, 0, 0, 0]))["kft"]
             tangents.append(np.arctan2(pk[1][1], pk[1][0]))
-        t0 = max(tangents) + np.deg2rad(40.0)  # thigh-fixed entry point, 40 deg before the latest tangent
+        t0 = max(tangents) + np.deg2rad(40.0)
         assert t0 - min(tangents) < np.pi - 0.2, "KFT thigh-fixed wrap would exceed 180 deg"
         T0 = self.j2 + r["j8"] * np.array([np.cos(t0), 0.0, np.sin(t0)])
-        upstream = np.array([-np.sin(t0), 0.0, np.cos(t0)])  # opposite of the (clockwise) cable travel at T0
+        upstream = np.array([-np.sin(t0), 0.0, np.cos(t0)])
         spool_offset = 0.15  # > r8 * pi, so the spool site never reaches the tangent point
         thigh = self.bodies[leg.thigh]
+        # The winch winds > 180 deg, beyond MuJoCo's cylinder wrapping, so -r8 * q8 is carried by a spool slider.
         spool = thigh.add_body(name=f"{s}_kft_spool", pos=P.local(leg.thigh, T0 + spool_offset * upstream))
-        # Tiny massive, non-colliding geom (explicit body inertials are not serialized by to_xml).
         spool.add_geom(
             name=f"{s}_kft_spool_geom",
             type=mujoco.mjtGeom.mjGEOM_SPHERE,
@@ -753,43 +704,31 @@ class LegBuilder:
         )
         spool.add_site(name=f"{s}_kft_start", pos=[0, 0, 0], size=[0.004, 0, 0], rgba=[1, 1, 1, 0.6], group=3)
         mid = 0.5 * (t0 + np.mean(tangents))
-        ss8 = self.site(leg.thigh, f"{s}_kft_side_j8", self.j2 + 1.6 * r["j8"] * np.array([np.cos(mid), 0, np.sin(mid)]), 0.002)
+        ss8 = self.site(
+            leg.thigh, f"{s}_kft_side_j8", self.j2 + 1.6 * r["j8"] * np.array([np.cos(mid), 0, np.sin(mid)]), 0.002
+        )
         t = self.spec.add_tendon(name=f"{s}_kft")
         t.wrap_site(f"{s}_kft_start")
         t.wrap_geom(self.c8, ss8)
         t.wrap_site(end)
         eq = self.spec.add_equality(
-            name=f"{s}_kft_spool_winch", type=mujoco.mjtEq.mjEQ_JOINT, name1=f"{s}_kft_spool_slide", name2=leg.joints["j8"]
+            name=f"{s}_kft_spool_winch",
+            type=mujoco.mjtEq.mjEQ_JOINT,
+            name1=f"{s}_kft_spool_slide",
+            name2=leg.joints["j8"],
         )
-        eq.data[0:5] = [0.0, -r["j8"], 0.0, 0.0, 0.0]  # slide = -r8 * q8
+        eq.data[0:5] = [0.0, -r["j8"], 0.0, 0.0, 0.0]
         eq.solref = [0.004, 1.0]
-        # Near-rigid: with the default impedance (0.9-0.95) the 1 g spool slid up to 7.5 mm along the
-        # equality under load, so a taut KFT carried a fraction of its 100 kN/m force. 0.9999: < 0.3 mm.
+        # Near-rigid: the default impedance let the spool slip 7.5 mm under load.
         eq.solimp = [0.9999, 0.9999, 0.001, 0.5, 2.0]
 
 
-# Collision groups (MuJoCo collides two geoms if contype_a & conaffinity_b or contype_b & conaffinity_a):
-#   floor                                   contype 1, conaffinity 1
-#   ordinary robot links                    contype 2, conaffinity 1      -> ground only
-#   right tarsus / foot connector / digit   contype 4, conaffinity 1 | 8  -> ground + left ones
-#   left  tarsus / foot connector / digit   contype 8, conaffinity 1 | 4  -> ground + right ones
-# (= the original MJCF's cross-leg-only self collision, restricted to Isaac's selective body list)
 SELF_COLLIDING = ("s23_assy", "s34_foot_connector_assy", "s45_digit_assy")
 FEET = ("s34_foot_connector_assy", "s45_digit_assy")
-FOOT_HULL_VERTICES = None  # no cap: passive standing changes with caps <= 256 (full hulls have ~430-480 vertices)
+FOOT_HULL_VERTICES = None
 
 
-def simplify_collisions(spec, base_model, foot_friction: float):
-    """GPU-friendly collision geometry; visual meshes are kept unchanged.
-
-    Full CAD collision meshes (up to ~200k faces) are far too expensive for thousands of parallel worlds.
-      * feet (foot connector, digit): keep the mesh; MuJoCo collides it through its convex hull (~430-480
-        vertices). A box around a bent foot part reaches 1-2 cm below the real part, and capping the hull
-        at <= 256 vertices already changes passive standing, so the feet keep their full hulls;
-      * all other links: an oriented bounding box (PCA fit to the compiled mesh vertices in the body
-        frame); they only touch the ground when the robot falls.
-    Bodies have explicit inertials, so the collision geometry does not change masses.
-    """
+def simplify_collisions(spec: mujoco.MjSpec, base_model: mujoco.MjModel, foot_friction: float) -> dict:
     m, d = base_model, mujoco.MjData(base_model)
     mujoco.mj_kinematics(m, d)
     report = []
@@ -802,10 +741,10 @@ def simplify_collisions(spec, base_model, foot_friction: float):
         R = m.geom_quat[g]
         Rm = np.zeros(9)
         mujoco.mju_quat2Mat(Rm, R)
-        vb = v @ Rm.reshape(3, 3).T + m.geom_pos[g]  # vertices in the body frame
+        vb = v @ Rm.reshape(3, 3).T + m.geom_pos[g]
         c = vb.mean(axis=0)
         _, _, axes = np.linalg.svd(vb - c, full_matrices=False)
-        axes = axes.T  # columns = principal axes
+        axes = axes.T
         if np.linalg.det(axes) < 0:
             axes[:, 2] *= -1
         proj = (vb - c) @ axes
@@ -822,7 +761,9 @@ def simplify_collisions(spec, base_model, foot_friction: float):
             contype, conaffinity = (4, 1 | 8) if right else (8, 1 | 4)
         else:
             contype, conaffinity = 2, 1
-        collision_meshes = [sg for sg in body.geoms if sg.type == mujoco.mjtGeom.mjGEOM_MESH and (sg.contype or sg.conaffinity)]
+        collision_meshes = [
+            sg for sg in body.geoms if sg.type == mujoco.mjtGeom.mjGEOM_MESH and (sg.contype or sg.conaffinity)
+        ]
         if stem in FEET:
             for sg in collision_meshes:
                 sg.contype, sg.conaffinity = contype, conaffinity
@@ -832,7 +773,7 @@ def simplify_collisions(spec, base_model, foot_friction: float):
                     spec.mesh(sg.meshname).maxhullvert = FOOT_HULL_VERTICES
             report.append((body_name, "convex hull"))
             continue
-        for sg in collision_meshes:  # drop the collision mesh, keep the visual mesh
+        for sg in collision_meshes:
             spec.delete(sg)
         body.add_geom(
             name=f"{body_name}_collision",
@@ -850,8 +791,7 @@ def simplify_collisions(spec, base_model, foot_friction: float):
     return report
 
 
-def style_tendons(spec):
-    """Tendon colours/width; the straight-line versions start hidden (the switcher shows the active one)."""
+def style_tendons(spec: mujoco.MjSpec) -> None:
     for lg in LEGS:
         for k in TENDONS:
             for suffix in ("",) + (VARIANT_SUFFIXES if k in SWITCHED else ()):
@@ -861,16 +801,13 @@ def style_tendons(spec):
                 tnd.group = 0
 
 
-def set_springs(spec, an: Analytic, fit: dict):
-    """Pull-only springs: stiffness and damping from the YAML, fitted rest length L0, dead band [0, L0]."""
+def set_springs(spec: mujoco.MjSpec, an: Analytic, fit: dict) -> None:
     for (side, k), (L0, _) in fit.items():
         tnd = spec.tendon(f"{side}_{k}")
-        tnd.stiffness = [an.stiffness(k), 0.0, 0.0]  # linear spring (MuJoCo 4 takes polynomial coefficients)
+        tnd.stiffness = [an.stiffness(k), 0.0, 0.0]
         tnd.damping = [float(an.damping.get(k, 0.0)), 0.0, 0.0]
-        tnd.springlength = [0.0, L0]  # no force below L0, -k (L - L0) above
+        tnd.springlength = [0.0, L0]
         if k in SWITCHED:
-            # Same cable, same rest length. Stiffness stays zero in the file so that a model used
-            # WITHOUT the switcher behaves like the plain wrapped model (never counts a spring twice).
             for suffix in VARIANT_SUFFIXES:
                 v = spec.tendon(f"{side}_{k}{suffix}")
                 v.springlength = [0.0, L0]
@@ -878,20 +815,25 @@ def set_springs(spec, an: Analytic, fit: dict):
                 v.damping = [0.0, 0.0, 0.0]
 
 
-def write_scene(spec, scene_path: Path, out_path: Path):
-    """Write the scene with meshdir relative to the output file; returns the model reloaded from disk."""
+def write_scene(spec: mujoco.MjSpec, scene_path: Path, out_path: Path) -> mujoco.MjModel:
     mesh_abs = (scene_path.parent / spec.meshdir).resolve() if spec.meshdir else scene_path.parent
     out_path.parent.mkdir(parents=True, exist_ok=True)
     spec.meshdir = str(mesh_abs)
-    xml = spec.to_xml()  # to_xml recompiles, so it needs a resolvable meshdir
+    xml = spec.to_xml()
     rel = os.path.relpath(mesh_abs, out_path.parent.resolve())
     assert xml.count(f'meshdir="{mesh_abs}"') == 1
     out_path.write_text(xml.replace(f'meshdir="{mesh_abs}"', f'meshdir="{rel}"'))
     return mujoco.MjModel.from_xml_path(str(out_path))
 
 
-def build(scene_path: Path, out_path: Path, params_path=None, seed=0, via56=0.35, collision="primitive"):
-    """Build, fit, write and validate the native-tendon scene. Returns (model, fitted rest lengths, report)."""
+def build(
+    scene_path: Path,
+    out_path: Path,
+    params_path: str | Path | None = None,
+    seed: int = 0,
+    via56: float = 0.35,
+    collision: str = "primitive",
+) -> tuple[mujoco.MjModel, dict, dict]:
     an = Analytic(params_path)
     rng = np.random.default_rng(seed)
     spec = mujoco.MjSpec.from_file(str(scene_path))
@@ -906,14 +848,15 @@ def build(scene_path: Path, out_path: Path, params_path=None, seed=0, via56=0.35
         foot_friction = float(load_parameters(params_path).training.events.foot_dynamic_friction_range[1])
         boxes = simplify_collisions(spec, base_model, foot_friction)
         n_hull = sum(1 for _, v in boxes if isinstance(v, str))
-        print(f"Collision: {len(boxes) - n_hull} links -> fitted boxes, {n_hull} feet -> full convex hulls, "
-              f"foot friction {foot_friction}")
+        print(
+            f"Collision: {len(boxes) - n_hull} links -> fitted boxes, {n_hull} feet -> full convex hulls, "
+            f"foot friction {foot_friction}"
+        )
 
     fit = fit_rest_lengths(spec.compile(), an, rng)
     set_springs(spec, an, fit)
     spec.modelname = "forrest_native_tendons"
-    # implicitfast: 1.6x faster on the GPU than implicit at the same 2 ms step; real joints differ by < 2 deg
-    # over 1 s of random motion (5 ms steps are unstable with the stiff tendons).
+    # 1.6x faster than implicit on the GPU at 2 ms; 5 ms steps are unstable with the stiff tendons.
     spec.option.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
     remap_keyframes(spec, base_model)
     model = write_scene(spec, scene_path, out_path)
@@ -926,13 +869,7 @@ def build(scene_path: Path, out_path: Path, params_path=None, seed=0, via56=0.35
     return model, fit, report
 
 
-def remap_keyframes(spec, base_model):
-    """Re-express keyframes in the new joint layout.
-
-    The spool slides are inserted inside the leg subtrees, which shifts the qpos/qvel addresses of
-    every joint after them. Keyframes are remapped by joint name; each spool is set consistently with
-    its winch angle (slide = -r8 * q8) so the equality constraint starts satisfied.
-    """
+def remap_keyframes(spec: mujoco.MjSpec, base_model: mujoco.MjModel) -> None:
     new_model = spec.compile()
     for key in spec.keys:
         kid = base_model.key(key.name).id
@@ -954,21 +891,16 @@ def remap_keyframes(spec, base_model):
         apply_pulley_lock(new_model, qpos)
         key.qpos = qpos
         key.qvel = qvel
-    # Isaac Lab's start pose (forrest.py init_state): pantograph 0 so the four-bar starts closed.
     q_isaac = isaac_init_qpos(new_model)
     spec.add_key(name="isaac_init", qpos=q_isaac, qvel=np.zeros(new_model.nv), ctrl=isaac_init_ctrl(new_model, q_isaac))
 
 
-# ----------------------------------------------------------------------------------------------
-# Fitting and validation
-# ----------------------------------------------------------------------------------------------
-def sample_chain(model, leg, rng, n):
+def sample_chain(model: mujoco.MjModel, leg: Leg, rng: np.random.Generator, n: int) -> np.ndarray:
     ranges = np.array([model.jnt_range[model.joint(leg.joints[k]).id] for k in CHAIN])
     return rng.uniform(ranges[:, 0], ranges[:, 1], size=(n, 5))
 
 
-def tendon_jacobian(model, d):
-    """Dense (ntendon x nv) tendon Jacobian, for both dense and sparse MuJoCo storage."""
+def tendon_jacobian(model: mujoco.MjModel, d: mujoco.MjData) -> np.ndarray:
     if d.ten_J.size == model.ntendon * model.nv:
         return np.array(d.ten_J).reshape(model.ntendon, model.nv)
     src = model if hasattr(model, "ten_J_rownnz") else d
@@ -977,8 +909,7 @@ def tendon_jacobian(model, d):
     return dense
 
 
-def _pulley_lock_grad(model, leg):
-    """(pulley dof, {chain index: d pulley / d q}) from the pulley-lock fixed tendon, or None."""
+def _pulley_lock_grad(model: mujoco.MjModel, leg: Leg) -> tuple[int, dict[int, float]] | None:
     name = PULLEY_LOCK.format(s=leg.side)
     if mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_TENDON, name) < 0:
         return None
@@ -990,12 +921,14 @@ def _pulley_lock_grad(model, leg):
     return model.jnt_dofadr[jids[0]], grad
 
 
-def mujoco_lengths(model, leg, Q, switching=True, states_out=None, j4_wrapped_out=None):
-    """Effective tendon lengths and dL/dq (analytic chain joints, KFT through the spool equality).
-
-    With switching, GST/EDT-2 use the version the runtime switcher would activate. ``states_out``
-    (dict) receives the switcher's state letters per switched tendon.
-    """
+def mujoco_lengths(
+    model: mujoco.MjModel,
+    leg: Leg,
+    Q: np.ndarray,
+    switching: bool = True,
+    states_out: dict | None = None,
+    j4_wrapped_out: list | None = None,
+) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
     d = mujoco.MjData(model)
     has_variants = all(f"{leg.side}_{k}_j5" in [model.tendon(i).name for i in range(model.ntendon)] for k in SWITCHED)
     sw = TendonStateSwitcher(model) if (switching and has_variants) else None
@@ -1028,16 +961,15 @@ def mujoco_lengths(model, leg, Q, switching=True, states_out=None, j4_wrapped_ou
             L[k][i] = d.ten_length[t]
             G[k][i] = moment[t, dadr]
             G[k][i, 4] += moment[t, spool_v] * (-r8)
-            if lock is not None:  # the pulley follows the joints through the lock equality: total derivative
+            if lock is not None:
                 for ci, dpdq in lock[1].items():
                     G[k][i, ci] += moment[t, lock[0]] * dpdq
-            if k == "gst" and j4_wrapped_out is not None:  # both cables on their rings (not straight to an anchor)
+            if k == "gst" and j4_wrapped_out is not None:
                 j4_wrapped_out.append(c4_ids <= TendonStateSwitcher._engaged(d, t))
     return L, G
 
 
-def fit_rest_lengths(model, an, rng, n=1500):
-    """L0 such that L_mujoco - L0 matches the analytic stretch (-delta) where the analytic tendon is taut."""
+def fit_rest_lengths(model: mujoco.MjModel, an: Analytic, rng: np.random.Generator, n: int = 1500) -> dict:
     fit = {}
     for leg in LEGS:
         Q = sample_chain(model, leg, rng, n)
@@ -1045,9 +977,8 @@ def fit_rest_lengths(model, an, rng, n=1500):
         L, _ = mujoco_lengths(model, leg, Q, j4_wrapped_out=j4w)
         dl, _ = an.deltas_and_grads(Q)
         for k in TENDONS:
-            off = L[k] + dl[k]  # = L0 if the geometry matches
-            # Fit where it matters and where the geometry is exact: taut and on all pulleys (GST: also both
-            # cables on their j4 rings; elsewhere a cable runs straight to its anchor and the models differ).
+            off = L[k] + dl[k]
+            # Fit only where taut and fully wrapped; elsewhere the models differ by design (GST anchors).
             sel = dl[k] <= 0.0
             if k != "kft":
                 wrapped = np.array([an.state_ok(q, k) for q in Q])
@@ -1060,7 +991,7 @@ def fit_rest_lengths(model, an, rng, n=1500):
     return fit
 
 
-def validate(model, an, rng, n=3000):
+def validate(model: mujoco.MjModel, an: Analytic, rng: np.random.Generator, n: int = 3000) -> dict:
     print("\n=== Native vs analytic tendon geometry (uniform samples over MJCF joint ranges) ===")
     print("stretch error = (L - L0) - (-delta);  moment arm error = dL/dq - (-d delta/dq)")
     report = {}
@@ -1089,7 +1020,7 @@ def validate(model, an, rng, n=3000):
             report[(leg.side, k)] = r
             arms = " ".join(f"{a:5.1f}/{b:5.1f}" for a, b in zip(r["arm_rms_mm"], r["arm_ref_rms_mm"]))
             print(
-                f"{leg.side}_{k:4s} L0={L0:.4f} taut={r['taut_frac']*100:5.1f}%  stretch rms {r['stretch_rms_mm']:6.2f} mm"
+                f"{leg.side}_{k:4s} L0={L0:.4f} taut={r['taut_frac'] * 100:5.1f}%  stretch rms {r['stretch_rms_mm']:6.2f} mm"
                 f" (taut {r['stretch_rms_taut_mm']:6.2f}, p99 {r['stretch_p99_mm']:6.2f})  stretch-force rel.err {r['force_rel_err']:.3f}"
                 f"\n         moment-arm rms err / ref [mm] j3 j4 j5 j6 j8: {arms}"
             )
@@ -1099,8 +1030,7 @@ def validate(model, an, rng, n=3000):
 ANALYTIC_STATE_PREFIX = {"gst": "GST_STATE_", "dft": "DFT_STATE_", "edt1": "EDT1_STATE_", "edt2": "EDT2_STATE_"}
 
 
-def analytic_state(an, q, tendon):
-    """Engagement state letter of the analytic model (the paper's Algorithms 1 and 3)."""
+def analytic_state(an: Analytic, q: np.ndarray, tendon: str) -> str:
     f = an.debug_frame(q)
     for key, val in f.items():
         if key.upper().startswith(ANALYTIC_STATE_PREFIX[tendon]) and bool(val):
@@ -1108,8 +1038,7 @@ def analytic_state(an, q, tendon):
     return "?"
 
 
-def validate_states(model, an, rng, n=1200):
-    """Per-state errors and agreement of the switcher's state with the analytic state."""
+def validate_states(model: mujoco.MjModel, an: Analytic, rng: np.random.Generator, n: int = 1200) -> dict:
     print("\n=== Per engagement state (right leg): analytic state vs native, errors where taut ===")
     leg = LEGS[0]
     Q = sample_chain(model, leg, rng, n)
@@ -1140,11 +1069,13 @@ def validate_states(model, an, rng, n=1200):
     return out
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scene", type=Path, default=DEFAULT_SCENE, help="robot scene MJCF (humanoid_robot_models)")
     ap.add_argument("--out", type=Path, default=DEFAULT_MODEL)
-    ap.add_argument("--parameters-file", default=str(DEFAULT_PROFILE), help="Forrest parameter profile (YAML file or directory)")
+    ap.add_argument(
+        "--parameters-file", default=str(DEFAULT_PROFILE), help="Forrest parameter profile (YAML file or directory)"
+    )
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument(
         "--collision",
@@ -1155,7 +1086,7 @@ def main():
     ap.add_argument(
         "--via56",
         type=float,
-        default=0.35,  # best compromise found by sweeping 0.02..0.98 against the analytic model
+        default=0.35,
         help="Position of the J5->J6 via site along the tangent segment (0: J5 exit, 1: J6 entry)",
     )
     args = ap.parse_args()

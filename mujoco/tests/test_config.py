@@ -1,4 +1,8 @@
-"""Parameter profiles: includes, overrides, attribute access."""
+"""Profiles load, and `includes` merge key by key.
+
+Used by: `pytest`, CI.
+How: Loads the three profiles and compares values that each one overrides or inherits.
+"""
 
 import pytest
 
@@ -16,10 +20,10 @@ def test_profiles_load(name):
 def test_includes_override_key_by_key():
     isaac, hardware, proposed = (load_profile(f"configs/{n}") for n in ("isaac", "hardware", "proposed"))
     radii = proposed.tendons.baseline.pulley_radii
-    assert radii.gst_5 == pytest.approx(0.020)  # proposed overrides the j5 ring ...
-    assert radii.gst_6 == isaac.tendons.baseline.pulley_radii.gst_6  # ... and inherits the rest
-    assert hardware.tendons.baseline.pulley_radii.gst_5 == pytest.approx(0.040)  # hardware: CAD radius
-    assert proposed.agent == hardware.agent == isaac.agent  # sections a profile doesn't touch come from its includes
+    assert radii.gst_5 == pytest.approx(0.020)
+    assert radii.gst_6 == isaac.tendons.baseline.pulley_radii.gst_6
+    assert hardware.tendons.baseline.pulley_radii.gst_5 == pytest.approx(0.040)
+    assert proposed.agent == hardware.agent == isaac.agent
 
 
 def test_missing_entry_is_a_clear_error():

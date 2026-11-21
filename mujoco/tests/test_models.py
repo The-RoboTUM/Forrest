@@ -1,4 +1,8 @@
-"""The shipped native-tendon models: they load, start in the right pose, and keep known fixes."""
+"""The shipped models load, start consistently and stand, and keep the KFT spool fix.
+
+Used by: `pytest` (needs the meshes).
+How: Loads every model in `paths.PROFILE_MODELS` and simulates the training model for 0.5 s.
+"""
 
 import mujoco
 import numpy as np
@@ -18,14 +22,14 @@ def test_model_loads(name, path):
     m = mujoco.MjModel.from_xml_path(str(path))
     assert m.opt.timestep == pytest.approx(0.002)
     for s in SIDES:
-        for k in SWITCHED:  # three cable versions per switched tendon
+        for k in SWITCHED:
             for suffix in ("", "_j5", "_j6"):
                 assert mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_TENDON, f"{s}_{k}{suffix}") >= 0
 
 
 @pytest.mark.parametrize("name,path", MODELS)
+# Regression: the default impedance let the KFT spool slip 7.5 mm under load.
 def test_kft_spool_is_rigid(name, path):
-    """Regression: with MuJoCo's default impedance the KFT spool slid up to 7.5 mm under load (docs/tendons.md)."""
     m = mujoco.MjModel.from_xml_path(str(path))
     for s in SIDES:
         eq = m.eq(f"{s}_kft_spool_winch")
@@ -37,7 +41,7 @@ def test_start_pose_is_consistent(training_model):
     d = mujoco.MjData(m)
     reset_to_isaac_init(m, d)
     assert np.allclose(d.qpos, isaac_init_qpos(m))
-    for s in SIDES:  # spool slider sits where its equality puts it
+    for s in SIDES:
         eq = m.eq(f"{s}_kft_spool_winch")
         q8 = d.qpos[m.joint(f"{s}8_knee_flexor").qposadr[0]]
         assert d.qpos[m.joint(f"{s}_kft_spool_slide").qposadr[0]] == pytest.approx(eq.data[0] + eq.data[1] * q8)
@@ -53,7 +57,6 @@ def test_gst_fully_wrapped_when_standing(training_model):
 
 
 def test_stands_for_half_a_second(training_model):
-    """Motors hold the start pose: the robot must not collapse (j5 snap-through) in the first 0.5 s."""
     m = training_model
     d = mujoco.MjData(m)
     reset_to_isaac_init(m, d)
@@ -68,4 +71,4 @@ def test_stands_for_half_a_second(training_model):
         mujoco.set_mjcb_control(None)
     assert np.all(np.isfinite(d.qpos))
     assert d.qpos[2] > z0 - 0.15
-    assert np.all(np.degrees(d.qpos[j5]) < -15)  # j5 holds its stance stop (-20 deg)
+    assert np.all(np.degrees(d.qpos[j5]) < -15)

@@ -1,4 +1,8 @@
-"""Paths written on other machines or by older versions resolve to this checkout."""
+"""Paths from other machines and from older repo versions resolve to this checkout.
+
+Used by: `pytest`, CI.
+How: Feeds `repo_path` absolute, relative and pre-rename paths.
+"""
 
 from forrest_mujoco.paths import CONFIGS, MODELS, REPO, repo_path, to_repo_relative
 

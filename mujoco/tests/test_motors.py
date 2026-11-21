@@ -1,4 +1,8 @@
-"""Datasheet motor models (forrest_mujoco/sim/motors.py)."""
+"""Motor datasheet values and the actuator layout per leg.
+
+Used by: `pytest`, CI.
+How: Checks the `MotorType` records and the units returned by `hardware_v1_units`.
+"""
 
 from forrest_mujoco.sim.motors import AK10_9, HEJ70, hardware_v1_units
 
@@ -15,7 +19,7 @@ def test_datasheet_values():
 
 def test_actuator_layout():
     units, motors = hardware_v1_units()
-    assert len(units) == 6 and len(motors) == 8  # per leg: roll, knee winch, differential pair
+    assert len(units) == 6 and len(motors) == 8
     singles = [u for u in units if u[0] == 0]
     diffs = [u for u in units if u[0] == 1]
     assert {u[1][1:] for u in singles} == {"0_acetabulofemoral_roll", "8_knee_flexor"}

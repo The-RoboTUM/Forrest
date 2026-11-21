@@ -1,4 +1,8 @@
-"""Every policy in policies/ can be loaded with the settings it was trained with."""
+"""Every policy in `policies/` loads with the settings it was trained with.
+
+Used by: `pytest`, CI.
+How: Loads each folder's `env_cfg.json` and actor and runs one forward pass.
+"""
 
 import pytest
 import torch

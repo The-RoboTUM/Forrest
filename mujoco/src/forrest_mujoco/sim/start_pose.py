@@ -1,5 +1,8 @@
 """Isaac Lab's initial robot state, reproduced for the MuJoCo models.
 
+Used by: every reset (`warp_sim.py`, `cli/simulate.py`, tendon tools, tests).
+How: sets the free joint and the listed joints, then the KFT spool and the j4 pulley lock so the constraints hold.
+
 Source of truth (IsaacNext):
   * source/isaaclab_assets/isaaclab_assets/robots/forrest.py  -> init_state.joint_pos
         j5 (metatarsophalangeal) = -19.9 deg, j6 (interphalangeal) = +25 deg,
@@ -32,7 +35,6 @@ ISAAC_CHAIN_POSE = np.radians([0.0, 0.0, -19.9, 25.0, ISAAC_FLEXOR_ANGLE_DEG])
 
 
 def isaac_init_qpos(m: mujoco.MjModel, base_height: float = ISAAC_BASE_HEIGHT) -> np.ndarray:
-    """qpos of the Isaac start pose for model ``m`` (base above the scene's floor geom)."""
     q = m.qpos0.copy()
     floor_z = m.geom_pos[m.geom("floor").id][2] if mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, "floor") >= 0 else 0.0
     q[0:7] = [0.0, 0.0, floor_z + base_height, 1.0, 0.0, 0.0, 0.0]

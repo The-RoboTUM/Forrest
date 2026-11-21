@@ -1,26 +1,14 @@
-"""Left-right symmetry for Forrest: mirror maps for observations and actions, and RSL-RL's augmentation hook.
+"""Left/right mirror maps of observations and actions, and RSL-RL's symmetry augmentation hook.
 
-Mirroring is a reflection through the robot's sagittal plane (y -> -y in the base frame) together with swapping
-the left and right legs:
-
-  base linear velocity  (vx, vy, vz)  -> (vx, -vy, vz)
-  base angular velocity (wx, wy, wz)  -> (-wx, wy, -wz)      (angular velocity is a pseudo-vector)
-  projected gravity     (gx, gy, gz)  -> (gx, -gy, gz)
-  command (vx, vy, wz)                -> (vx, -vy, -wz)
-  joints / actions                    -> partner joint on the other leg, times a sign
-  gait clock (sin, cos of the phase)  -> (-sin, -cos)        (swapping the legs shifts the phase by half a cycle)
-
-The joint signs are derived from the model's joint axes at the start pose: the right joint's axis is reflected
-(hinge axes as pseudo-vectors: a -> -R a, slide axes as vectors: a -> R a, R = diag(1, -1, 1)) and compared with
-the left partner's axis; +1 if they agree, -1 if they point opposite.
-
-``mirror_obs_actions`` is the ``data_augmentation_func`` for RSL-RL's ``symmetry_cfg``: it returns the batch with
-its mirror image appended along the batch dimension.
+Used by: `rl/env.py` builds the maps; `cli/train.py` passes `mirror_obs_actions` to RSL-RL.
+How: Permutations and signs per observation block; joint signs come from comparing mirrored joint axes in the model.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import mujoco
 import numpy as np
@@ -31,7 +19,6 @@ REFLECT = np.diag([1.0, -1.0, 1.0])
 
 
 def partner(name: str) -> str:
-    """Name of the same joint on the other leg (r... <-> l...)."""
     if name[0] == "r":
         return "l" + name[1:]
     if name[0] == "l":
@@ -40,11 +27,11 @@ def partner(name: str) -> str:
 
 
 def joint_mirror_sign(m: mujoco.MjModel, d: mujoco.MjData, name: str) -> float:
-    """+1 / -1: how the angle of ``name`` maps onto its partner under the sagittal reflection."""
     j, k = m.joint(name).id, m.joint(partner(name)).id
     a, b = d.xaxis[j], d.xaxis[k]
     mirrored = REFLECT @ a if m.jnt_type[j] == mujoco.mjtJoint.mjJNT_SLIDE else -(REFLECT @ a)
     dot = float(mirrored @ b)
+    # The CAD legs differ by ~0.3 deg; this only rejects joints that aren't mirrored at all.
     if abs(dot) < 0.9:
         raise ValueError(f"joint axes of {name} and {partner(name)} are not mirror images (dot {dot:.2f})")
     return 1.0 if dot > 0 else -1.0
@@ -52,23 +39,30 @@ def joint_mirror_sign(m: mujoco.MjModel, d: mujoco.MjData, name: str) -> float:
 
 @dataclass
 class MirrorMaps:
-    obs_perm: torch.Tensor  # mirrored_obs = obs[:, obs_perm] * obs_sign
+    obs_perm: torch.Tensor
     obs_sign: torch.Tensor
     act_perm: torch.Tensor
     act_sign: torch.Tensor
-    critic_perm: torch.Tensor | None = None  # separate critic inputs (env.critic_obs), same convention
+    critic_perm: torch.Tensor | None = None
     critic_sign: torch.Tensor | None = None
 
 
-def build_mirror_maps(m: mujoco.MjModel, qpos0: np.ndarray, obs_joint_names, action_joint_names, device,
-                      contacts: bool = False, critic: bool = False) -> MirrorMaps:
-    """Mirror permutations/signs for the observation layout of forrest_mujoco.rl.env.ForrestEnv."""
+# Block order must match ForrestEnv._observations.
+def build_mirror_maps(
+    m: mujoco.MjModel,
+    qpos0: np.ndarray,
+    obs_joint_names: Sequence[str],
+    action_joint_names: Sequence[str],
+    device: str | torch.device,
+    contacts: bool = False,
+    critic: bool = False,
+) -> MirrorMaps:
     d = mujoco.MjData(m)
     d.qpos[:] = qpos0
     mujoco.mj_kinematics(m, d)
     nj, na = len(obs_joint_names), len(action_joint_names)
 
-    def joint_block(names):
+    def joint_block(names: list[str]) -> tuple[list[int], list[float]]:
         idx = {n: i for i, n in enumerate(names)}
         perm = [idx[partner(n)] for n in names]
         sign = [joint_mirror_sign(m, d, n) for n in names]
@@ -78,21 +72,21 @@ def build_mirror_maps(m: mujoco.MjModel, qpos0: np.ndarray, obs_joint_names, act
     ap, asg = joint_block(list(action_joint_names))
     perm, sign = [], []
 
-    def add(block_perm, block_sign):
+    def add(block_perm: list[int], block_sign: list[float]) -> None:
         off = len(perm)
         perm.extend(off + p for p in block_perm)
         sign.extend(block_sign)
 
-    add([0, 1, 2], [1, -1, 1])  # base linear velocity
-    add([0, 1, 2], [-1, 1, -1])  # base angular velocity
-    add([0, 1, 2], [1, -1, 1])  # projected gravity
-    add([0, 1, 2], [1, -1, -1])  # command vx, vy, wz
-    add(jp, js)  # joint positions
-    add(jp, js)  # joint velocities
-    add(ap, asg)  # last actions
-    add([0, 1], [-1, -1])  # gait clock
+    add([0, 1, 2], [1, -1, 1])
+    add([0, 1, 2], [-1, 1, -1])  # angular velocity is a pseudo-vector
+    add([0, 1, 2], [1, -1, 1])
+    add([0, 1, 2], [1, -1, -1])
+    add(jp, js)
+    add(jp, js)
+    add(ap, asg)
+    add([0, 1], [-1, -1])  # swapping the legs shifts the clock by half a cycle
     if contacts:
-        add([1, 0], [1, 1])  # foot contacts (left, right) -> swap
+        add([1, 0], [1, 1])
     assert len(perm) == 12 + 2 * nj + na + 2 + 2 * contacts
     f = dict(device=device)
     maps = MirrorMaps(
@@ -101,7 +95,7 @@ def build_mirror_maps(m: mujoco.MjModel, qpos0: np.ndarray, obs_joint_names, act
         act_perm=torch.tensor(ap, dtype=torch.long, **f),
         act_sign=torch.tensor(asg, dtype=torch.float32, **f),
     )
-    if critic:  # noise-free policy inputs + height (1) + tendon states (3 right, 3 left) + motor heat (3 left, 3 right)
+    if critic:
         add([0], [1])
         add([3, 4, 5, 0, 1, 2], [1] * 6)
         add([3, 4, 5, 0, 1, 2], [1] * 6)
@@ -120,8 +114,9 @@ def mirror_actions(a: torch.Tensor, maps: MirrorMaps) -> torch.Tensor:
     return a[:, maps.act_perm] * maps.act_sign
 
 
-def mirror_obs_actions(obs=None, actions=None, env=None):
-    """RSL-RL ``data_augmentation_func``: returns (obs + mirrored obs, actions + mirrored actions)."""
+def mirror_obs_actions(
+    obs: TensorDict | None = None, actions: torch.Tensor | None = None, env: Any = None
+) -> tuple[TensorDict | None, torch.Tensor | None]:
     maps = env.mirror_maps
     obs_out = act_out = None
     if obs is not None:

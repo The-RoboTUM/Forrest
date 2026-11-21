@@ -12,6 +12,7 @@ pip install -e ".[dev]"
 
 ```bash
 ruff check src tests          # lint (ruff check --fix for the automatic fixes)
+ruff format src tests         # formatting (CI checks it)
 pytest -m "not slow"          # fast tests, also run by CI
 pytest                        # all tests, if you touched the simulation, the environment or the tendons
 forrest-check-tendons         # if you changed a profile's tendon parameters or rebuilt a model

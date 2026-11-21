@@ -63,6 +63,7 @@ Run it after every change to a profile's tendon parameters and every model rebui
 
 ```bash
 ruff check src tests
+ruff format src tests
 ```
 
 The configuration is in `pyproject.toml`. CI runs the linter and the fast tests on every push

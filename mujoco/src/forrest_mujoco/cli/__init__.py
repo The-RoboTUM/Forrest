@@ -1,1 +1,3 @@
-"""Command-line front ends, installed as the forrest-* commands (see pyproject.toml)."""
+"""Command-line front ends of the forrest-* commands."""
+
+pass

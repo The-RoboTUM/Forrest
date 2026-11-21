@@ -1,4 +1,8 @@
-"""Training presets resolve to valid environment settings (no GPU or RSL-RL needed)."""
+"""Training presets resolve, command-line overrides win, unknown names are rejected.
+
+Used by: `pytest`, CI.
+How: Calls `cli/train.build_cfg` directly, so no GPU or RSL-RL is needed.
+"""
 
 import argparse
 

@@ -1,23 +1,7 @@
-"""Engagement-state switching for the native Forrest tendons.
+"""Picks the active version of each switched tendon (GST, EDT-2, DFT) for its engagement state A-D.
 
-GST, EDT-2 and DFT run over two consecutive small pulleys (j5, then j6). MuJoCo needs a fixed via site
-between two wrapping pulleys, which is exact only while the cable is on both of them (state A).
-To get exact straight-line behaviour when the cable lifts off, the model contains three versions of
-each of these tendons, all with the same rest length:
-
-    <side>_<tendon>       wrapped : ... -> j5 -> via -> j6 -> ...   exact in state A
-    <side>_<tendon>_j5    j5-only : ... -> j5 -> end (no j6)        exact in states D and C
-    <side>_<tendon>_j6    j6-only : ... -> j6 -> end (no j5)        exact in states B and C
-
-Exactly one version carries the spring and damping at any time. The choice is purely geometric and
-uses MuJoCo's own wrapping result, so it never switches between paths of different length:
-
-    * the wrapped version touches both j5 and j6  -> state A, use it
-    * otherwise use the LONGER of j5-only / j6-only: the version that ignores a pulley the cable
-      should touch cuts through that pulley and is therefore too short.
-
-At the switching instant the cable leaves a pulley with zero wrap angle, so the old and the new
-version have the same length and moment arms: forces stay continuous.
+Used by: Every CPU simulation (`cli/simulate.py`, tendon tools, tests); `warp_sim.py` has the GPU twin. Also `apply_pulley_lock` for hand-set poses.
+How: Reads MuJoCo's wrap points, picks wrapped / j5-only / j6-only, and moves the spring stiffness and damping onto it in the MjModel.
 """
 
 from __future__ import annotations
@@ -25,21 +9,15 @@ from __future__ import annotations
 import mujoco
 import numpy as np
 
+# MuJoCo's via site between j5 and j6 is exact only while the cable touches both, hence three versions.
 SWITCHED = ("gst", "edt2", "dft")
 SIDES = ("r", "l")
-PULLEY_LOCK = "{s}_gst_pulley_lock"  # fixed tendon: the j4 compound-pulley angle set by the inextensible lower GST
+PULLEY_LOCK = "{s}_gst_pulley_lock"
 
 
 def apply_pulley_lock(m: mujoco.MjModel, qpos: np.ndarray) -> np.ndarray:
-    """Set the j4 pulley joint (r4p / l4p) in ``qpos`` so the pulley-lock equality holds; returns qpos.
-
-    The GST cables end on the free j4 compound pulley (upper cable on the outer ring, lower cable on the inner
-    ring). The lower cable is inextensible, so the pulley angle follows the leg joints. The model expresses
-    this as a fixed tendon ``<s>_gst_pulley_lock`` (pulley joint coefficient 1) held constant by a tendon
-    equality. Write it into every pose you set by hand (resets, keyframes, kinematic sweeps); otherwise the
-    equality snaps the pulley at the first step. Models without the lock are returned unchanged.
-    """
     for s in SIDES:
+        # Hand-set poses must satisfy the lock equality, or it snaps the pulley on the first step.
         name = PULLEY_LOCK.format(s=s)
         if mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_TENDON, name) < 0:
             continue
@@ -55,9 +33,7 @@ def apply_pulley_lock(m: mujoco.MjModel, qpos: np.ndarray) -> np.ndarray:
 
 
 class TendonStateSwitcher:
-    """Activates the correct tendon version (A / B / C / D) for GST and EDT-2 on both legs."""
-
-    def __init__(self, model: mujoco.MjModel, enabled: bool = True):
+    def __init__(self, model: mujoco.MjModel, enabled: bool = True) -> None:
         self.enabled = enabled
         self.groups = []
         for s in SIDES:
@@ -66,10 +42,10 @@ class TendonStateSwitcher:
                 self.groups.append(
                     {
                         "name": f"{s}_{k}",
-                        "ids": ids,  # wrapped, j5-only, j6-only
+                        "ids": ids,
                         "c5": model.geom(f"{s}_pulley_j5").id,
                         "c6": model.geom(f"{s}_pulley_j6").id,
-                        # max over the versions: robust if the model was already switched before
+                        # After apply() only the active version keeps the nominal values.
                         "stiffness": float(max(model.tendon_stiffness[i] for i in ids)),
                         "damping": float(max(model.tendon_damping[i] for i in ids)),
                         "alpha": float(max(model.tendon_rgba[i, 3] for i in ids)),
@@ -81,19 +57,18 @@ class TendonStateSwitcher:
 
     @staticmethod
     def _engaged(d: mujoco.MjData, tendon_id: int) -> set[int]:
-        """Geom ids the tendon is currently wrapped around."""
         adr, num = d.ten_wrapadr[tendon_id], d.ten_wrapnum[tendon_id]
         obj = np.asarray(d.wrap_obj).reshape(-1)[adr : adr + num]
         return {int(o) for o in obj if o >= 0}
 
     def select(self, m: mujoco.MjModel, d: mujoco.MjData) -> None:
-        """Pick the active version of every switched tendon. Needs tendon lengths/wrapping (mj_fwdPosition)."""
         for g in self.groups:
             wrapped, j5, j6 = g["ids"]
             eng = self._engaged(d, wrapped)
             if g["c5"] in eng and g["c6"] in eng:
                 g["active"], g["state"] = wrapped, "A"
                 continue
+            # The version ignoring a pulley the cable still touches cuts through it, so it is too short.
             active = j5 if d.ten_length[j5] >= d.ten_length[j6] else j6
             on5 = g["c5"] in self._engaged(d, j5)
             on6 = g["c6"] in self._engaged(d, j6)
@@ -104,24 +79,23 @@ class TendonStateSwitcher:
             g["active"], g["state"] = active, state
 
     def apply(self, m: mujoco.MjModel, d: mujoco.MjData) -> None:
-        """Select the versions and move stiffness/damping (and visibility) onto the active ones."""
         self.select(m, d)
         for g in self.groups:
             for i in g["ids"]:
                 on = i == g["active"]
+                # Writes the MjModel: don't share one model between simulations.
                 m.tendon_stiffness[i] = g["stiffness"] if (on and self.enabled) else 0.0
                 m.tendon_damping[i] = g["damping"] if (on and self.enabled) else 0.0
                 m.tendon_rgba[i, 3] = g["alpha"] if on else 0.0
 
     def effective(self, name: str) -> tuple[int, str]:
-        """(active tendon id, state letter) for a group such as 'r_gst'."""
         for g in self.groups:
             if g["name"] == name:
                 return g["active"], g["state"]
         raise KeyError(name)
 
     def forward_passive(self, m: mujoco.MjModel, d: mujoco.MjData) -> None:
-        """Exact (no one-step lag) passive forces: position stage, switch, then velocity stage."""
+        # Switching between the stages avoids the one-step lag of switching in a control callback.
         mujoco.mj_fwdPosition(m, d)
         self.apply(m, d)
         mujoco.mj_fwdVelocity(m, d)

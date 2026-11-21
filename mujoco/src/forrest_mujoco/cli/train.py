@@ -1,5 +1,7 @@
 """Train a Forrest locomotion policy with PPO (RSL-RL) on MuJoCo Warp.
 
+Used by: `forrest-train`; tests use `build_cfg`.
+
 The PPO settings come from the parameter profile's agent.yaml (the same values Isaac Lab uses: actor/critic
 MLP 512-256-128 ELU, init noise std 1.6, lr 1e-4 adaptive, gamma 0.99, lambda 0.95, clip 0.2, entropy 0.008,
 5 epochs x 4 mini-batches, 24 steps per env). The task is forrest_mujoco/rl/env.py.
@@ -25,10 +27,13 @@ Preset format (YAML; every key optional):
     env: {motor_model: hardware_v1, lin_vel_x: [0, 5]}  # any other EnvCfg field
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import time
 from dataclasses import asdict
+from typing import Any
 
 import torch
 
@@ -37,8 +42,7 @@ from forrest_mujoco.paths import LOGS, repo_path, to_repo_relative
 from forrest_mujoco.rl.env import EnvCfg, ForrestEnv
 
 
-def runner_cfg(profile, experiment, run_name, max_iterations, save_interval) -> dict:
-    """RSL-RL 5 runner config built from the profile's agent.yaml (Isaac's PPO settings)."""
+def runner_cfg(profile: str, experiment: str, run_name: str, max_iterations: int, save_interval: int) -> dict:
     a = load_profile(profile).agent
     alg, pol, run = a.algorithm, a.policy, a.runner
     return {
@@ -89,17 +93,15 @@ def runner_cfg(profile, experiment, run_name, max_iterations, save_interval) -> 
     }
 
 
-def _parse_value(old, value):
-    """Convert a command-line string to the type of the EnvCfg field it overrides."""
+def _parse_value(old: Any, value: str) -> Any:
     if isinstance(old, bool):
         return value.lower() in ("1", "true", "yes")
-    if isinstance(old, tuple):  # e.g. --env lin_vel_x=0,4.0
+    if isinstance(old, tuple):
         return tuple(float(x) for x in value.split(","))
     return type(old)(value)
 
 
-def build_cfg(args, preset: dict) -> EnvCfg:
-    """EnvCfg from the defaults, then the preset, then the command line."""
+def build_cfg(args: argparse.Namespace, preset: dict) -> EnvCfg:
     cfg = EnvCfg(num_envs=args.num_envs, curriculum=not args.no_curriculum, seed=args.seed)
     for key in ("model", "profile"):
         value = getattr(args, key) or preset.get(key)
@@ -127,7 +129,7 @@ def build_cfg(args, preset: dict) -> EnvCfg:
     return cfg
 
 
-def main():
+def main() -> None:
     pre = argparse.ArgumentParser(add_help=False)
     pre.add_argument("--config", default=None)
     known, _ = pre.parse_known_args()
@@ -146,17 +148,39 @@ def main():
     ap.add_argument("--experiment", default=preset.get("experiment", "forrest_mujoco"))
     ap.add_argument("--model", default=None, help="native-tendon scene (default: preset, else the training model)")
     ap.add_argument("--profile", default=None, help="parameter profile (default: preset, else configs/proposed)")
-    ap.add_argument("--no-curriculum", action="store_true", default=not preset.get("curriculum", True),
-                    help="Isaac's fixed command range instead of the speed curriculum")
+    ap.add_argument(
+        "--no-curriculum",
+        action="store_true",
+        default=not preset.get("curriculum", True),
+        help="Isaac's fixed command range instead of the speed curriculum",
+    )
     ap.add_argument("--gait-weight", type=float, default=None, help="weight of the gait-clock reward (0 disables)")
-    ap.add_argument("--weight", action="append", default=[], metavar="NAME=VALUE",
-                    help="override a reward weight, e.g. track_lin_vel_xy_exp=6.0 (see EnvCfg.weights)")
-    ap.add_argument("--env", action="append", default=[], metavar="NAME=VALUE",
-                    help="override an EnvCfg field, e.g. lin_vel_std=1.0 (see forrest_mujoco/rl/env.py)")
-    ap.add_argument("--symmetry", action="store_true", default=bool(preset.get("symmetry", False)),
-                    help="left-right symmetry data augmentation in PPO")
-    ap.add_argument("--mirror-loss", type=float, default=float(preset.get("mirror_loss", 0.0)),
-                    help="weight of the symmetry (mirror) loss, 0 = off")
+    ap.add_argument(
+        "--weight",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="override a reward weight, e.g. track_lin_vel_xy_exp=6.0 (see EnvCfg.weights)",
+    )
+    ap.add_argument(
+        "--env",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="override an EnvCfg field, e.g. lin_vel_std=1.0 (see forrest_mujoco/rl/env.py)",
+    )
+    ap.add_argument(
+        "--symmetry",
+        action="store_true",
+        default=bool(preset.get("symmetry", False)),
+        help="left-right symmetry data augmentation in PPO",
+    )
+    ap.add_argument(
+        "--mirror-loss",
+        type=float,
+        default=float(preset.get("mirror_loss", 0.0)),
+        help="weight of the symmetry (mirror) loss, 0 = off",
+    )
     ap.add_argument("--seed", type=int, default=preset.get("seed", 0))
     ap.add_argument("--resume", default=None, help="checkpoint to continue from")
     ap.add_argument("--dry-run", action="store_true", help="print the resolved settings and exit")
@@ -164,10 +188,21 @@ def main():
 
     cfg = build_cfg(args, preset)
     if args.dry_run:
-        print(json.dumps({"env_cfg": asdict(cfg), "symmetry": args.symmetry, "mirror_loss": args.mirror_loss,
-                          "num_envs": args.num_envs, "max_iterations": args.max_iterations}, indent=2, default=str))
+        print(
+            json.dumps(
+                {
+                    "env_cfg": asdict(cfg),
+                    "symmetry": args.symmetry,
+                    "mirror_loss": args.mirror_loss,
+                    "num_envs": args.num_envs,
+                    "max_iterations": args.max_iterations,
+                },
+                indent=2,
+                default=str,
+            )
+        )
         return
-    from rsl_rl.runners import OnPolicyRunner  # pip install -e ".[train]" (GPU machine)
+    from rsl_rl.runners import OnPolicyRunner  # train extra only; --dry-run works without it
 
     torch.manual_seed(args.seed)
 
@@ -175,7 +210,7 @@ def main():
     log_dir = LOGS / "rsl_rl" / args.experiment / (stamp + (f"_{args.run_name}" if args.run_name else ""))
     log_dir.mkdir(parents=True, exist_ok=True)
     train_cfg = runner_cfg(cfg.profile, args.experiment, args.run_name, args.max_iterations, args.save_interval)
-    if cfg.critic_obs:  # critic gets its own (privileged, noise-free) inputs
+    if cfg.critic_obs:
         train_cfg["obs_groups"]["critic"] = ["critic"]
     if args.symmetry or args.mirror_loss > 0:
         train_cfg["algorithm"]["symmetry_cfg"] = {
@@ -185,14 +220,16 @@ def main():
             "data_augmentation_func": "forrest_mujoco.rl.symmetry:mirror_obs_actions",
         }
     saved_cfg = asdict(cfg)
-    saved_cfg["model"], saved_cfg["profile"] = to_repo_relative(cfg.model), to_repo_relative(cfg.profile)  # portable
+    saved_cfg["model"], saved_cfg["profile"] = to_repo_relative(cfg.model), to_repo_relative(cfg.profile)
     (log_dir / "env_cfg.json").write_text(json.dumps(saved_cfg, indent=2))
     (log_dir / "train_cfg.json").write_text(json.dumps(train_cfg, indent=2))
 
     print(f"Creating {cfg.num_envs} environments (first run compiles GPU kernels, ~1-2 min) ...")
     env = ForrestEnv(cfg)
-    print(f"obs dim {env.get_observations()['policy'].shape[1]}, actions {env.num_actions}, "
-          f"episode {env.max_episode_length} steps, control dt {env.dt * 1000:.0f} ms. Logging to {log_dir}")
+    print(
+        f"obs dim {env.get_observations()['policy'].shape[1]}, actions {env.num_actions}, "
+        f"episode {env.max_episode_length} steps, control dt {env.dt * 1000:.0f} ms. Logging to {log_dir}"
+    )
     runner = OnPolicyRunner(env, train_cfg, log_dir=str(log_dir), device="cuda:0")
     if args.resume:
         runner.load(args.resume)

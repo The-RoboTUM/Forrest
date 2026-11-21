@@ -1,1 +1,3 @@
-"""The locomotion task (ForrestEnv), left/right symmetry and policy checkpoints."""
+"""The locomotion task, left/right symmetry and policy checkpoints."""
+
+pass

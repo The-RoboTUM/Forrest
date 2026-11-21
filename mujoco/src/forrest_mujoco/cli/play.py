@@ -1,5 +1,7 @@
 """Run a trained policy, print gait statistics and render a video.
 
+Used by: `forrest-play`, and `scripts/periodic_videos.sh` during training.
+
 Runs the policy deterministically (no action noise, no observation noise) on the GPU simulation at a fixed
 commanded speed, records the robot, and renders an MP4 with MuJoCo's offscreen renderer (EGL on headless
 machines, so no Isaac/RTX renderer is involved).
@@ -9,6 +11,8 @@ Usage:
     forrest-play logs/rsl_rl/forrest_mujoco/<run>/model_1500.pt --no-video   # gait statistics only
 Output: <run>/videos/<checkpoint>_v<speed>.mp4 and a gait summary on stdout.
 """
+
+from __future__ import annotations
 
 import argparse
 import math
@@ -23,7 +27,7 @@ from forrest_mujoco.rl.checkpoint import find_checkpoint, load_actor, load_env_c
 from forrest_mujoco.rl.env import LEGS, ForrestEnv, _yaw  # noqa: E402
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("checkpoint", help="policy folder (e.g. policies/baseline_v1) or checkpoint file")
     ap.add_argument("--speed", type=float, default=2.0, help="commanded forward speed [m/s]")
@@ -37,12 +41,11 @@ def main():
     run_dir = ckpt.parent
     cfg, _ = load_env_cfg(run_dir)
     cfg.num_envs, cfg.obs_noise, cfg.curriculum = 1, False, False
-    cfg.base_com_range = (0.0, 0.0, 0.0)  # nominal robot (no centre-of-mass randomization)
+    cfg.base_com_range = (0.0, 0.0, 0.0)
     cfg.lin_vel_x, cfg.lin_vel_y, cfg.rel_standing_envs = (args.speed, args.speed), (0.0, 0.0), 0.0
     cfg.episode_length_s = max(cfg.episode_length_s, args.seconds + 1)
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
     env = ForrestEnv(cfg, device=device)
-    # start at the origin facing +x with heading target +x (resets during training use a random yaw)
     env.sim.qpos[:, 0:2] = 0.0
     env.sim.qpos[:, 3:7] = torch.tensor([1.0, 0.0, 0.0, 0.0], device=env.device)
     env.sim.forward()
@@ -65,22 +68,21 @@ def main():
             qpos.append(env.sim.qpos[0].cpu().numpy().copy())
             contacts.append(feet[0].cpu().numpy().copy())
             feet_pos.append(env.sim.xpos[0, env.foot_body].cpu().numpy().copy())
-            yaw = float(_yaw(env.sim.qpos[:1, 3:7])[0])  # speed along the robot's own heading
+            yaw = float(_yaw(env.sim.qpos[:1, 3:7])[0])
             speed.append(math.cos(yaw) * float(env.sim.qvel[0, 0]) + math.sin(yaw) * float(env.sim.qvel[0, 1]))
             headings.append(yaw)
             resets += int(done[0])
     qpos, contacts, speed, feet_pos = np.array(qpos), np.array(contacts), np.array(speed), np.array(feet_pos)
 
-    # gait statistics (each leg): touchdowns per second and stance fraction
     drift = math.degrees(math.atan2(math.sin(headings[-1] - headings[0]), math.cos(headings[-1] - headings[0])))
-    print(f"\ncommanded {args.speed:.2f} m/s, achieved mean {np.mean(speed):.2f} m/s, falls/resets: {resets}, "
-          f"heading drift {drift:+.0f} deg")
+    print(
+        f"\ncommanded {args.speed:.2f} m/s, achieved mean {np.mean(speed):.2f} m/s, falls/resets: {resets}, "
+        f"heading drift {drift:+.0f} deg"
+    )
     for li, s in enumerate(LEGS):
         c = contacts[:, li].astype(int)
         touchdowns = int(((c[1:] - c[:-1]) == 1).sum())
         print(f"  leg {s}: {touchdowns / args.seconds:.2f} steps/s, stance fraction {c.mean():.2f}")
-    # step amplitude (each swing, lift-off -> touchdown): forward travel of the foot and lift height above its
-    # lift-off height. Micro steps / contact flicker show up as ~0 m on both.
     target = args.speed / (cfg.gait_freq_base + cfg.gait_freq_per_mps * args.speed)
     for li, s in enumerate(LEGS):
         c = contacts[:, li].astype(int)
@@ -92,18 +94,24 @@ def main():
             if len(b) == 0:
                 break
             b = b[0]
-            h = np.array([np.cos(headings[a - 1]), np.sin(headings[a - 1])])  # along the heading at lift-off
+            h = np.array([np.cos(headings[a - 1]), np.sin(headings[a - 1])])
             adv.append(float((feet_pos[b, li, :2] - feet_pos[a - 1, li, :2]) @ h))
-            lift.append(feet_pos[a:b + 1, li, 2].max() - feet_pos[a - 1, li, 2])
+            lift.append(feet_pos[a : b + 1, li, 2].max() - feet_pos[a - 1, li, 2])
         if adv:
             adv, lift = np.array(adv), np.array(lift)
             real = ((adv > 0.25 * target) & (lift > 0.03)).mean()
-            print(f"  leg {s} swings: {len(adv)}, forward travel median {np.median(adv):.2f} m (target {target:.2f}), "
-                  f"lift median {np.median(lift) * 100:.1f} cm, max {lift.max() * 100:.1f} cm, real steps {real:.0%}")
+            print(
+                f"  leg {s} swings: {len(adv)}, forward travel median {np.median(adv):.2f} m (target {target:.2f}), "
+                f"lift median {np.median(lift) * 100:.1f} cm, max {lift.max() * 100:.1f} cm, real steps {real:.0%}"
+            )
         else:
             print(f"  leg {s} swings: 0")
     if contacts.size:
-        step_len = np.mean(speed) / max(1e-6, ((contacts[1:, 0] > contacts[:-1, 0]).sum() / args.seconds)) if np.mean(speed) > 0.1 else 0
+        step_len = (
+            np.mean(speed) / max(1e-6, ((contacts[1:, 0] > contacts[:-1, 0]).sum() / args.seconds))
+            if np.mean(speed) > 0.1
+            else 0
+        )
         print(f"  mean stride length (one leg) {step_len:.2f} m")
 
     if args.no_video:
@@ -117,11 +125,11 @@ def main():
     cam.trackbodyid = m.body("base_assy_v2_1").id
     cam.distance, cam.azimuth, cam.elevation = 3.5, 90.0, -10.0
     opt = mujoco.MjvOption()
-    opt.geomgroup[:] = [1, 1, 0, 0, 0, 0]  # visual meshes only (group 2 = collision boxes, 3 = pulleys/sites)
+    opt.geomgroup[:] = [1, 1, 0, 0, 0, 0]
     opt.sitegroup[:] = 0
     opt.flags[mujoco.mjtVisFlag.mjVIS_TENDON] = True
     frames = []
-    every = max(1, int(round((1 / 30) / env.dt)))  # ~30 fps
+    every = max(1, int(round((1 / 30) / env.dt)))
     for q in qpos[::every]:
         d.qpos[:] = q
         mujoco.mj_forward(m, d)

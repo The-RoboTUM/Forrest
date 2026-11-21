@@ -1,5 +1,7 @@
 """Same robot, two tendon models: the analytic (torch) model vs. the native MuJoCo tendons.
 
+Used by: `forrest-compare-tendons`; `validation.py` reuses its scenarios and force models.
+
 Both runs use the identical MJCF (same masses, contacts, timestep, start pose). The only difference is
 where the tendon forces come from:
   native    MuJoCo's own spatial tendons (pulley wrapping, dead-band springs, state switching)
@@ -44,18 +46,16 @@ from forrest_mujoco.sim.start_pose import PANTOGRAPH_TARGET, pantograph_actuator
 from forrest_mujoco.sim.tendon_switch import TendonStateSwitcher
 from forrest_mujoco.tendons import builder as B
 
-PROFILES = PROFILE_MODELS  # profile name -> native-tendon scene
-TENDONS = B.TENDONS  # gst dft kft edt1 edt2
-SIDES = ("l", "r")
+PROFILES = PROFILE_MODELS
+TENDONS = B.TENDONS
+SIDES = ("l", "r")  # sim.tendon_switch.SIDES is r, l
 
 
 class AnalyticTendons:
-    """Analytic tendon forces for both legs, applied as joint torques."""
-
-    def __init__(self, m, profile_dir):
+    def __init__(self, m: mujoco.MjModel, profile_dir: str | Path) -> None:
         self.an = B.Analytic(profile_dir)
         td = B.TendonData(1, randomization_ranges=B.dummy_randomization, tc=self.an.tc, device="cpu")
-        self.model = B.AnalyticTendonEnergyModel(td)  # one batch entry = 2 rows (left, right)
+        self.model = B.AnalyticTendonEnergyModel(td)
         self.k = {t: self.an.stiffness(t) for t in TENDONS}
         self.c = {t: float(self.an.damping.get(t, 0.0)) for t in TENDONS}
         legs = {leg.side: leg for leg in B.LEGS}
@@ -65,33 +65,31 @@ class AnalyticTendons:
         self.stretch = {t: np.zeros(2) for t in TENDONS}
         self.spring = {t: np.zeros(2) for t in TENDONS}
 
-    def __call__(self, m, d):
+    def __call__(self, m: mujoco.MjModel, d: mujoco.MjData) -> None:
         q = torch.tensor(d.qpos[self.qadr], dtype=torch.float32, requires_grad=True)
         qdot = d.qvel[self.dadr]
         with torch.enable_grad():
             deltas = self.model.delta_lengths(q).as_dict()
             tau = np.zeros((2, 5))
             for t in TENDONS:
-                (g,) = torch.autograd.grad(deltas[t].sum(), q, retain_graph=True)  # legs are independent rows
-                s = -deltas[t].detach().numpy().reshape(-1)  # stretch = L - L0 (+ taut)
-                ds = -g.numpy()  # d stretch / dq
+                (g,) = torch.autograd.grad(deltas[t].sum(), q, retain_graph=True)
+                s = -deltas[t].detach().numpy().reshape(-1)
+                ds = -g.numpy()
                 rate = (ds * qdot).sum(axis=1)
                 T = np.where(s > 0, np.maximum(0.0, self.k[t] * s + self.c[t] * rate), 0.0)
                 tau -= T[:, None] * ds
                 self.tension[t], self.stretch[t] = T, s
-                self.spring[t] = self.k[t] * np.maximum(s, 0.0)  # without damping, for like-for-like checks
+                self.spring[t] = self.k[t] * np.maximum(s, 0.0)
         d.qfrc_applied[self.dadr.reshape(-1)] = tau.reshape(-1)
 
 
 class NativeTendons:
-    """Native tendons: pick the A-D version each step; read tensions back for the overlay/log."""
-
-    def __init__(self, m):
+    def __init__(self, m: mujoco.MjModel) -> None:
         self.sw = TendonStateSwitcher(m)
         self.tension = {t: np.zeros(2) for t in TENDONS}
         self.stretch = {t: np.zeros(2) for t in TENDONS}
 
-    def __call__(self, m, d):
+    def __call__(self, m: mujoco.MjModel, d: mujoco.MjData) -> None:
         self.sw.apply(m, d)
         for t in TENDONS:
             for i, s in enumerate(SIDES):
@@ -104,52 +102,55 @@ class NativeTendons:
                 self.stretch[t][i] = st
                 self.tension[t][i] = k * max(st, 0.0)
 
-    def state(self, s):
+    def state(self, s: str) -> str:
         return self.sw.effective(f"{s}_gst")[1]
 
 
-def floor_z(m):
-    """Base height is reported above the floor geom (it is not at z = 0 in these scenes)."""
+def floor_z(m: mujoco.MjModel) -> float:
+    # These scenes don't put the floor at z = 0.
     return float(m.geom_pos[m.geom("floor").id][2])
 
 
-def _ramp(t, t0, t1):
+def _ramp(t: float, t0: float, t1: float) -> float:
     return float(np.clip((t - t0) / (t1 - t0), 0.0, 1.0))
 
 
-def _winch(t):
-    """Knee-winch target [rad]: wind to -90 deg, hold, unwind, then oscillate +-60 deg (negative = folds)."""
+def _winch(t: float) -> float:
     if t < 1.4:
         return np.radians(-90.0) * (_ramp(t, 0.0, 0.6) - _ramp(t, 1.0, 1.4))
     return np.radians(-60.0) * np.sin(2 * np.pi * 1.0 * (t - 1.4))
 
 
-def _swing(t, phase):
-    """(hip flexion offset, winch target) [rad] for one leg; phase 0 / pi = opposite legs."""
+def _swing(t: float, phase: float) -> tuple[float, float]:
     w = 2 * np.pi * 1.2 * t + phase
-    a = _ramp(t, 0.0, 0.5)  # fade in
+    a = _ramp(t, 0.0, 0.5)
     return a * np.radians(30.0) * np.sin(w), a * np.radians(-35.0) * (1 + np.cos(w))
 
 
-# name -> (base lift [m] or None = free, {joint: target(t) offset from the start pose})
 SCENARIOS = {
     "stand": (None, {}),
     "winch": (0.3, {f"{s}8_knee_flexor": _winch for s in SIDES}),
-    "swing": (0.4, {
-        **{f"{s}2_pseudo_acetabulofemoral_flexion": (lambda t, p=p: _swing(t, p)[0]) for s, p in zip(SIDES, (0.0, np.pi))},
-        **{f"{s}8_knee_flexor": (lambda t, p=p: _swing(t, p)[1]) for s, p in zip(SIDES, (0.0, np.pi))},
-    }),
+    "swing": (
+        0.4,
+        {
+            **{
+                f"{s}2_pseudo_acetabulofemoral_flexion": (lambda t, p=p: _swing(t, p)[0])
+                for s, p in zip(SIDES, (0.0, np.pi))
+            },
+            **{f"{s}8_knee_flexor": (lambda t, p=p: _swing(t, p)[1]) for s, p in zip(SIDES, (0.0, np.pi))},
+        },
+    ),
 }
 
 
-def make(kind, profile, scenario="stand"):
-    """(model, data, forces, control callback, reset, step) for 'native' or 'analytic' on a profile + scenario."""
+def make(kind: str, profile: str, scenario: str = "stand") -> tuple:
     xml = PROFILES[profile]
     m = mujoco.MjModel.from_xml_path(str(xml))
     if kind == "analytic":
+        # Same robot, with the analytic forces as the only tendon forces.
         m.tendon_stiffness[:] = 0.0
         m.tendon_damping[:] = 0.0
-        m.tendon_rgba[:, 3] = 0.0  # hide the (inactive) native cables
+        m.tendon_rgba[:, 3] = 0.0
         forces = AnalyticTendons(m, CONFIGS / profile)
     else:
         forces = NativeTendons(m)
@@ -160,7 +161,8 @@ def make(kind, profile, scenario="stand"):
     drive = [(act[j], f) for j, f in targets.items()]
     pin = {}
 
-    def reset():
+    def reset() -> None:
+        # The control hook is global to the process.
         mujoco.set_mjcb_control(None)
         reset_to_isaac_init(m, d)
         if lift is not None:
@@ -172,14 +174,14 @@ def make(kind, profile, scenario="stand"):
         if kind == "native":
             forces.sw.forward_passive(m, d)
 
-    def control(m_, d_):
+    def control(m_: mujoco.MjModel, d_: mujoco.MjData) -> None:
         d_.ctrl[pant] = PANTOGRAPH_TARGET
         for a, f in drive:
             d_.ctrl[a] = pin["ctrl"][a] + f(d_.time)
         forces(m_, d_)
 
-    def step():
-        if lift is not None:  # base held in place (same for both models)
+    def step() -> None:
+        if lift is not None:
             d.qpos[:7], d.qvel[:6] = pin["q"], 0.0
         mujoco.mj_step(m, d)
 
@@ -187,29 +189,40 @@ def make(kind, profile, scenario="stand"):
     return m, d, forces, control, reset, step
 
 
-WATCH = tuple(f"{s}{j}" for s in SIDES for j in ("3f_femorotibial_front", "4f_intertarsal_front",
-                                                     "5_metatarsophalangeal", "6_interphalangeal", "8_knee_flexor"))
+WATCH = tuple(
+    f"{s}{j}"
+    for s in SIDES
+    for j in (
+        "3f_femorotibial_front",
+        "4f_intertarsal_front",
+        "5_metatarsophalangeal",
+        "6_interphalangeal",
+        "8_knee_flexor",
+    )
+)
 
 
-def overlay(kind, m, d, forces):
+def overlay(kind: str, m: mujoco.MjModel, d: mujoco.MjData, forces: AnalyticTendons | NativeTendons) -> tuple[str, str]:
     lines = [f"t {d.time:5.2f} s   base height {d.qpos[2] - floor_z(m):.3f} m"]
     for i, s in enumerate(SIDES):
-        lines.append(f"{s}: j3 {np.degrees(d.qpos[m.joint(f'{s}3f_femorotibial_front').qposadr[0]]):6.1f}  "
-                     f"j4 {np.degrees(d.qpos[m.joint(f'{s}4f_intertarsal_front').qposadr[0]]):6.1f}  "
-                     f"j5 {np.degrees(d.qpos[m.joint(f'{s}5_metatarsophalangeal').qposadr[0]]):6.1f}  "
-                     f"j6 {np.degrees(d.qpos[m.joint(f'{s}6_interphalangeal').qposadr[0]]):6.1f} deg")
+        lines.append(
+            f"{s}: j3 {np.degrees(d.qpos[m.joint(f'{s}3f_femorotibial_front').qposadr[0]]):6.1f}  "
+            f"j4 {np.degrees(d.qpos[m.joint(f'{s}4f_intertarsal_front').qposadr[0]]):6.1f}  "
+            f"j5 {np.degrees(d.qpos[m.joint(f'{s}5_metatarsophalangeal').qposadr[0]]):6.1f}  "
+            f"j6 {np.degrees(d.qpos[m.joint(f'{s}6_interphalangeal').qposadr[0]]):6.1f} deg"
+        )
         lines.append("    " + "  ".join(f"{t.upper()} {forces.tension[t][i]:5.0f}" for t in TENDONS) + " N")
     title = "ANALYTIC tendons (torch model -> qfrc_applied)" if kind == "analytic" else "NATIVE MuJoCo tendons"
     return title, "\n".join(lines)
 
 
-def run_viewer(kind, profile, speed, scenario):
+def run_viewer(kind: str, profile: str, speed: float, scenario: str) -> None:
     import mujoco.viewer
 
     m, d, forces, control, reset, step = make(kind, profile, scenario)
     state = {"pause": False, "reset": False}
 
-    def key(code):
+    def key(code: int) -> None:
         if code == ord("R"):
             state["reset"] = True
         elif code == ord("P"):
@@ -237,17 +250,20 @@ def run_viewer(kind, profile, speed, scenario):
                 t_wall, t_sim = time.time(), d.time
             title, body = overlay(kind, m, d, forces)
             with v.lock():
-                v.set_texts([(mujoco.mjtFont.mjFONT_BIG, mujoco.mjtGridPos.mjGRID_TOPLEFT, title, ""),
-                             (mujoco.mjtFont.mjFONT_NORMAL, mujoco.mjtGridPos.mjGRID_BOTTOMLEFT, body, "")])
+                v.set_texts(
+                    [
+                        (mujoco.mjtFont.mjFONT_BIG, mujoco.mjtGridPos.mjGRID_TOPLEFT, title, ""),
+                        (mujoco.mjtFont.mjFONT_NORMAL, mujoco.mjtGridPos.mjGRID_BOTTOMLEFT, body, ""),
+                    ]
+                )
             v.sync()
-            ahead = (d.time - t_sim) / speed - (time.time() - t_wall)  # real-time pacing (analytic may lag)
+            ahead = (d.time - t_sim) / speed - (time.time() - t_wall)
             if ahead > 0:
                 time.sleep(ahead)
     mujoco.set_mjcb_control(None)
 
 
-def rollout(kind, profile, scenario, duration):
-    """Simulate one model; log (100 Hz) base height, chain joint angles [deg] and tensions per leg."""
+def rollout(kind: str, profile: str, scenario: str, duration: float) -> dict:
     m, d, forces, control, _, step = make(kind, profile, scenario)
     mujoco.set_mjcb_control(control)
     log = {"t": [], "z": [], "q": {n: [] for n in WATCH}, "T": {t: [] for t in TENDONS}}
@@ -267,17 +283,22 @@ def rollout(kind, profile, scenario, duration):
                     log["T"][t].append(forces.tension[t].copy())
     finally:
         mujoco.set_mjcb_control(None)
-    out = {k: (np.array(v) if not isinstance(v, dict) else {kk: np.array(vv) for kk, vv in v.items()}) for k, v in log.items()}
+    out = {
+        k: (np.array(v) if not isinstance(v, dict) else {kk: np.array(vv) for kk, vv in v.items()})
+        for k, v in log.items()
+    }
     out["wall"] = time.time() - t0
     return out
 
 
-def run_headless(profile, duration, out, scenario="stand"):
+def run_headless(profile: str, duration: float, out: Path, scenario: str = "stand") -> None:
     runs = {}
     for kind in ("native", "analytic"):
         runs[kind] = r = rollout(kind, profile, scenario, duration)
-        print(f"{kind:8s}: {duration:.1f} s simulated in {r['wall']:.1f} s ({duration / r['wall']:.2f}x real time), "
-              f"base height at end {r['z'][-1]:.3f} m")
+        print(
+            f"{kind:8s}: {duration:.1f} s simulated in {r['wall']:.1f} s ({duration / r['wall']:.2f}x real time), "
+            f"base height at end {r['z'][-1]:.3f} m"
+        )
 
     n_, a_ = runs["native"], runs["analytic"]
     n = min(len(n_["t"]), len(a_["t"]))
@@ -293,25 +314,31 @@ def run_headless(profile, duration, out, scenario="stand"):
         print(f"\n{side} leg, native | analytic")
         for tt in (0.02, 0.1, 0.5, 1.0):
             k = min(n - 1, int(round(tt / 0.01)) - 1)
-            print(f"  t={tt:4.2f}  j5 {n_['q'][f'{s}5_metatarsophalangeal'][k]:6.1f} | {a_['q'][f'{s}5_metatarsophalangeal'][k]:6.1f} deg"
-                  f"   j6 {n_['q'][f'{s}6_interphalangeal'][k]:6.1f} | {a_['q'][f'{s}6_interphalangeal'][k]:6.1f} deg"
-                  + "".join(f"   {t.upper()} {n_['T'][t][k, i]:4.0f} | {a_['T'][t][k, i]:4.0f}" for t in ("gst", "dft", "kft"))
-                  + " N")
+            print(
+                f"  t={tt:4.2f}  j5 {n_['q'][f'{s}5_metatarsophalangeal'][k]:6.1f} | {a_['q'][f'{s}5_metatarsophalangeal'][k]:6.1f} deg"
+                f"   j6 {n_['q'][f'{s}6_interphalangeal'][k]:6.1f} | {a_['q'][f'{s}6_interphalangeal'][k]:6.1f} deg"
+                + "".join(
+                    f"   {t.upper()} {n_['T'][t][k, i]:4.0f} | {a_['T'][t][k, i]:4.0f}" for t in ("gst", "dft", "kft")
+                )
+                + " N"
+            )
 
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    pinned = SCENARIOS[scenario][0] is not None  # base held: its height is constant, show the winch instead
-    panels = [("r j8 winch [deg]", lambda r: r["q"]["r8_knee_flexor"]) if pinned else ("base height [m]", lambda r: r["z"]),
-              ("r j3 knee [deg]", lambda r: r["q"]["r3f_femorotibial_front"]),
-              ("r j4 ankle [deg]", lambda r: r["q"]["r4f_intertarsal_front"]),
-              ("r j5 toe base [deg]", lambda r: r["q"]["r5_metatarsophalangeal"]),
-              ("r j6 toe [deg]", lambda r: r["q"]["r6_interphalangeal"]),
-              ("r GST tension [N]", lambda r: r["T"]["gst"][:, 1]),
-              ("r DFT tension [N]", lambda r: r["T"]["dft"][:, 1]),
-              ("r KFT tension [N]", lambda r: r["T"]["kft"][:, 1])]
+    pinned = SCENARIOS[scenario][0] is not None
+    panels = [
+        ("r j8 winch [deg]", lambda r: r["q"]["r8_knee_flexor"]) if pinned else ("base height [m]", lambda r: r["z"]),
+        ("r j3 knee [deg]", lambda r: r["q"]["r3f_femorotibial_front"]),
+        ("r j4 ankle [deg]", lambda r: r["q"]["r4f_intertarsal_front"]),
+        ("r j5 toe base [deg]", lambda r: r["q"]["r5_metatarsophalangeal"]),
+        ("r j6 toe [deg]", lambda r: r["q"]["r6_interphalangeal"]),
+        ("r GST tension [N]", lambda r: r["T"]["gst"][:, 1]),
+        ("r DFT tension [N]", lambda r: r["T"]["dft"][:, 1]),
+        ("r KFT tension [N]", lambda r: r["T"]["kft"][:, 1]),
+    ]
     fig, axes = plt.subplots(4, 2, figsize=(11, 10), sharex=True)
     for ax, (label, f) in zip(axes.flat, panels):
         ax.plot(n_["t"], f(n_), color="#2a6fdb", lw=1.6, label="native MuJoCo")
@@ -328,7 +355,7 @@ def run_headless(profile, duration, out, scenario="stand"):
     print(f"\nplot: {out}")
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profile", choices=list(PROFILES), default="proposed")
     ap.add_argument("--scenario", choices=list(SCENARIOS), default="stand")
@@ -344,9 +371,19 @@ def main():
         run_headless(args.profile, args.duration, out, args.scenario)
     elif args.only:
         run_viewer(args.only, args.profile, args.speed, args.scenario)
-    else:  # one process per window (two viewers in one process are not reliable)
-        cmd = [sys.executable, "-m", "forrest_mujoco.tendons.comparison", "--profile", args.profile, "--scenario", args.scenario,
-               "--speed", str(args.speed), "--only"]
+    else:
+        cmd = [
+            sys.executable,
+            "-m",
+            "forrest_mujoco.tendons.comparison",
+            "--profile",
+            args.profile,
+            "--scenario",
+            args.scenario,
+            "--speed",
+            str(args.speed),
+            "--only",
+        ]
         procs = [subprocess.Popen(cmd + [k], cwd=REPO) for k in ("native", "analytic")]
         try:
             for p in procs:

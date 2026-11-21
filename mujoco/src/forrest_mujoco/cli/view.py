@@ -1,5 +1,7 @@
 """Watch a trained policy live in the MuJoCo viewer on this laptop (CPU, one robot).
 
+Used by: `forrest-view`.
+
 Runs exactly the training environment (forrest_mujoco.rl.env.ForrestEnv: same model, tendon switching, observations,
 gait clock and actuation) on the CPU and mirrors the robot into a passive MuJoCo viewer. Only the actor network
 is loaded from the checkpoint, so rsl_rl is not needed.
@@ -38,23 +40,29 @@ from forrest_mujoco.rl.env import ForrestEnv, _yaw
 GLFW_UP, GLFW_DOWN, GLFW_LEFT, GLFW_RIGHT = 265, 264, 263, 262
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("checkpoint", help="policy folder (e.g. policies/baseline_v1) or checkpoint file")
     ap.add_argument("--speed", type=float, default=1.5, help="initial commanded forward speed [m/s]")
-    ap.add_argument("--motor-limits", choices=("auto", "on", "off"), default="auto",
-                    help="motor speed limits: auto = as trained (env_cfg.json), on, off")
+    ap.add_argument(
+        "--motor-limits",
+        choices=("auto", "on", "off"),
+        default="auto",
+        help="motor speed limits: auto = as trained (env_cfg.json), on, off",
+    )
     args = ap.parse_args()
 
     ckpt = find_checkpoint(args.checkpoint)
     cfg, _ = load_env_cfg(ckpt.parent)
     cfg.num_envs, cfg.obs_noise, cfg.curriculum = 1, False, False
-    cfg.base_com_range = (0.0, 0.0, 0.0)  # nominal robot (no centre-of-mass randomization)
+    cfg.base_com_range = (0.0, 0.0, 0.0)
     if args.motor_limits != "auto":
         cfg.motor_velocity_limits = args.motor_limits == "on"
     cfg.lin_vel_x, cfg.lin_vel_y, cfg.rel_standing_envs = (args.speed, args.speed), (0.0, 0.0), 0.0
-    cfg.episode_length_s = 1e6  # no time-out, only falls reset the robot
-    print(f"model {cfg.model}\nprofile {cfg.profile}\nmotor speed limits {'on' if cfg.motor_velocity_limits else 'off'}")
+    cfg.episode_length_s = 1e6
+    print(
+        f"model {cfg.model}\nprofile {cfg.profile}\nmotor speed limits {'on' if cfg.motor_velocity_limits else 'off'}"
+    )
 
     env = ForrestEnv(cfg, device="cpu")
     obs = env.get_observations()
@@ -64,10 +72,10 @@ def main():
 
     m = env.sim.mjm
     d = mujoco.MjData(m)
-    m.geom_rgba[m.geom_group == 2, 3] = 0.0  # hide collision shapes
+    m.geom_rgba[m.geom_group == 2, 3] = 0.0
     state = {"speed": args.speed, "paused": False, "reset": True}
 
-    def on_key(key):
+    def on_key(key: int) -> None:
         if key == GLFW_UP:
             state["speed"] = min(state["speed"] + 0.2, 5.0)
         elif key == GLFW_DOWN:
@@ -79,9 +87,9 @@ def main():
         elif key == ord("P"):
             state["paused"] = not state["paused"]
 
-    def set_command():
+    def set_command() -> None:
         v = state["speed"]
-        env.c.lin_vel_x = (v, v)  # keeps the speed through the env's own command resampling
+        env.c.lin_vel_x = (v, v)  # survives the env's own command resampling
         env.commands[:, 0] = v
         env.commands[:, 1] = 0.0
 
@@ -94,7 +102,7 @@ def main():
             t0 = time.time()
             if state["reset"]:
                 env._reset(torch.arange(1))
-                env.heading_target[:] = _yaw(env.sim.qpos[:, 3:7])  # walk the way it faces
+                env.heading_target[:] = _yaw(env.sim.qpos[:, 3:7])
                 env.obs = env._observations()
                 obs = env.get_observations()
                 state["reset"] = False
@@ -103,7 +111,7 @@ def main():
                 with torch.no_grad():
                     o = obs["policy"] if hasattr(obs, "keys") else obs
                     obs, _, done, _ = env.step(net(o))
-                if bool(done[0]):  # fell: the env reset it with a random heading, keep walking that way
+                if bool(done[0]):
                     env.heading_target[:] = _yaw(env.sim.qpos[:, 3:7])
                     print("fell -> reset", flush=True)
                 yaw = _yaw(env.sim.qpos[:, 3:7])[0]

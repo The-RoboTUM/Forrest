@@ -1,11 +1,7 @@
-"""Locations of the repository's data and of the sibling checkouts it works with.
+"""Locations of the repository folders and the sibling checkouts, and path resolution for run configs.
 
-The package is installed in editable mode (``pip install -e .``) from the repository, so the data folders
-(``models/``, ``configs/``, ``policies/``) are found relative to this file.
-
-Sibling checkouts, next to this repository in the workspace (override with environment variables):
-    ../humanoid_robot_models   robot description (URDF, meshes), only needed to rebuild models  FORREST_ROBOT_MODELS
-    ../IsaacNext               analytic tendon model, only needed by the tendon tools            ISAACNEXT_DIR
+Used by: Every module that touches a file; `repo_path` by training, playing and checkpoint loading.
+How: Folders are derived from this file's location; `repo_path` maps relative, foreign-machine and pre-rename paths onto this checkout.
 """
 
 from __future__ import annotations
@@ -13,6 +9,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+# Correct only for an editable install (pip install -e).
 REPO = Path(__file__).resolve().parents[2]
 MODELS = REPO / "models"
 CONFIGS = REPO / "configs"
@@ -23,16 +20,11 @@ LOGS = REPO / "logs"
 ROBOT_MODELS = Path(os.environ.get("FORREST_ROBOT_MODELS", REPO.parent / "humanoid_robot_models"))
 ISAACNEXT = Path(os.environ.get("ISAACNEXT_DIR", REPO.parent / "IsaacNext"))
 
-# Parameter profiles (configs/<name>) and the native-tendon model built from each (models/<name>.xml):
-#   isaac      IsaacNext's values: j5 pulley 40 mm, 26 mm GST preload, IsaacNext attachment points
-#   hardware   the robot as built: CAD pulley radii (j5 40 mm), attachment points from the hardware drawing
-#              (Figure 1 of the tendon notes), BirdBot tendon calibration
-#   proposed   hardware + the proposed 20 mm j5 pulley (design study; the leg holds its stance). Trained on.
 PROFILE_MODELS = {name: MODELS / f"{name}.xml" for name in ("isaac", "hardware", "proposed")}
 DEFAULT_PROFILE = CONFIGS / "proposed"
 DEFAULT_MODEL = PROFILE_MODELS["proposed"]
 
-# Paths written by older versions of this repository -> current location (old run logs keep working)
+# So run configs written before the renames still resolve.
 _LEGACY_NAMES = {
     "src/configs/forrest/": "configs/",
     "configs/default": "configs/isaac",
@@ -46,14 +38,9 @@ _LEGACY_NAMES = {
 
 
 def repo_path(p: str | Path) -> Path:
-    """Resolve a path from a config file.
-
-    Relative paths are taken relative to the repository. Absolute paths written on another machine
-    (e.g. ``/workspace/.../forrest-mujoco/models/x.xml``) are mapped onto this checkout.
-    """
     s = str(p)
-    if "src/configs/forrest/" in s:  # old profile location: keep only the repo-relative part
-        s = s[s.index("src/configs/forrest/"):]
+    if "src/configs/forrest/" in s:
+        s = s[s.index("src/configs/forrest/") :]
     for old, new in _LEGACY_NAMES.items():
         s = s.replace(old, new)
     p = Path(s).expanduser()
@@ -64,12 +51,11 @@ def repo_path(p: str | Path) -> Path:
     parts = p.parts
     for marker in (REPO.name, "forrest-mujoco"):
         if marker in parts:
-            return REPO.joinpath(*parts[len(parts) - parts[::-1].index(marker):])
+            return REPO.joinpath(*parts[len(parts) - parts[::-1].index(marker) :])
     return p
 
 
 def to_repo_relative(p: str | Path) -> str:
-    """Path inside the repository -> repository-relative string (for configs other machines read)."""
     p = Path(p).resolve()
     try:
         return str(p.relative_to(REPO))

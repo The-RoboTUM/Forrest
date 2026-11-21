@@ -1,4 +1,8 @@
-"""The training environment on the CPU (slow: compiles Warp kernels on first use)."""
+"""The training environment steps, mirrors consistently, and `baseline_v2` walks.
+
+Used by: `pytest` (slow, needs the meshes).
+How: Runs `ForrestEnv` on the CPU with MuJoCo Warp.
+"""
 
 import numpy as np
 import pytest
@@ -27,7 +31,6 @@ def test_mirror_is_an_involution(cpu_env):
 
 
 def test_baseline_policy_walks():
-    """v3b at 2 m/s for 4 s on the CPU: no falls, forward progress (reference: 1.78 m/s mean over 6 s)."""
     from forrest_mujoco.rl.checkpoint import find_checkpoint, load_actor, load_env_cfg
     from forrest_mujoco.rl.env import ForrestEnv
 
@@ -46,4 +49,4 @@ def test_baseline_policy_walks():
         falls += int(done[0])
     dist = np.hypot(float(env.sim.qpos[0, 0]) - x0, float(env.sim.qpos[0, 1]))
     assert falls == 0
-    assert dist > 4.0  # > 1 m/s on average
+    assert dist > 4.0

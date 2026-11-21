@@ -1,16 +1,7 @@
-"""Parameter profiles (``configs/<name>/*.yaml``).
+"""Loads a parameter profile (configs/<name>/*.yaml) into nested attribute dicts.
 
-A profile is a folder with any of ``base.yaml``, ``train.yaml``, ``run.yaml``, ``recording.yaml`` and
-``agent.yaml``. A file may start with ``includes: <path>`` (a file, a folder or a list); included files are
-loaded first and later values override earlier ones, key by key. This is the same format and merge rule as
-IsaacNext's ``isaaclab.tendons.parameter_loader``, so profiles can be shared between the two projects, but this
-loader has no dependency on Isaac Lab.
-
-    >>> p = load_profile("configs/proposed")
-    >>> p.actuation.knee_flex.effort_limit_sim
-    140.0
-    >>> p.tendons.baseline.stiffness.gst
-    38100.0
+Used by: `sim/warp_sim.py` (actuator settings), `cli/train.py` (PPO settings), tests.
+How: Resolves `includes` depth-first, then merges the YAML mappings key by key in IsaacNext's order.
 """
 
 from __future__ import annotations
@@ -26,8 +17,6 @@ PROFILE_FILES = ("base.yaml", "train.yaml", "run.yaml", "recording.yaml", "agent
 
 
 class Section(dict):
-    """A dict whose keys can also be read as attributes (``p.actuation.hip_swing.stiffness``)."""
-
     def __getattr__(self, key: str) -> Any:
         try:
             return self[key]
@@ -62,6 +51,7 @@ def _files(path: Path) -> list[Path]:
 
 def _load_file(path: Path, visited: set[Path]) -> list[dict]:
     path = path.resolve()
+    # Shared by all includes of one file, so a diamond include also counts as cyclic (as in IsaacNext).
     if path in visited:
         raise ValueError(f"cyclic 'includes' in {path}")
     visited.add(path)
@@ -81,11 +71,8 @@ def _load_file(path: Path, visited: set[Path]) -> list[dict]:
     return out
 
 
+# Unlike IsaacNext's loader, unknown keys are accepted; a missing key fails only when read.
 def load_profile(path: str | Path) -> Section:
-    """Merged contents of a profile folder (or a single YAML file), with ``includes`` resolved.
-
-    Sections are read as attributes: ``profile.actuation``, ``profile.tendons``, ``profile.agent`` ...
-    """
     merged: dict = {}
     for f in _files(repo_path(path)):
         for part in _load_file(f, set()):
