@@ -1,4 +1,4 @@
-"""Datasheet data of the real actuators (AK10-9, HEJ 70) and their layout per leg.
+"""Datasheet data of the real actuators (HEJ 90, HEJ 70, AK10-9) and their layout per leg.
 
 Used by: `sim/warp_sim.py` and `rl/env.py` when `motor_model="hardware_v1"`.
 How: `MotorType` records plus `hardware_v1_units`, which lists the single motors and differential pairs in kernel order.
@@ -20,7 +20,13 @@ class MotorType:
     tau_th: float
 
 
-# maxon HEJ 70-48-60 datasheet rev 1.2, at 48 V. HEJ 70 and 48 V are assumptions.
+# maxon HEJ 90-48-140 datasheet rev 2.3, at 48 V (the robot's supply). The 4-point envelope follows the
+# datasheet's 48 V operating points (140 N*m to 5 rad/s, 135 at 6, 100 at 8, 25 at 10) slightly conservatively;
+# backdrive "< 1.5 N*m" is taken as 1.5.
+HEJ90 = MotorType(
+    "HEJ 90-48-140", 140.0, 75.0, ((0.0, 140.0), (6.0, 135.0), (8.0, 100.0), (10.4, 0.0)), 0.045, 1.5, 21.0
+)
+# maxon HEJ 70-48-60 datasheet rev 1.2, at 48 V.
 HEJ70 = MotorType("HEJ 70-48-60", 63.0, 27.0, ((0.0, 63.0), (10.0, 50.0), (15.0, 30.0), (17.8, 0.0)), 0.0112, 1.0, 12.0)
 # CubeMars AK10-9 V3.0 KV60 at 48 V. Backdrive 0.5 N*m and tau_th 20 s are assumptions (not published).
 AK10_9 = MotorType(
@@ -28,9 +34,9 @@ AK10_9 = MotorType(
 )
 
 # Names used for these motors in sim2real.yaml.
-MOTOR_TYPES = {"ak10_9": AK10_9, "hej70": HEJ70}
+MOTOR_TYPES = {"hej90": HEJ90, "hej70": HEJ70, "ak10_9": AK10_9}
 
-SINGLE = {"0_acetabulofemoral_roll": AK10_9, "8_knee_flexor": AK10_9}
+SINGLE = {"0_acetabulofemoral_roll": HEJ90, "8_knee_flexor": AK10_9}
 DIFFERENTIAL = (("2_pseudo_acetabulofemoral_flexion", "1_acetabulofemoral_lateral"), HEJ70)
 
 

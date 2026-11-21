@@ -117,7 +117,7 @@ The simulation now uses the real motors' datasheets:
 
 | joint | real motor | strongest push | fastest speed |
 |---|---|---|---|
-| hip twist | CubeMars AK10-9 | 53 N·m (18 continuous) | about 33 rad/s |
+| hip twist | maxon HEJ 90 | 140 N·m (75 continuous) | 10.4 rad/s |
 | knee winch | CubeMars AK10-9 | 53 N·m (18 continuous) | about 33 rad/s |
 | hip swing + sideways | two maxon HEJ 70, sharing the work through a differential | 126 N·m for one joint alone (54 continuous) | 17.8 rad/s |
 
@@ -131,8 +131,8 @@ What that adds to the simulation:
   its strength when it runs hot, as the real drives protect themselves.
 - **Inertia and friction.** The motors' own spinning mass and gearbox friction are included.
 
-These numbers assume a 48 V supply, an HEJ 70 (not 90), a 1:1 differential and no extra gearing after the
-AK10-9s. All are still to be confirmed by the hardware team, and each is a single number in
+Everything runs at 48 V, and the HEJ 90 on hip twist is confirmed. Still to be confirmed by the hardware team: the
+HEJ 70s, a 1:1 differential and no extra gearing after the AK10-9. Each is a single number in
 `src/forrest_mujoco/sim/motors.py`.
 
 ## Preparing for the real world

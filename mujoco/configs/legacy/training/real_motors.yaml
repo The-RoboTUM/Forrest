@@ -3,8 +3,7 @@
 # before the KFT spool fix. See docs/training.md.
 #   forrest-train --config configs/legacy/training/real_motors.yaml
 #
-# Motor assumptions (forrest_mujoco/sim/motors.py, to be confirmed by the hardware team): 48 V supply,
-# CubeMars AK10-9 on hip roll and knee winch, two maxon HEJ 70 on a 1:1 differential for hip swing + lateral.
+# Motors: forrest_mujoco/sim/motors.py (now the HEJ 90 on hip roll; hw1/hw2 were trained with an AK10-9 there).
 
 model: models/proposed.xml
 profile: configs/current

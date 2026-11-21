@@ -45,7 +45,8 @@ matrix, so a clamp injects energy. Instead the motors produce torque along a DC-
 Result: [`baseline_v1`](../policies/baseline_v1/README.md), then [`baseline_v2`](../policies/baseline_v2/README.md) with long strides, a tucked swing leg and a push-off. Their READMEs follow each run stage by stage, with the reward weights before and after.
 
 **8. The real actuators.** Datasheet models of the actual motors:
-- CubeMars AK10-9 on hip roll and the knee winch;
+- maxon HEJ 90 on hip roll (first modelled as an AK10-9, corrected once the hardware team confirmed it);
+- CubeMars AK10-9 on the knee winch;
 - two maxon HEJ 70 driving hip swing and lateral through a differential.
 
 They include torque–speed curves, heating, rotor inertia and friction. Realism was added at the same time:

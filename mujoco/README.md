@@ -15,7 +15,7 @@ Each leg has four motors and a passive lower leg:
 
 | | joints | driven by |
 |---|---|---|
-| hip | roll, swing, lateral | CubeMars AK10-9 (roll); two maxon HEJ 70 on a differential share swing and lateral |
+| hip | roll, swing, lateral | maxon HEJ 90 (roll); two maxon HEJ 70 on a differential share swing and lateral |
 | knee winch (j8) | reels in the knee-flexor cable | CubeMars AK10-9 |
 | knee, ankle, toe base, toe (j3–j6) | passive | five tendons per leg: GST (with a spring), DFT, KFT, EDT-1, EDT-2 |
 
@@ -31,7 +31,7 @@ below the knee follows from the tendons.
 - **GPU training.** 16 384 robots in parallel on one GPU with MuJoCo Warp and PPO (RSL-RL), with left/right
   symmetry, a gait clock that sets the step timing, and rewards that shape an ostrich-like gait: long strides,
   a tucked swing leg, a push-off from behind the hip.
-- **The real actuators.** Datasheet models of the AK10-9 and HEJ 70 motors, with torque–speed curves, heating,
+- **The real actuators.** Datasheet models of the maxon HEJ 90 and HEJ 70 and the CubeMars AK10-9, all at 48 V, with torque–speed curves, heating,
   the hip differential, rotor inertia and friction.
 - **Robust sim-to-real training.** Motor, joint, tendon, friction, mass and sensor parameters are drawn from
   distributions (`configs/current/sim2real.yaml`) for every robot at every episode, so a policy can't rely on

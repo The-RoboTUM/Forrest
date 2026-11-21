@@ -24,6 +24,10 @@
   instead of a copy in `src/isaaclab`.
 - `requirements-*.txt` are replaced by `pyproject.toml` extras (`train`, `mesh`, `dev`).
 
+### Changed (hardware)
+- **Hip roll is a maxon HEJ 90** (140 N·m peak, 75 continuous, 10.4 rad/s at 48 V), confirmed by the hardware
+  team; it was modelled as an AK10-9. Everything runs at 48 V.
+
 ### Added
 - **Parameter distributions for robust training** (`configs/current/sim2real.yaml`, `EnvCfg.sim2real`): motors, joints, tendons, foot friction, masses and sensors, as
   `{mean, std, min, max}` or `{uniform}`, drawn per robot and redrawn at every episode reset.

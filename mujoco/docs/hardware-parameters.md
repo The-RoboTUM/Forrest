@@ -95,22 +95,23 @@ stretch = taut, negative = slack.
 
 | joint | Isaac Sim | MuJoCo (real actuators) |
 |---|---|---|
-| hip roll | 140 N·m, 13 rad/s, PD kp 400, kd 2 | CubeMars AK10-9: 53 N·m peak, 18 continuous, about 33.5 rad/s top speed (full torque up to about 28), same PD gains |
-| knee flexor (winch) | 140 N·m, 13 rad/s, kp 400, kd 2 | CubeMars AK10-9, as above |
+| hip roll | 140 N·m, 13 rad/s, PD kp 400, kd 2 | maxon HEJ 90: 140 N·m peak (4–5 s), 75 continuous, 10.4 rad/s top speed at 48 V, same PD gains |
+| knee flexor (winch) | 140 N·m, 13 rad/s, kp 400, kd 2 | CubeMars AK10-9: 53 N·m peak, 18 continuous, about 33.5 rad/s top speed (full torque up to about 28) |
 | hip swing + hip lateral | 100 N·m and 28 rad/s each, independent | two maxon HEJ 70 through a differential: per motor 63 N·m peak, 27 continuous, 17.8 rad/s at 48 V; the two joints share the motors |
 | pantograph | kp 128 000, kd 480, held at 0 | same |
 | passive joints (j3–j6) | damping 0.1 N·m·s/rad | same |
 
 What MuJoCo also models:
-- **Torque–speed curves:** datasheet points. The HEJ 70 gives 63 N·m at 0 rad/s, 50 at 10, 30 at 15, 0 at 17.8.
-- **Heating:** derating when a motor runs above its continuous torque for a while (winding time constants: HEJ 70
-  12 s, AK10-9 20 s assumed).
-- **Rotor inertia at the joint:** AK10-9 0.0081 kg·m²; HEJ 70 0.0112 kg·m² per motor, 0.0224 per joint through
-  the differential.
-- **Gearbox friction:** HEJ 70 1.0 N·m per motor; AK10-9 0.5 N·m assumed.
+- **Torque–speed curves:** datasheet points at 48 V. HEJ 90: 140 N·m up to 5 rad/s, 135 at 6, 100 at 8, 0 at 10.4.
+  HEJ 70: 63 N·m at 0 rad/s, 50 at 10, 30 at 15, 0 at 17.8.
+- **Heating:** derating when a motor runs above its continuous torque for a while (winding time constants: HEJ 90
+  21 s, HEJ 70 12 s, AK10-9 20 s assumed).
+- **Rotor inertia at the joint:** HEJ 90 0.045 kg·m²; AK10-9 0.0081 kg·m²; HEJ 70 0.0112 kg·m² per motor, 0.0224
+  per joint through the differential.
+- **Gearbox friction (backdrive torque):** HEJ 90 1.5 N·m; HEJ 70 1.0 N·m per motor; AK10-9 0.5 N·m assumed.
 
-**Assumptions to confirm:** 48 V supply; HEJ 70 (not 90) on hip swing and lateral; a 1:1 differential; no extra
-reduction between the AK10-9s and their joints.
+**Confirmed:** 48 V supply; maxon HEJ 90 on hip roll. **Still to confirm:** HEJ 70 on hip swing and lateral; a 1:1
+differential; no extra reduction between the AK10-9 and the knee winch.
 
 ## Rest of the model
 
@@ -140,9 +141,9 @@ asymmetry in the CAD only?
 2. **Attachment points:** are the Figure-1 values in the attachment table correct?
 3. **As-built tendons:** rest lengths or preload of GST, DFT, EDT-1, EDT-2 and KFT, and how they are calibrated.
 4. **Cable stiffness:** GST spring rate, and the stiffness of the other cables (we assume 100 kN/m).
-5. **Motors:** which HEJ is on hip swing and lateral (70 or 90)? The differential ratio? The supply voltage?
-6. **AK10-9 transmission:** any reduction between the AK10-9 and the hip roll / knee winch? How far can the winch
-   rotate?
+5. **Motors:** which HEJ is on hip swing and lateral (70 or 90)? The differential ratio? (Supply 48 V and the
+   HEJ 90 on hip roll are confirmed.)
+6. **AK10-9 transmission:** any reduction between the AK10-9 and the knee winch? How far can the winch rotate?
 7. **Encoders:** which joints have them (motor joints only, or also j3–j6 and the j4 pulley)?
 8. **Other sensors:** the IMU model and rate; what the foot pressure sensors output (on/off or force).
 9. **Mass:** measured total mass and torso centre of mass.

@@ -62,14 +62,17 @@ Every term is multiplied by the control period, as in Isaac Lab.
 
 - **`isaac`** (default): IsaacNext's position actuators (kp 400, kd 2), with a DC-motor torque–speed limit
   from the profile: 100 N·m / 28 rad/s on hip swing and lateral, 140 N·m / 13 rad/s on hip roll and the knee
-  winch.
+  winch. These are IsaacNext's numbers, kept for comparison with Isaac Sim.
 - **`hardware_v1`**: datasheet models of the real actuators (`sim/motors.py`):
-  - CubeMars AK10-9 on hip roll and the knee winch;
+  - maxon HEJ 90 on hip roll;
+  - CubeMars AK10-9 on the knee winch;
   - two maxon HEJ 70 driving hip swing and lateral through a differential.
 
+  All at 48 V.
+
   Each motor follows its torque–speed curve and heats up (it loses peak torque when overloaded). The model
-  also includes rotor inertia and gearbox friction. The assumptions (48 V, HEJ 70, 1:1 differential, no
-  extra gearing) are listed in the file and are still to be confirmed.
+  also includes rotor inertia and gearbox friction. The open assumptions (HEJ 70, 1:1 differential, no
+  gearing after the AK10-9) are marked in the file.
 
 ### Robustness: parameter distributions (`sim2real`)
 
@@ -79,7 +82,7 @@ draw at every episode reset (`sim2real_resample: once` keeps one draw per robot 
 
 | section | parameters |
 |---|---|
-| `motors` (real-motor model only) | per motor type (`ak10_9`, `hej70`): `peak`, `cont`, `no_load_speed`, `friction`, `armature`, `tau_th`; per joint: `kp_scale`, `kd_scale` |
+| `motors` (real-motor model only) | per motor type (`hej90`, `hej70`, `ak10_9`): `peak`, `cont`, `no_load_speed`, `friction`, `armature`, `tau_th`; per joint: `kp_scale`, `kd_scale` |
 | `joints` | `passive_damping`, `passive_friction` (passive leg joints) |
 | `tendons` | per cable and leg (`gst`, `dft`, `kft`, `edt1`, `edt2`): `stiffness`, `rest_offset` |
 | `contact` | `foot_friction` |

@@ -31,7 +31,7 @@ network (`policy.pt`) plus that file.
 | `config.py` | loads parameter profiles (YAML with `includes`), without Isaac Lab |
 | `sim/start_pose.py` | Isaac's initial state, shared by every tool so all runs start identically |
 | `sim/tendon_switch.py` | picks each switched tendon's active cable version (states A–D) on the CPU |
-| `sim/motors.py` | datasheet models of the real actuators (AK10-9, HEJ 70 differential) |
+| `sim/motors.py` | datasheet models of the real actuators (HEJ 90, HEJ 70 differential, AK10-9) |
 | `sim/warp_sim.py` | `WarpSim`: thousands of robots on the GPU; actuator settings from the profile, GPU tendon switcher, motor torque-speed curves and heating, per-robot randomization, CUDA-graph stepping |
 | `rl/env.py` | `ForrestEnv` and `EnvCfg`: the locomotion task as an RSL-RL `VecEnv`. Every reward term is documented at the top of the file |
 | `rl/symmetry.py` | left/right mirror maps for symmetry augmentation and the mirror loss |
