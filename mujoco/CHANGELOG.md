@@ -1,0 +1,45 @@
+# Changelog
+
+## 0.2.0 (unreleased)
+
+### Fixed
+- **KFT spool constraint is near-rigid** (`solimp 0.9999`). Before, the virtual spool slid up to 7.5 mm under
+  load, and the knee lagged the winch by up to 30°. All policies trained before this fix used the soft
+  version.
+
+### Changed
+- **The repository is an installable package** (`pip install -e .`), `src/forrest_mujoco/`, with `forrest-*`
+  commands. They replace `scripts/*.py`, `tools/*.py` and `forrest_rl/`.
+- **Shorter names:**
+
+  | | old | new |
+  |---|---|---|
+  | profiles | `default`, `figure1`, `j5_20mm` | `isaac`, `hardware`, `proposed` (now in `configs/`) |
+  | models | `scene_forrest_native_tendons*.xml` | `models/<profile>.xml` |
+  | policies | `j5_20mm_final_it3000`, `j5_20mm_v3b_it1750` | `baseline_v1`, `baseline_v2` |
+
+  Old paths in existing `env_cfg.json` files still resolve.
+- **Training, playing and simulating no longer need Isaac Lab code.** Profiles are read by
+  `forrest_mujoco.config`. Only the tendon tools need IsaacNext, and they import it from the sibling checkout
+  instead of a copy in `src/isaaclab`.
+- `requirements-*.txt` are replaced by `pyproject.toml` extras (`train`, `mesh`, `dev`).
+
+### Added
+- **Real actuator models** (`motor_model: hardware_v1`): AK10-9, and HEJ 70 through a differential, with
+  torque–speed curves, heating, inertia and friction.
+- **Sim-to-real options:**
+  - domain randomization;
+  - foot contacts, velocity noise and bias, input and action delays;
+  - a privileged critic;
+  - reward terms `motor_effort`, `touchdown_vel`, `flexor_stop` and `leg_balance`.
+- **Training presets** (`configs/training/`, `forrest-train --config`, `--dry-run`).
+- **Tendon validation:** `forrest-check-tendons` (static, dynamic and policy layers) and
+  `forrest-compare-tendons` (native vs analytic side by side).
+- `forrest-symmetrize-model` and `models/proposed_sym.xml`, with matching left/right tendon pre-stretch.
+- The pytest suite, CI, and the documentation in `docs/`.
+
+## 0.1.0
+- Native MuJoCo tendons and the model builder.
+- GPU RL training on MuJoCo Warp with a gait clock and gait shaping.
+- Motor speed limits.
+- Policies `baseline_v1` and `baseline_v2`.

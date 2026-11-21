@@ -1,6 +1,6 @@
 ---
 name: forrest-tendon-model
-description: Physics and geometry of Forrest's leg tendon network (KFT, GST, DFT, EDT-1, EDT-2): elastic potential energies, engagement states A–D, h-distance switching conditions, wrapping angles, and pulley-pair geometric constants. Use when reading, debugging, extending or validating the analytic tendon model (src/isaaclab/tendons/models/analytic, analytic_jax), the native MuJoCo tendons (tools/build_native_tendons.py, scripts/native_tendons.py, models/scene_forrest_native_tendons.xml), or comparing the two. Also covers the real pulley radii measured from the CAD meshes (tools/measure_pulley_profiles.py), the j5 snap-through / leg-collapse problem, and the history of earlier sessions.
+description: Physics and geometry of Forrest's leg tendon network (KFT, GST, DFT, EDT-1, EDT-2): elastic potential energies, engagement states A–D, h-distance switching conditions, wrapping angles, and pulley-pair geometric constants. Use when reading, debugging, extending or validating the analytic tendon model (IsaacNext: isaaclab/tendons/models/analytic, analytic_jax), the native MuJoCo tendons (src/forrest_mujoco/tendons/builder.py (forrest-build-model), src/forrest_mujoco/sim/tendon_switch.py, models/isaac.xml), or comparing the two. Also covers the real pulley radii measured from the CAD meshes (tools/measure_pulley_profiles.py (archived in git history)), the j5 snap-through / leg-collapse problem, and the history of earlier sessions.
 ---
 
 # Forrest tendon model
@@ -24,7 +24,7 @@ V_e = V_KFT + V_GST + V_DFT + V_EDT1 + V_EDT2
 - Actuated joints: `τ_a − ∂V_e/∂q_a`. Passive joints (e.g. j5): `τ_p = 0`, so their motion comes only from `−∂V_e/∂q_p`.
 - Each tendon is a **one-sided spring**: `V = ½ K Δl²` only when taut, `0` when slack.
 - Generalized tendon torques are `−dV_e/dq`, obtained via autograd (torch / jax) in this repo, then written
-  to `qfrc_applied` (see `scripts/simulate_analytic.py`, `scripts/simulate_jax.py`).
+  to `qfrc_applied` (see `forrest_mujoco/tendons/comparison.py: AnalyticTendons`, `analysis/simulate_jax.py`).
 
 ### Tendons (per leg)
 
@@ -191,21 +191,27 @@ constant over the gait and depend only on `r_α, r_β, l^j_αβ`:
 
 Code: `same_sided_wrap`, `opposite_sided_wrap` in `models/analytic/tendon_data.py` (precomputed into
 `tendon_tangency_angles`, `tendon_section_lengths`). Raw parameters: `models/analytic/constants.py`,
-`src/configs/forrest/default/*.yaml`, loaded via `src/isaaclab/tendons/parameter_loader.py`.
+`configs/isaac/*.yaml`, loaded via `IsaacNext: isaaclab/tendons/parameter_loader.py`.
 
 ## 6. Repo map
 
+Profile names: `isaac` (was `default`), `hardware` (was `figure1`), `proposed` (was `j5_20mm`); each builds
+`models/<name>.xml`. Validation now: `forrest-check-tendons` and `forrest-compare-tendons` (docs/testing.md).
+The analytic model is imported from the sibling IsaacNext checkout (branch feature/full-model) via
+`forrest_mujoco.tendons.analytic`; the old copy in `src/isaaclab` is gone.
+
+
 | Concern | Location |
 |---|---|
-| Analytic model (torch, TorchScript) | `src/isaaclab/tendons/models/analytic/` — `geometry/kinematics.py` (Isaac joint angles → θ, q, θ̂ with per-tendon offsets and `joint_directions`), `geometry/shared.py` (all auxiliary φ, x, h), `geometry/{gst,dft,kft,edt1,edt2}.py` (state selection + Δl), `spring_energy.py`, `analytic_energy_model.py`, `jit_model.py` |
-| Same model in JAX | `src/isaaclab/tendons/models/analytic_jax/` — must stay numerically identical to the torch version; mirror any change in both |
+| Analytic model (torch, TorchScript) | `IsaacNext: isaaclab/tendons/models/analytic/` — `geometry/kinematics.py` (Isaac joint angles → θ, q, θ̂ with per-tendon offsets and `joint_directions`), `geometry/shared.py` (all auxiliary φ, x, h), `geometry/{gst,dft,kft,edt1,edt2}.py` (state selection + Δl), `spring_energy.py`, `analytic_energy_model.py`, `jit_model.py` |
+| Same model in JAX | `IsaacNext: isaaclab/tendons/models/analytic_jax/` — must stay numerically identical to the torch version; mirror any change in both |
 | Index constants | `models/analytic*/indices.py` (`I_THETA_*`, `I_Q_*`, `I_RADIUS_*`, `I_TENDON_SECTION_LENGTH_*`, `I_TENDON_TANGENCY_ANGLE_*`) |
-| Torques into the sim | `src/isaaclab/tendons/torque_mapper.py`, `manager.py`, `plugin/action_term.py` |
-| Native MuJoCo tendons | `tools/build_native_tendons.py` → `models/scene_forrest_native_tendons_figure1.xml` (recommended; `models/scene_forrest_native_tendons.xml` = team `default` profile); runtime state switch `scripts/native_tendons.py`; sim `scripts/simulate.py`; full explanation `docs/native_tendons.md` |
-| Parameter profiles | `src/configs/forrest/default/` (team), `src/configs/forrest/figure1/` (default + Figure-1 attachments + derived rest lengths); `tools/derive_rest_lengths.py` |
-| Start pose | `scripts/start_pose.py` (Isaac `init_state`: j5 −19.9°, j6 +25°, pantograph 0); keyframe `isaac_init` |
-| Analytic sims | `scripts/simulate_analytic.py` (torch), `scripts/simulate_jax.py` |
-| Validation | `tools/compare_tendon_dynamics.py`, `tools/plot_tendon_comparison.py`, `tools/plot_tendon_states.py`, `tools/check_urdf_vs_mjcf.py`, `scripts/plot_states.py` |
+| Torques into the sim | `IsaacNext: isaaclab/tendons/torque_mapper.py`, `manager.py`, `plugin/action_term.py` |
+| Native MuJoCo tendons | `src/forrest_mujoco/tendons/builder.py (forrest-build-model)` → `models/hardware.xml` (recommended; `models/isaac.xml` = team `default` profile); runtime state switch `src/forrest_mujoco/sim/tendon_switch.py`; sim `forrest-sim`; full explanation `docs/native_tendons.md` |
+| Parameter profiles | `configs/isaac/` (team), `configs/hardware/` (default + Figure-1 attachments + derived rest lengths); `forrest-derive-rest-lengths` |
+| Start pose | `src/forrest_mujoco/sim/start_pose.py` (Isaac `init_state`: j5 −19.9°, j6 +25°, pantograph 0); keyframe `isaac_init` |
+| Analytic sims | `forrest-compare-tendons` (torch, same robot as native), `analysis/simulate_jax.py` |
+| Validation | `forrest-check-tendons` (static / dynamic / policy layers, pass/fail), `tests/test_tendons.py`, `analysis/plot_states.py` |
 
 ### Sign conventions in code (easy to get wrong)
 - `delta_l` = `L0 − L` for KFT/DFT/EDT (`*_length − L_s`) and `L_SS − L0_S` style for GST. In all cases the
@@ -228,7 +234,7 @@ Code: `same_sided_wrap`, `opposite_sided_wrap` in `models/analytic/tendon_data.p
 ## 6b. Hardware geometry: pulleys are real parts, read them from the CAD
 The pulleys exist on the robot and are in the leg meshes (`../humanoid_robot_models/forrest_urdf/meshes`,
 full resolution; `meshes_decimated` is what the MJCF loads). **Never choose, tune or "dimension" a
-pulley radius**. Measure it with `tools/measure_pulley_profiles.py`, which cuts the STL with a half-plane
+pulley radius**. Measure it with `tools/measure_pulley_profiles.py (archived in git history)`, which cuts the STL with a half-plane
 through the joint axis. A groove is a rectangular notch between flanges, and its bottom is the wrap radius.
 
 | pulley (what it looks like) | mesh | measured groove radius | config (`default/base.yaml`) |
@@ -248,7 +254,7 @@ outer bars. The outgoing cable (to j5/j6/toe) is on the inner ring (r4′ = 50 m
 ring's free end. The two anchors are **72° apart**, not on one spoke. In the right pulley's world frame at r4p = 0:
 outer sector −95…−23°, bars −92/**−57**/−25 (knob); inner sector −95…+65°, bars −92/−57/−25/**+15**/+58. In
 Figure 1 (reference stance = Isaac start pose) both cables leave their anchors tangentially, with zero wrap.
-Native model (`tools/build_native_tendons.py`, `pulley_anchors`, `add_pulley_lock`):
+Native model (`src/forrest_mujoco/tendons/builder.py (forrest-build-model)`, `pulley_anchors`, `add_pulley_lock`):
 - Both ring cylinders sit on the pulley body, centred on its own joint axis. The anchor sites `*_gst_anchor_big/small`
   are the real bar points, detected from the mesh.
 - The GST is still one spring tendon: upper branch → outer anchor, `<pulley divisor="0.5"/>`, inner anchor → toe.
@@ -270,7 +276,7 @@ Carried over from the RL/porting sessions:
 - **j5 snap-through at stance (main open problem).** At the start pose the GST torque on j5 (2 × r5 per
   newton of spring force, because the 2:1 j4 split doubles the lower-cable tension) beats the load moment
   (foot contact ≈ 0.09 m in front of j5) by ~1.3–1.75×. j5 flips to +20° right after touchdown, the GST sits
-  in state B, and `tools/stand_test.py` reports LEG COLLAPSE (state A ~4% of the first second).
+  in state B, and `the stand test (archived; tests/test_models.py::test_stands_for_half_a_second)` reports LEG COLLAPSE (state A ~4% of the first second).
 - A 20 mm j5 radius (from scaled BirdBot table S2: GST 2.5 mm, DFT/EDT 5 mm at the bistable joint) made
   the leg hold. **It was reverted on 2026-11-15** because the CAD shows 40 mm. The `figure1` profile now
   inherits all radii from `default`, and the DFT rest length was re-derived (0.3030 m). Don't reintroduce
@@ -280,7 +286,7 @@ Carried over from the RL/porting sessions:
 - **Isaac has the same j5 flip (checked 2026-11-15).** Isaac (`~/Documents/RoboTUM/IsaacNext`) uses the identical
   analytic tendon code and the same `default/base.yaml`, except `boom.lock_x_angle: true`. Its body-torque mapping
   (`tendons/torque_mapper.py`, ±τ about link +y, j3/j4 flipped because their axes are −y) equals −dE/dq in joint
-  space, as in `scripts/simulate_analytic.py`. Recreating Isaac's setup in MuJoCo (analytic model, `default`
+  space, as in `forrest_mujoco/tendons/comparison.py`. Recreating Isaac's setup in MuJoCo (analytic model, `default`
   profile, planar boom with pitch locked, 5 ms step, tendon torque held 4 substeps) flips j5 at 0.01 s, as does
   every other variant (free base, 2 ms, `figure1`). Isaac's own zero-action run on the pod also sagged and fell
   at about 1.2–1.4 s, with the knees bending about 35° and r6 folding 144°. The cause is upstream, in the shared
@@ -305,7 +311,7 @@ Carried over from the RL/porting sessions:
   BirdBot's GST pulley at its bistable joint is half its DFT/EDT pulley, while Forrest's CAD has one 40 mm ring.
 - Analytic DFT state B has a constant +15.7 mm length offset (jump at the A→B switch). The native model
   is continuous there. Reported, not patched.
-- Native DFT now has three versions (wrapped, `_j5`, `_j6`) and is in `SWITCHED` in `scripts/native_tendons.py`.
+- Native DFT now has three versions (wrapped, `_j5`, `_j6`) and is in `SWITCHED` in `src/forrest_mujoco/sim/tendon_switch.py`.
 - URDF versions: urdfheim 2025-10-01 vs `forrest_isaac.urdf` (what MJCF uses) differ in knee (−70…+40° vs
   −90…+20°) and toe limits (±180° vs −45…+150°). The pantograph is fixed in urdfheim and a 0–7 cm slider
   held at 0 here. Hip and knee flexor share two motors via a differential on hardware, but are independent
@@ -313,12 +319,12 @@ Carried over from the RL/porting sessions:
 - Still for the hardware team: j5 stance-stop side, current knee/toe limits, attachment points, j3 pulley.
 
 ## 6d. j5 design study and tools (2026-11-15)
-- `src/configs/forrest/j5_20mm` → `models/scene_forrest_native_tendons_j5_20mm.xml`: hardware model (`figure1`) with
+- `configs/proposed` → `models/proposed.xml`: hardware model (`figure1`) with
   the j5 ring at 20 mm (mentor-approved design study; hardware/IsaacNext = 40 mm). It is now the **default** in
-  `forrest_rl/warp_sim.py` (RL env, stand test) and `scripts/simulate.py`. The hardware model stays `*_figure1.xml`.
+  `src/forrest_mujoco/sim/warp_sim.py` (RL env, stand test) and `forrest-sim`. The hardware model stays `*_figure1.xml`.
   Stand test with the j5 ring at 40 / 30 / 20 / 11 mm: GST state A in the first second 11 / 20 / 100 / 100 %. At 20 and
   11 mm, j5 holds −20° and the robot tips instead of collapsing.
-- `scripts/tendon_playground.py`: viewer with the base pinned (`--air` to lift it) and a "tighten [mm]" slider per
+- `scripts/tendon_playground.py (archived)`: viewer with the base pinned (`--air` to lift it) and a "tighten [mm]" slider per
   tendon and leg (±60 mm rest-length shift). Prints forces, stretch, states and passive joint angles.
 - j6 is free (no actuator or spring, Isaac's 0.1 damping). In a policy rollout it moves −46…+156° (zero GST
   preload) or −30…+62° (26 mm preload). EDT-1 does not cross j6. EDT-1/EDT-2 are 55/42 mm slack at the start
@@ -328,8 +334,8 @@ Carried over from the RL/porting sessions:
 1. Treat the code as ground truth and the notes as the derivation; when they disagree, report it rather
    than "fixing" code to match the notes.
 2. Any change to analytic geometry must be applied to **both** `analytic/` and `analytic_jax/`, then
-   re-validated with `tools/compare_tendon_dynamics.py` / `tools/plot_tendon_comparison.py`. If it changes
-   lengths, rebuild the native MJCF with `tools/build_native_tendons.py` and check its residual report.
+   re-validated with `forrest-check-tendons`. If it changes
+   lengths, rebuild the native MJCF with `src/forrest_mujoco/tendons/builder.py (forrest-build-model)` and check its residual report.
 3. Keep everything branch-free/vectorized (`torch.where`, `jnp.where`); TorchScript and `jax.jit` both
    depend on it. Use the existing safe helpers (`_safe_sqrt`, `_safe_acos`, `angle_from_sws`) — energies
    are differentiated, so NaN gradients at `sqrt(0)` / `acos(±1)` propagate into torques.

@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forrest-mujoco"
+version = "0.2.0"
+description = "Forrest biped (RoboTUM) in MuJoCo: native tendon model and GPU reinforcement learning with MuJoCo Warp"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "RoboTUM Humanoid / Locomotion Cluster" }]
+dependencies = [
+    "mujoco==4.0.1",
+    "mujoco-warp==4.0.1",
+    "warp-lang==1.19.0",
+    "torch>=2.7",
+    "numpy",
+    "pyyaml",
+    "tensordict",
+    "matplotlib",
+    "imageio[ffmpeg]",
+]
+
+[project.optional-dependencies]
+train = ["rsl-rl-lib==5.0.1", "tensorboard"]  # PPO training (GPU machine)
+mesh = ["numpy-stl", "fast-simplification"]  # forrest-decimate-meshes
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+# robot and policies
+forrest-sim = "forrest_mujoco.cli.simulate:main"
+forrest-train = "forrest_mujoco.cli.train:main"
+forrest-play = "forrest_mujoco.cli.play:main"
+forrest-view = "forrest_mujoco.cli.view:main"
+# tendon model tools (need the IsaacNext checkout next to this repository, see docs/tendons.md)
+forrest-build-model = "forrest_mujoco.tendons.builder:main"
+forrest-compare-tendons = "forrest_mujoco.tendons.comparison:main"
+forrest-check-tendons = "forrest_mujoco.tendons.validation:main"
+forrest-derive-rest-lengths = "forrest_mujoco.cli.derive_rest_lengths:main"
+forrest-symmetrize-model = "forrest_mujoco.cli.symmetrize_model:main"
+forrest-decimate-meshes = "forrest_mujoco.cli.decimate_meshes:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["forrest_mujoco*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: runs simulations for minutes (deselect with -m 'not slow')",
+    "analytic: needs the analytic tendon model from the IsaacNext checkout",
+    "meshes: loads a robot model, needs humanoid_robot_models with the decimated meshes",
+]
+addopts = "-ra"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["analysis"]  # teammates' research scripts, kept as they are
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501", "B905", "E741"]  # E741: l/r are the leg names throughout
+
+[tool.ruff.lint.per-file-ignores]
+"src/forrest_mujoco/sim/warp_sim.py" = ["UP018"]  # Warp kernels need float(0.0) to declare a mutable local
+
+[tool.ruff.lint.isort]
+known-first-party = ["forrest_mujoco"]
