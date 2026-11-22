@@ -56,3 +56,10 @@ def test_sim2real_and_legacy_randomization_exclude_each_other():
 
     with pytest.raises(ValueError, match="replaces rand_"):
         ForrestEnv._sim2real_spec(EnvCfg(sim2real=True, rand_mass=0.1))
+
+
+def test_settings_read_back_from_json_count_as_off():
+    from forrest_mujoco.rl.env import EnvCfg, ForrestEnv
+
+    cfg = EnvCfg(sim2real=True, rand_foot_friction=[0.0, 0.0])  # as loaded from a run's env_cfg.json
+    assert ForrestEnv._sim2real_spec(cfg) is not None

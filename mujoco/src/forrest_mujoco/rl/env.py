@@ -280,7 +280,8 @@ class ForrestEnv:
         """The profile's sim2real section, with its sensor values written into ``cfg``; None when off."""
         if not cfg.sim2real:
             return None
-        legacy = [f for f in vars(cfg) if f.startswith("rand_") and getattr(cfg, f) not in (0, 0.0, (0.0, 0.0))]
+        # np.any: values read back from env_cfg.json are lists, not tuples.
+        legacy = [f for f in vars(cfg) if f.startswith("rand_") and np.any(np.asarray(getattr(cfg, f), dtype=float))]
         if legacy or any(r > 0 for r in cfg.base_com_range):
             raise ValueError(f"sim2real replaces rand_* and base_com_range; unset {legacy or ['base_com_range']}")
         if cfg.sim2real_resample not in ("episode", "once"):
