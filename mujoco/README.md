@@ -81,15 +81,17 @@ below the knee follows from the tendons.
 | | |
 |---|---|
 | [`baseline_v2`](policies/baseline_v2/README.md) | runs 1.4–3.7 m/s without falling, about 2 m per step at 2.5 m/s, with a tucked swing leg and a push-off. Trained with Isaac's motor limits |
-| real actuators | the robot learns to walk, but with a limp (two runs so far) |
+| [`robust_v1`](policies/robust_v1/README.md) | the real actuators and randomized robots, KFT spool fixed: 0 falls from 1 to 6.5 m/s commanded, tops out at about 3.8 m/s, strides up to 2.8 m with a push-off |
 | tendon validation | 66 checks on the training model pass: geometry, three dynamic scenarios and a walking policy |
 
 ## Status and open issues
 
-- **Heading:** `baseline_v2` drifts off course at about 2 m/s.
+- **Heading:** `baseline_v2` drifts off course at about 2 m/s, `robust_v1` veers right by 55–70° in 8 s.
+- **Top speed:** `robust_v1` follows commands up to about 3 m/s and tops out at 3.8 m/s; the speed
+  curriculum's check is too lenient and keeps raising the commands past that.
 - **Knee winch load:** the baseline pulls the knee cable up to about 2300 N, around 80 N·m on the winch, while the
   real AK10-9 peaks at 53 N·m. The next policies train on the real motor models.
-- **KFT spool fix (v0.2):** all policies so far were trained before the knee-cable fix and should be retrained.
+- **KFT spool fix (v0.2):** `baseline_v1` and `baseline_v2` were trained before the knee-cable fix; `robust_v1` after it.
 - **Waiting on the hardware team:** attachment points, rest lengths, the motor setup and the j5 pulley
   ([hardware parameters](docs/hardware-parameters.md)), and on system identification for the parameter
   distributions.
@@ -127,7 +129,7 @@ pytest -m "not slow"                                                 # check the
 Run:
 
 ```bash
-forrest-view policies/baseline_v2 --speed 2.0    # a trained policy live (arrows: speed/turn, R: reset)
+forrest-view policies/robust_v1 --speed 2.0      # a trained policy live (arrows: speed/turn, R: reset)
 forrest-sim                                      # the robot standing, tendons visible
 forrest-train --run-name my_run                  # train with configs/current/training.yaml (GPU)
 tensorboard --logdir logs/rsl_rl

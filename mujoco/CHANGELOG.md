@@ -29,6 +29,8 @@
   team; it was modelled as an AK10-9. Everything runs at 48 V.
 
 ### Added
+- **Policy `robust_v1`:** trained on the real actuators and the parameter distributions, after the KFT
+  spool fix. The speed cap in `configs/current/training.yaml` is now 7 m/s.
 - **Parameter distributions for robust training** (`configs/current/sim2real.yaml`, `EnvCfg.sim2real`): motors, joints, tendons, foot friction, masses and sensors, as
   `{mean, std, min, max}` or `{uniform}`, drawn per robot and redrawn at every episode reset.
 - **Real actuator models** (`motor_model: hardware_v1`): AK10-9, and HEJ 70 through a differential, with

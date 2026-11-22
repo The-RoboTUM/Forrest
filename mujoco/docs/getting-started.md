@@ -79,8 +79,8 @@ The tests marked `analytic` are skipped when IsaacNext isn't found.
 ```bash
 forrest-sim                                   # the robot standing (press 3 for pulleys, Rendering > Tendon for cables)
 forrest-sim models/hardware.xml               # the robot as built: the toe joint collapses (the j5 problem)
-forrest-view policies/baseline_v2 --speed 2.0 # a trained policy: arrows change speed and heading, R resets
-forrest-play policies/baseline_v2 --speed 3.0 # gait statistics and a video in policies/baseline_v2/videos/
+forrest-view policies/robust_v1 --speed 2.0   # a trained policy: arrows change speed and heading, R resets
+forrest-play policies/robust_v1 --speed 3.0   # gait statistics and a video in policies/robust_v1/videos/
 forrest-compare-tendons --scenario winch      # native vs analytic tendons, two windows (needs IsaacNext)
 ```
 

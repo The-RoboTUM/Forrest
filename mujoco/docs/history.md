@@ -54,7 +54,7 @@ They include torque–speed curves, heating, rotor inertia and friction. Realism
 - realistic sensors: velocity noise and bias, foot contacts, delays;
 - a privileged critic.
 
-The robot learns to walk under these conditions, but so far with a limp.
+The robot learns to walk under these conditions, but with a limp.
 
 **9. Native vs analytic, checked properly.** A side-by-side comparison and a three-layer test suite showed that
 the KFT's virtual spool was held by a soft constraint. Under load it slid up to 7.5 mm, so the knee lagged the
@@ -65,6 +65,11 @@ All policies before this fix were trained with the soft knee.
 - commands, training presets, tests, CI and documentation;
 - short names for profiles, models and policies;
 - no dependency on Isaac Lab for training.
+
+**11. Robust training.** The `rand_*` options were replaced by parameter distributions
+(`configs/current/sim2real.yaml`), redrawn for every robot at every episode. On the real motors and the fixed
+KFT spool, [`robust_v1`](../policies/robust_v1/README.md) runs without falls from 1 to 6.5 m/s commanded, tops
+out at 3.8 m/s and takes strides up to 2.8 m.
 
 ---
 ← [Hardware parameters](hardware-parameters.md) · [README](../README.md)

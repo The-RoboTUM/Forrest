@@ -209,7 +209,10 @@ Then add a line to [`policies/README.md`](../policies/README.md) and a `README.m
 ## Known issues
 
 - **Heading:** `baseline_v2` drifts off course at about 2 m/s.
-- **Real motors:** policies trained with `real_motors.yaml` limp so far. Suspects:
+- **Speed curriculum:** in [`robust_v1`](../policies/robust_v1/README.md) the curriculum reached 6.5 m/s while the robot
+  tops out at 3.8 m/s. The check (tracking above 0.6) is too lenient.
+- **Real motors:** policies trained with `real_motors.yaml` limp. `robust_v1` (current preset) still has a left/right
+  ground-time difference of about 0.13, and steps per leg differ at some speeds. Suspects for the limp:
   - the CAD left/right tendon asymmetry (try `--model models/proposed_sym.xml`);
   - training before the KFT spool fix.
 - **KFT load:** policies pull the knee cable up to about 2300 N, around 80 N·m on the winch, while the AK10-9

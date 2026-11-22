@@ -154,14 +154,16 @@ The sensors are made realistic too:
 
 ## Where we are now
 
-- [`policies/baseline_v2`](../policies/baseline_v2/README.md) is the best policy so far. It runs with long strides, a tucked swing leg and a
-  push-off, but it was trained before the real motor limits and the randomization. On the real motors its hip
-  swing would be too fast, and it pulls the knee cable much harder than the real winch could.
-- With the real motors and all the randomization (`configs/legacy/training/real_motors.yaml`) the robot learns to
-  walk, but so far with a limp: it skips on one leg. A likely cause is a small left/right difference in the
-  simulated tendons that comes from the CAD; a mirrored model (`models/proposed_sym.xml`) removes it.
-- The knee cable connection was too soft in the simulation until recently (fixed, see `docs/tendons.md`).
-  Every policy so far learned with the soft version, so the next ones need to be trained on the fixed model.
+- [`policies/robust_v1`](../policies/robust_v1/README.md) is the newest policy:
+  - trained on the real motors, on the fixed knee cable, with every robot randomized;
+  - it runs without falling from 1 to 6.5 m/s commanded, with strides up to 2.8 m and a push-off;
+  - it tops out at about 3.8 m/s and veers off its heading.
+- [`policies/baseline_v2`](../policies/baseline_v2/README.md) has a similar gait, but was trained on Isaac's
+  motor limits, without the randomization, and with the old soft knee cable. It pulls the knee cable much
+  harder than the real winch could.
+- A small left/right difference in how long each foot stays on the ground remains. A likely cause is a slight
+  left/right difference in the simulated tendons that comes from the CAD; a mirrored model
+  (`models/proposed_sym.xml`) removes it.
 - **The robot isn't too weak.** A standing test shows the motors need under 10 N·m just to hold it up.
 
 ## Glossary
