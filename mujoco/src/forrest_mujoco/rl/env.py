@@ -90,13 +90,6 @@ class EnvCfg:
     ang_vel_std: float = 0.5
     base_too_low: float = 0.5
     motor_model: str = "isaac"
-    rand_motor_strength: float = 0.0
-    rand_pd_gains: float = 0.0
-    rand_foot_friction: tuple = (0.0, 0.0)
-    rand_mass: float = 0.0
-    rand_tendon_rest: float = 0.0
-    rand_tendon_stiffness: float = 0.0
-    rand_joint_friction: float = 0.0
     obs_contacts: bool = False
     contact_flip_prob: float = 0.02
     lin_vel_noise: float = 0.1
@@ -174,7 +167,6 @@ class ForrestEnv:
             velocity_limits=cfg.motor_velocity_limits,
             com_offsets=com,
             motor_model=cfg.motor_model,
-            randomize=self._randomization(cfg),
             per_world=s2r_spec is not None,
         )
         m = self.sim.mjm
@@ -280,10 +272,8 @@ class ForrestEnv:
         """The profile's sim2real section, with its sensor values written into ``cfg``; None when off."""
         if not cfg.sim2real:
             return None
-        # np.any: values read back from env_cfg.json are lists, not tuples.
-        legacy = [f for f in vars(cfg) if f.startswith("rand_") and np.any(np.asarray(getattr(cfg, f), dtype=float))]
-        if legacy or any(r > 0 for r in cfg.base_com_range):
-            raise ValueError(f"sim2real replaces rand_* and base_com_range; unset {legacy or ['base_com_range']}")
+        if any(r > 0 for r in cfg.base_com_range):
+            raise ValueError("sim2real replaces base_com_range (use body.torso_com in sim2real.yaml); set it to 0")
         if cfg.sim2real_resample not in ("episode", "once"):
             raise ValueError(f"sim2real_resample must be 'episode' or 'once', not {cfg.sim2real_resample!r}")
         spec = load_profile(cfg.profile).get("sim2real")
@@ -293,50 +283,6 @@ class ForrestEnv:
             if k in (spec.get("sensors") or {}):
                 setattr(cfg, k, type(getattr(cfg, k))(spec["sensors"][k]))
         return spec
-
-    @staticmethod
-    def _randomization(cfg: EnvCfg) -> dict:
-        import mujoco
-
-        n, rng, out = cfg.num_envs, np.random.default_rng(cfg.seed + 1), {}
-        m = mujoco.MjModel.from_xml_path(cfg.model)
-        U = lambda r, shape: rng.uniform(1.0 - r, 1.0 + r, size=shape)  # noqa: E731
-        if cfg.rand_tendon_rest > 0 or cfg.rand_tendon_stiffness > 0:
-            base = [m.tendon(t).name.removesuffix("_j5").removesuffix("_j6") for t in range(m.ntendon)]
-            groups = sorted(set(base))
-            col = np.array([groups.index(b) for b in base])
-            springs = np.array(["lock" not in b for b in base], dtype=np.float64)
-            # One draw per cable, shared by its three versions; the pulley locks get none.
-            if cfg.rand_tendon_rest > 0:
-                d = rng.uniform(-cfg.rand_tendon_rest, cfg.rand_tendon_rest, size=(n, len(groups)))
-                out["tendon_rest_delta"] = (d[:, col] * springs).astype(np.float32)
-            if cfg.rand_tendon_stiffness > 0:
-                k = U(cfg.rand_tendon_stiffness, (n, len(groups)))
-                out["tendon_k_scale"] = np.where(springs > 0, k[:, col], 1.0).astype(np.float32)
-        if cfg.rand_mass > 0:
-            ms = U(cfg.rand_mass, (n, m.nbody))
-            ms[:, 0] = 1.0  # body 0 is the world
-            out["mass_scale"] = ms
-        if cfg.rand_foot_friction[1] > 0:
-            mu = rng.uniform(*cfg.rand_foot_friction, size=n)
-            feet = [
-                g
-                for g in range(m.ngeom)
-                if m.geom(g).name.endswith("_collision") and ("foot" in m.geom(g).name or "digit" in m.geom(g).name)
-            ]
-            out["geom_friction"] = {g: mu for g in feet + [m.geom("floor").id]}
-        if cfg.rand_joint_friction > 0:
-            out["frictionloss_scale"] = U(cfg.rand_joint_friction, (n, m.nv))
-        if cfg.motor_model == "hardware_v1":
-            from forrest_mujoco.sim.motors import hardware_v1_units
-
-            units, motors = hardware_v1_units()
-            nj = sum(1 + (u[2] is not None) for u in units)
-            if cfg.rand_motor_strength > 0:
-                out["motor_strength"] = U(cfg.rand_motor_strength, (n, len(motors)))
-            if cfg.rand_pd_gains > 0:
-                out["kp_scale"], out["kd_scale"] = U(cfg.rand_pd_gains, (n, nj)), U(cfg.rand_pd_gains, (n, nj))
-        return out
 
     def _rand(self, shape: int | tuple[int, ...], lo: float, hi: float) -> torch.Tensor:
         return lo + (hi - lo) * torch.rand(shape, generator=self.gen, device=self.device)

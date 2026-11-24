@@ -1,6 +1,6 @@
 """Makes IsaacNext's analytic tendon model importable without Isaac Lab.
 
-Used by: The tendon tools (`builder.py`, `forrest-derive-rest-lengths`), tests, `analysis/`.
+Used by: The tendon tools (`builder.py`, `forrest-derive-rest-lengths`), tests.
 How: Registers `isaaclab` as a bare namespace on the IsaacNext checkout, or on a `git archive` export of its feature/full-model branch.
 """
 

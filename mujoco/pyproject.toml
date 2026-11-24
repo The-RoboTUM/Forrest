@@ -57,7 +57,6 @@ filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
 [tool.ruff]
 line-length = 120
 target-version = "py310"
-extend-exclude = ["analysis"]  # teammates' research scripts, kept as they are
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]

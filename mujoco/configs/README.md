@@ -22,4 +22,4 @@ This is the "proposed" robot (j5 pulley 20 mm), built into `models/proposed.xml`
 |---|---|
 | `isaac/` | IsaacNext's original files (j5 40 mm, 26 mm GST preload); `models/isaac.xml` |
 | `hardware/` | the robot as built (j5 40 mm, attachment points from the hardware drawing); `models/hardware.xml` |
-| `training/` | earlier presets: `baseline.yaml` (recipe of `baseline_v2`), `real_motors.yaml` |
+| `training/` | earlier presets: `baseline.yaml` (recipe of `baseline_v2`) |

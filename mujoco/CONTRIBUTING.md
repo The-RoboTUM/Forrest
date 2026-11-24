@@ -32,8 +32,6 @@ forrest-check-tendons         # if you changed a profile's tendon parameters or 
   `docs/` and `CHANGELOG.md` with every change that affects users.
 - **Policies in `policies/`** are folders with `policy.pt` (actor only) and `env_cfg.json`, plus a line in
   `policies/README.md`. Keep only policies worth comparing against; training logs stay out of git.
-- **`analysis/`** holds research scripts for the analytic model. They aren't part of the package and aren't
-  linted.
 
 ## Branches and commits
 

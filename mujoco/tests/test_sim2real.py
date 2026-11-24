@@ -51,15 +51,21 @@ def test_env_draws_per_robot_and_resamples_on_reset():
     assert torch.isfinite(obs["policy"]).all() and torch.isfinite(rew).all()
 
 
-def test_sim2real_and_legacy_randomization_exclude_each_other():
+def test_sim2real_and_base_com_range_exclude_each_other():
     from forrest_mujoco.rl.env import EnvCfg, ForrestEnv
 
-    with pytest.raises(ValueError, match="replaces rand_"):
-        ForrestEnv._sim2real_spec(EnvCfg(sim2real=True, rand_mass=0.1))
+    with pytest.raises(ValueError, match="replaces base_com_range"):
+        ForrestEnv._sim2real_spec(EnvCfg(sim2real=True, base_com_range=(0.05, 0.05, 0.01)))
 
 
-def test_settings_read_back_from_json_count_as_off():
-    from forrest_mujoco.rl.env import EnvCfg, ForrestEnv
+def test_old_run_settings_with_removed_fields_still_load(tmp_path):
+    import json
 
-    cfg = EnvCfg(sim2real=True, rand_foot_friction=[0.0, 0.0])  # as loaded from a run's env_cfg.json
-    assert ForrestEnv._sim2real_spec(cfg) is not None
+    from forrest_mujoco.paths import REPO
+    from forrest_mujoco.rl.checkpoint import load_env_cfg
+
+    saved = json.loads((REPO / "policies/robust_v1/env_cfg.json").read_text())
+    saved["rand_foot_friction"] = [0.6, 1.4]  # removed in 0.2; old runs still list it
+    (tmp_path / "env_cfg.json").write_text(json.dumps(saved))
+    cfg, _ = load_env_cfg(tmp_path)
+    assert cfg.sim2real and not hasattr(cfg, "rand_foot_friction")

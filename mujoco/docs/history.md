@@ -66,7 +66,8 @@ All policies before this fix were trained with the soft knee.
 - short names for profiles, models and policies;
 - no dependency on Isaac Lab for training.
 
-**11. Robust training.** The `rand_*` options were replaced by parameter distributions
+**11. Robust training.** The first randomization options (`rand_*`, per-setting uniform ranges) were replaced
+by parameter distributions
 (`configs/current/sim2real.yaml`), redrawn for every robot at every episode. On the real motors and the fixed
 KFT spool, [`robust_v1`](../policies/robust_v1/README.md) runs without falls from 1 to 6.5 m/s commanded, tops
 out at 3.8 m/s and takes strides up to 2.8 m.

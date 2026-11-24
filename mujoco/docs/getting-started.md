@@ -62,9 +62,6 @@ pip install -e ".[train,dev]"
 > **ROS users:** ROS puts its own Python packages on `PYTHONPATH`, and they clash with this environment
 > (pytest fails with `No module named 'lark'`, for example). Run `unset PYTHONPATH` in the shell you use here.
 
-The pixi environment (`pixi.toml`) is the one the analysis scripts in `analysis/` were written with (it
-includes JAX). The package itself doesn't need it.
-
 ## Check the installation
 
 ```bash

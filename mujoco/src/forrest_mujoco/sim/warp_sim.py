@@ -1,7 +1,7 @@
 """`WarpSim`: thousands of Forrest robots stepped in parallel on the GPU with MuJoCo Warp.
 
 Used by: `rl/env.py` (training, `forrest-play`, `forrest-view`).
-How: Loads a model, applies the profile's actuators and per-world randomization, and captures the substeps (motor kernel, MuJoCo step, tendon-switch kernel) in one CUDA graph.
+How: Loads a model, applies the profile's actuators, optionally makes model fields per-world (for sim2real), and captures the substeps (motor kernel, MuJoCo step, tendon-switch kernel) in one CUDA graph.
 """
 
 from __future__ import annotations
@@ -248,7 +248,6 @@ class WarpSim:
         velocity_limits: bool = True,
         com_offsets: dict | None = None,
         motor_model: str = "isaac",
-        randomize: dict | None = None,
         per_world: bool = False,
     ) -> None:
         wp.config.quiet = True
@@ -265,7 +264,6 @@ class WarpSim:
             m.opt.integrator = getattr(mujoco.mjtIntegrator, f"mjINT_{integrator.upper()}")
         self.mjm = m
         self.motor_model = motor_model
-        rnd = randomize or {}
         if motor_model == "hardware_v1":
             velocity_limits = False
         self.velocity_limits = motor_velocity_limits(m, self.params) if velocity_limits else {}
@@ -344,42 +342,16 @@ class WarpSim:
                     ipos[:, m.body(body).id] += np.asarray(off, dtype=np.float32)
                 self.mw.body_ipos = wp.array(ipos, dtype=wp.vec3)
             self._init_switcher(m)
-            if "tendon_k_scale" in rnd:
-                ks = rnd["tendon_k_scale"].astype(np.float32)
-                self.mw.tendon_stiffness = wp.array(np.tile(m.tendon_stiffness, (nworld, 1)) * ks, dtype=float)
-                # The switcher rewrites switched tendons' stiffness from switch_k every step, so scale it too.
-                gk = np.stack([ks[:, row[0]] for row in self._switch_rows], axis=1) * self._switch_k_nom[None]
-                self.switch_k = wp.array(gk.astype(np.float32), dtype=float)
-            if "tendon_rest_delta" in rnd:
-                ls = np.tile(m.tendon_lengthspring, (nworld, 1, 1)).astype(np.float32)
-                same = np.isclose(ls[..., 0], ls[..., 1])
-                ls[..., 1] += rnd["tendon_rest_delta"]
-                # Fixed-length tendons stay fixed; one-sided ones keep the lower end of their dead band.
-                ls[..., 0] = np.where(same, ls[..., 1], ls[..., 0])
-                self.mw.tendon_lengthspring = wp.array(ls, dtype=wp.vec2)
-            if "mass_scale" in rnd:
-                ms = rnd["mass_scale"].astype(np.float32)
-                self.mw.body_mass = wp.array(np.tile(m.body_mass, (nworld, 1)) * ms, dtype=float)
-                self.mw.body_inertia = wp.array(np.tile(m.body_inertia, (nworld, 1, 1)) * ms[..., None], dtype=wp.vec3)
-            if "geom_friction" in rnd:
-                gf = np.tile(m.geom_friction, (nworld, 1, 1)).astype(np.float32)
-                for g, mu in rnd["geom_friction"].items():
-                    gf[:, g, 0] = mu
-                self.mw.geom_friction = wp.array(gf, dtype=wp.vec3)
-            if "frictionloss_scale" in rnd:
-                self.mw.dof_frictionloss = wp.array(
-                    np.tile(m.dof_frictionloss, (nworld, 1)) * rnd["frictionloss_scale"], dtype=float
-                )
             if self.hw_units:
                 nj, nm = len(self.hw_joint_names), len(self.hw_motors)
                 self.hw_units_wp = wp.array(np.array(self.hw_units, dtype=np.int32), dtype=int)
                 self.hw_jidx = wp.array(np.array(jrows_i, dtype=np.int32), dtype=int)
                 self.hw_jprm = wp.array(np.array(jrows_f, dtype=np.float32), dtype=float)
                 ones = lambda k: np.ones((nworld, k), dtype=np.float32)  # noqa: E731
-                self.hw_kp = wp.array(rnd.get("kp_scale", ones(nj)).astype(np.float32), dtype=float)
-                self.hw_kd = wp.array(rnd.get("kd_scale", ones(nj)).astype(np.float32), dtype=float)
+                self.hw_kp = wp.array(ones(nj), dtype=float)
+                self.hw_kd = wp.array(ones(nj), dtype=float)
                 self.hw_mprm = wp.array(np.tile(np.array(mrows, dtype=np.float32), (nworld, 1, 1)), dtype=float)
-                self.hw_strength = wp.array(rnd.get("motor_strength", ones(nm)).astype(np.float32), dtype=float)
+                self.hw_strength = wp.array(ones(nm), dtype=float)
                 self.hw_heat = wp.zeros((nworld, nm), dtype=float)
                 self.hw_tau = wp.zeros((nworld, nm), dtype=float)
             if per_world:

@@ -7,6 +7,12 @@
   load, and the knee lagged the winch by up to 30°. All policies trained before this fix used the soft
   version.
 
+### Removed
+- **The `rand_*` randomization options** and the `real_motors.yaml` preset. `sim2real.yaml` replaces them.
+  Old run folders that list `rand_*` settings still load; the settings are ignored.
+- **`analysis/` and the pixi environment** (`pixi.toml`, `pixi.lock`): research scripts for the analytic model
+  that nothing in the package used.
+
 ### Changed
 - **The repository is an installable package** (`pip install -e .`), `src/forrest_mujoco/`, with `forrest-*`
   commands. They replace `scripts/*.py`, `tools/*.py` and `forrest_rl/`.

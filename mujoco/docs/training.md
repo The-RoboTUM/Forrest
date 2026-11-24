@@ -52,7 +52,7 @@ The weight of each term is set per run in a preset. The baseline values:
 | `feet_width` | −5.0 | feet closer than `feet_min_width` (crossed legs) |
 | `action_rate_l2` | −0.005 | jerky actions |
 | `termination_penalty` | −100 | falling |
-| `motor_effort`, `touchdown_vel`, `flexor_stop`, `leg_balance` | 0 (used in real_motors) | motor load, hard landings, winch at its end stop, limping |
+| `motor_effort`, `touchdown_vel`, `flexor_stop`, `leg_balance` | 0 (used in `current/training.yaml`) | motor load, hard landings, winch at its end stop, limping |
 
 Every term is multiplied by the control period, as in Isaac Lab.
 
@@ -105,22 +105,16 @@ sim2real:
 - `sim2real_spread` scales every width: 0 trains on the means only, and values below 1 make an easy start.
 - `forrest-play` and `forrest-view` always show the robot with the means.
 - The spreads in the file are placeholders until system identification delivers measured ones.
-- `sim2real` replaces the older `rand_*` options below; the two can't be combined.
+- `base_com_range` (the torso centre-of-mass randomization `baseline_v2` was trained with) can't be combined
+  with `sim2real`, which covers it with `body.torso_com`.
 
-### Older sim-to-real options
+### Sensor realism
 
-All are off by default and on in `real_motors.yaml`:
+The `sensors` section of `sim2real.yaml` sets these `EnvCfg` fields; without `sim2real`, set them in the preset:
 
-- **Randomization:**
-  - motor strength and PD gains (`rand_motor_strength`, `rand_pd_gains`)
-  - foot friction (`rand_foot_friction`)
-  - masses (`rand_mass`) and torso centre of mass (`base_com_range`)
-  - tendon rest lengths and stiffness (`rand_tendon_rest`, `rand_tendon_stiffness`)
-  - joint friction (`rand_joint_friction`)
-- **Sensor realism:**
-  - velocity estimate noise and bias (`lin_vel_noise`, `lin_vel_bias`)
-  - wrong foot-contact readings (`contact_flip_prob`)
-  - input and action delays of up to one step (`obs_delay_steps`, `action_delay_steps`)
+- velocity estimate noise and bias (`lin_vel_noise`, `lin_vel_bias`)
+- wrong foot-contact readings (`contact_flip_prob`)
+- input and action delays of up to one step (`obs_delay_steps`, `action_delay_steps`)
 
 ## Presets
 
@@ -131,7 +125,6 @@ A training run is described by a YAML preset. The current one is `configs/curren
 |---|---|
 | `current/training.yaml` | the current setup: real motors, randomized from `current/sim2real.yaml`, redrawn every episode |
 | `legacy/training/baseline.yaml` | the recipe of [`policies/baseline_v2`](../policies/baseline_v2/README.md): Isaac's motor limits, gait shaping, torso mass randomization |
-| `legacy/training/real_motors.yaml` | the baseline task on the real actuators, with the older `rand_*` randomization |
 
 ```yaml
 num_envs: 16384
@@ -211,7 +204,7 @@ Then add a line to [`policies/README.md`](../policies/README.md) and a `README.m
 - **Heading:** `baseline_v2` drifts off course at about 2 m/s.
 - **Speed curriculum:** in [`robust_v1`](../policies/robust_v1/README.md) the curriculum reached 6.5 m/s while the robot
   tops out at 3.8 m/s. The check (tracking above 0.6) is too lenient.
-- **Real motors:** policies trained with `real_motors.yaml` limp. `robust_v1` (current preset) still has a left/right
+- **Real motors:** the first real-motor runs limped. `robust_v1` (current preset) still has a left/right
   ground-time difference of about 0.13, and steps per leg differ at some speeds. Suspects for the limp:
   - the CAD left/right tendon asymmetry (try `--model models/proposed_sym.xml`);
   - training before the KFT spool fix.

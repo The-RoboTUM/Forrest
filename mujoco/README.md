@@ -40,7 +40,6 @@ src/forrest_mujoco/ the Python package
   cli/                the forrest-* commands
 tests/              pytest suite (CI runs lint, formatting and the fast tests)
 docs/               documentation
-analysis/           research scripts for the analytic tendon model
 scripts/            shell helpers for training machines
 ```
 

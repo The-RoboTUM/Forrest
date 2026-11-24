@@ -203,9 +203,6 @@ def policy(profile_unused: str, policy_dir: str, seconds: float, speed: float) -
     cfg.num_envs, cfg.obs_noise, cfg.curriculum = 1, False, False
     cfg.base_com_range = (0.0, 0.0, 0.0)
     cfg.sim2real_spread = 0.0  # the expected robot: means of the sim2real distributions
-    for name in vars(type(cfg)) | vars(cfg):
-        if name.startswith("rand_"):
-            setattr(cfg, name, (0.0, 0.0) if isinstance(getattr(cfg, name), tuple) else 0.0)
     cfg.lin_vel_x, cfg.lin_vel_y, cfg.rel_standing_envs = (speed, speed), (0.0, 0.0), 0.0
     cfg.episode_length_s = seconds + 5
     env = ForrestEnv(cfg, device="cpu")

@@ -24,7 +24,7 @@ V_e = V_KFT + V_GST + V_DFT + V_EDT1 + V_EDT2
 - Actuated joints: `τ_a − ∂V_e/∂q_a`. Passive joints (e.g. j5): `τ_p = 0`, so their motion comes only from `−∂V_e/∂q_p`.
 - Each tendon is a **one-sided spring**: `V = ½ K Δl²` only when taut, `0` when slack.
 - Generalized tendon torques are `−dV_e/dq`, obtained via autograd (torch / jax) in this repo, then written
-  to `qfrc_applied` (see `forrest_mujoco/tendons/comparison.py: AnalyticTendons`, `analysis/simulate_jax.py`).
+  to `qfrc_applied` (see `forrest_mujoco/tendons/comparison.py: AnalyticTendons`).
 
 ### Tendons (per leg)
 
@@ -210,8 +210,8 @@ The analytic model is imported from the sibling IsaacNext checkout (branch featu
 | Native MuJoCo tendons | `src/forrest_mujoco/tendons/builder.py (forrest-build-model)` → `models/hardware.xml` (recommended; `models/isaac.xml` = team `default` profile); runtime state switch `src/forrest_mujoco/sim/tendon_switch.py`; sim `forrest-sim`; full explanation `docs/native_tendons.md` |
 | Parameter profiles | `configs/current/` (proposed robot, topic files), `configs/legacy/isaac/` (team), `configs/legacy/hardware/` (default + Figure-1 attachments + derived rest lengths); `forrest-derive-rest-lengths` |
 | Start pose | `src/forrest_mujoco/sim/start_pose.py` (Isaac `init_state`: j5 −19.9°, j6 +25°, pantograph 0); keyframe `isaac_init` |
-| Analytic sims | `forrest-compare-tendons` (torch, same robot as native), `analysis/simulate_jax.py` |
-| Validation | `forrest-check-tendons` (static / dynamic / policy layers, pass/fail), `tests/test_tendons.py`, `analysis/plot_states.py` |
+| Analytic sims | `forrest-compare-tendons` (torch, same robot as native) |
+| Validation | `forrest-check-tendons` (static / dynamic / policy layers, pass/fail), `tests/test_tendons.py` |
 
 ### Sign conventions in code (easy to get wrong)
 - `delta_l` = `L0 − L` for KFT/DFT/EDT (`*_length − L_s`) and `L_SS − L0_S` style for GST. In all cases the
@@ -341,8 +341,8 @@ Carried over from the RL/porting sessions:
    are differentiated, so NaN gradients at `sqrt(0)` / `acos(±1)` propagate into torques.
 4. `atan2`-based auxiliary angles intentionally flip sign when the reference joint passes π (θ5, θ6, θ6b).
    Do not "normalise" these; cosine-law lengths are unaffected.
-5. Run Python via the pixi env (`pixi run python …`) on GPU machines, or the CPU venv from the README
-   (`requirements-cpu.txt`, run with `unset PYTHONPATH` if ROS is installed); scripts add `src/` to `sys.path`.
+5. Run Python in the venv from the README (`pip install -e ".[dev]"`, with `unset PYTHONPATH` if ROS is
+   installed).
 
 ## 8. Known errata in the notes (v. 7 Nov 2026)
 - Eq 31c/d: `l² = (l^j)² + r²` should be `(l^j)² − r²` (tangent length).

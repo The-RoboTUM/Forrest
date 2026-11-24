@@ -54,7 +54,7 @@ A fresh run (iteration 0) with `configs/current/training.yaml`:
 
 ## Starting point
 
-The earlier real-motor runs (`configs/legacy/training/real_motors.yaml`) learned to walk with a limp. Since
+The earlier real-motor runs (preset `real_motors.yaml`, removed in 0.2) learned to walk with a limp. Since
 then:
 - the KFT spool fix;
 - hip roll modelled as the HEJ 90;
