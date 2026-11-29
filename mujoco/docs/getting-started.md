@@ -2,61 +2,45 @@
 
 ## Workspace
 
-This repository works with two sibling checkouts. Clone them next to each other:
+This folder is `mujoco/` in the [Forrest](https://github.com/The-RoboTUM/Forrest) repository. It uses two other
+folders of that repository; nothing has to be cloned next to it:
 
 ```
-RoboTUM/
-├── forrest-mujoco/           this repository
-├── humanoid_robot_models/    robot description (URDF, MJCF, meshes)  git@github.com:The-RoboTUM/humanoid_robot_models.git
-├── IsaacNext/                analytic tendon model (only for the tendon tools)
-└── urdfheim/                 full-resolution meshes (only to rebuild the mesh set)
+Forrest/
+├── models/complex/   robot description: URDF, MJCF scene, meshes (see models/README.md)
+├── tendons/          the analytic tendon model, package forrest_tendons
+└── mujoco/           this folder
 ```
 
-What needs what:
-
-| task | humanoid_robot_models | IsaacNext |
-|---|---|---|
-| view, play and train policies, run the simulation | yes (meshes) | no |
-| rebuild a model, validate or compare tendons | yes | yes (any branch, see below) |
-
-Different locations can be set with `FORREST_ROBOT_MODELS` and `ISAACNEXT_DIR`.
-
-The tendon tools need the tendon code from IsaacNext's `feature/full-model` branch (`main` rejects the
-profiles). The IsaacNext checkout can stay on any branch: the tools export that branch's `tendons` folder with
-`git archive` into `.cache/isaacnext/` and import it from there. Run `git -C ../IsaacNext fetch` to pick up
-newer commits of the branch. This is temporary, until the tendon code is merged into IsaacNext's `main`.
-
-### Meshes (once)
-
-MuJoCo rejects STL files with more than 200 000 faces, so the model loads a decimated copy of the meshes:
-
-```bash
-cd RoboTUM
-git clone --filter=blob:none --sparse git@github.com:The-RoboTUM/urdfheim.git
-(cd urdfheim && git sparse-checkout set complex/forrest_isaac_description/meshes)
-ln -s "$PWD/urdfheim/complex/forrest_isaac_description/meshes" humanoid_robot_models/forrest_urdf/meshes
-pip install -e "forrest-mujoco[mesh]"
-forrest-decimate-meshes humanoid_robot_models/forrest_urdf/meshes humanoid_robot_models/forrest_urdf/meshes_decimated
-```
+A different robot description can be used with `FORREST_ROBOT_MODELS` (a folder laid out like `models/complex`).
 
 ## Installation
 
-Python 3.10 or newer. Install PyTorch first, then this package in editable mode.
+Python 3.10 or newer, from the root of the Forrest repository. Install PyTorch first, then the tendon model and
+this package in editable mode (one `pip install` for both, so pip finds `forrest-tendons` locally).
 
 **Laptop (CPU):** viewer, playing policies, tendon tools, tests
 
 ```bash
-cd forrest-mujoco
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
-pip install -e ".[dev]"
+pip install -e "./tendons[viz]" -e "./mujoco[mesh,dev]"
 ```
 
 **GPU machine (training):** tested on an RTX 5090 with CUDA 12.8 and Python 3.12
 
 ```bash
 pip install torch --index-url https://download.pytorch.org/whl/cu128
-pip install -e ".[train,dev]"
+pip install -e "./tendons[viz]" -e "./mujoco[mesh,train,dev]"
+```
+
+### Meshes (once)
+
+MuJoCo rejects STL files with more than 200 000 faces, so the models load a decimated copy of the meshes. It is
+generated, not tracked:
+
+```bash
+forrest-decimate-meshes    # models/complex/meshes -> models/complex/meshes_decimated, ~20 s
 ```
 
 > **ROS users:** ROS puts its own Python packages on `PYTHONPATH`, and they clash with this environment
@@ -65,11 +49,12 @@ pip install -e ".[train,dev]"
 ## Check the installation
 
 ```bash
+cd mujoco
 pytest -m "not slow"     # about 15 s: profiles, models, motors, policies, training presets
-pytest                   # everything, several minutes: simulation, a policy walking, tendons vs analytic
+pytest                   # everything, 1-2 minutes: simulation, a policy walking, tendons vs analytic
 ```
 
-The tests marked `analytic` are skipped when IsaacNext isn't found.
+Tests that load a model are skipped until the decimated meshes exist.
 
 ## First runs
 
@@ -78,7 +63,7 @@ forrest-sim                                   # the robot standing (press 3 for 
 forrest-sim models/hardware.xml               # the robot as built: the toe joint collapses (the j5 problem)
 forrest-view policies/robust_v1 --speed 2.0   # a trained policy: arrows change speed and heading, R resets
 forrest-play policies/robust_v1 --speed 3.0   # gait statistics and a video in policies/robust_v1/videos/
-forrest-compare-tendons --scenario winch      # native vs analytic tendons, two windows (needs IsaacNext)
+forrest-compare-tendons --scenario winch      # native vs analytic tendons, two windows
 ```
 
 Next: [training.md](training.md) to train a policy, [architecture.md](architecture.md) to find your way in

@@ -11,7 +11,7 @@ notes *Tendon-based Forrest Dynamics*.
 
 Forrest drives a full leg with six motors; a network of five tendons per leg couples the joints passively.
 Simulators do not model these tendons out of the box, so the team wrote an **analytic tendon model**
-(IsaacNext, `isaaclab/tendons/models/analytic`): a planar geometric model that computes each tendon's stretch
+(`forrest_tendons`, the repository's `tendons/` folder; originally IsaacNext's `isaaclab/tendons`): a planar geometric model that computes each tendon's stretch
 from the joint angles, an elastic energy `V = ½ k Δl²` (only when taut), and joint torques `τ = −∂V/∂q`
 by autograd. In Isaac Lab and in the original MuJoCo scripts these torques are injected every step.
 
@@ -151,7 +151,7 @@ and preloads the linkage with ~5 kN; available via `--keyframe stance --pantogra
 ## 4. Parameter profiles
 
 Profiles live in `configs/current/` (the `proposed` robot, split into topic files) and `configs/legacy/<name>/`, and are loaded by `forrest_mujoco.config.load_profile` (same format as
-IsaacNext's `isaaclab.tendons.parameter_loader`). A profile may `include` another and override only what
+IsaacNext's loader); the `tendons:` section is read by `forrest_tendons.load_tendon_parameters`, which rejects unknown keys. A profile may `include` another and override only what
 changes. Each profile has a model of the same name in `models/`.
 
 * **`isaac`**: the team's parameters, copied unchanged from IsaacNext.

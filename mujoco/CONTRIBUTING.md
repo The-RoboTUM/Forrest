@@ -27,7 +27,8 @@ forrest-check-tendons         # if you changed a profile's tendon parameters or 
   `tendons/builder.py`, rebuild with `forrest-build-model`, and check with `forrest-check-tendons`.
 - **Physical values come from the hardware.** Pulley radii come from the CAD and motor data from datasheets.
   Mark anything assumed as an assumption, next to the value.
-- **Don't import IsaacNext outside `forrest_mujoco/tendons/`.** Training and playing must work without it.
+- **Import `forrest_tendons` only in `forrest_mujoco/tendons/` and the tendon CLIs.** Training and playing don't
+  need the analytic model.
 - **Docs live next to what they describe.** Every reward term is in the `rl/env.py` docstring. Update
   `docs/` and `CHANGELOG.md` with every change that affects users.
 - **Policies in `policies/`** are folders with `policy.pt` (actor only) and `env_cfg.json`, plus a line in

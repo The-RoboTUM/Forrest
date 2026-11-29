@@ -108,8 +108,8 @@ the small pulley of the same free pulley; eliminating the pulley angle gives spr
 upper path + 2 · lower path + const. That is why the GST has `upper_gst` and `lower_gst` lengths.
 
 The derivation (equations, notation, states) is in the team's notes *Tendon-based Forrest Dynamics*. How the same
-tendons are rebuilt natively in MuJoCo, and what was found while validating them, is in forrest-mujoco's
-`docs/tendons.md` (moving to `mujoco/docs/`).
+tendons are rebuilt natively in MuJoCo, and what was found while validating them, is in
+[`mujoco/docs/tendons.md`](../mujoco/docs/tendons.md).
 
 ### Conventions to get right
 
@@ -181,8 +181,8 @@ Loading rules (`load_tendon_parameters`):
 You can also build parameters in code with `TendonParameters.from_dict({...})` (the content of `tendons:`) or
 `TendonParameters()` (typed defaults).
 
-> **Where profiles live:** not in this package. For now they are in forrest-mujoco (`configs/current` =
-> `proposed`, `configs/legacy/{hardware,isaac}`) and IsaacNext (`configs/forrest/default`). Where they move to in
+> **Where profiles live:** not in this package. For now they are in `mujoco/configs/` (`current` =
+> `proposed`, `legacy/{hardware,isaac}`) and IsaacNext (`configs/forrest/default`). Where they move to in
 > this repository, and who owns them (SysID), is still open. `tests/reference/profiles/` are **test fixtures**;
 > don't use or edit them as real parameters.
 
@@ -257,7 +257,7 @@ tau = -bnn.forward_torques(q8)
 `models/analytic/visualization/` draws the leg chain and tendon paths with matplotlib (`KinematicChainAnimator`,
 `TrajectoryOnlyAnimator`; recordings are loaded by `data.py`). `context.py` holds module-level `tc`/`td` that
 start from the typed defaults. To draw a specific profile, replace them in `context`, `kinematics` and `paths`
-(as forrest-mujoco's `tendons/builder.py` does).
+(as `mujoco/src/forrest_mujoco/tendons/builder.py` does).
 
 ---
 
@@ -285,7 +285,7 @@ start from the typed defaults. To draw a specific profile, replace them in `cont
    training today.
 3. **`torch.jit.script` is deprecated** from torch 2.10 (the warning is silenced in pytest). Replacing it is a
    refactor the reference test can check.
-4. **Model findings from the MuJoCo validation** (forrest-mujoco `docs/tendons.md` §6): the EDT-2 C/D decision
+4. **Model findings from the MuJoCo validation** ([`mujoco/docs/tendons.md`](../mujoco/docs/tendons.md) §6): the EDT-2 C/D decision
    uses the wrong angle (~70 % of "D" poses are geometrically C), the DFT state-B length has a constant ~16 mm
    offset, and the tendon stiffness values are still marked FIXME. None have been changed here.
 5. **BNN weights** are found through hard-coded paths, one on another machine (`/home/robotum/...`).

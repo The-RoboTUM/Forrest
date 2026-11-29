@@ -1,4 +1,4 @@
-# forrest-mujoco
+# mujoco — Forrest in MuJoCo (package `forrest-mujoco`)
 
 ![Forrest running with the baseline policy](assets/walk.gif)
 
@@ -106,23 +106,17 @@ leg holds. Training uses that 20 mm design study (the `proposed` robot) until th
 
 ## Setup
 
-Clone next to the robot description (and IsaacNext, only for the tendon tools); the meshes need a one-time
-setup, see [getting started](docs/getting-started.md):
+This is the `mujoco/` folder of the Forrest repository. It uses the robot description in `../models/complex` and
+the analytic tendon model in `../tendons`; see [getting started](docs/getting-started.md) for details.
 
-```
-RoboTUM/
-├── forrest-mujoco/           this repository
-├── humanoid_robot_models/    robot description and meshes
-└── IsaacNext/                analytic tendon model (tendon tools only)
-```
-
-Install (Python 3.10+; ROS users: `unset PYTHONPATH` first):
+Install from the repository root (Python 3.10+; ROS users: `unset PYTHONPATH` first):
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu   # CUDA build on a GPU machine
-pip install -e ".[dev]"                                              # add ,train on the training machine
-pytest -m "not slow"                                                 # check the installation (~15 s)
+pip install -e "./tendons[viz]" -e "./mujoco[mesh,dev]"              # add ,train on the training machine
+forrest-decimate-meshes                                              # once: MuJoCo-safe meshes (~20 s)
+cd mujoco && pytest -m "not slow"                                    # check the installation (~15 s)
 ```
 
 Run:
@@ -146,5 +140,4 @@ forrest-play logs/rsl_rl/forrest_mujoco/<run> --speed 2.0   # gait statistics + 
 | `forrest-compare-tendons` | native and analytic tendons side by side * |
 | `forrest-derive-rest-lengths`, `forrest-symmetrize-model`, `forrest-decimate-meshes` | model maintenance * |
 
-\* needs the IsaacNext checkout next to this repository (any branch; the tendon code comes from its
-`feature/full-model` branch). Every command takes `--help`.
+\* uses the analytic tendon model (`forrest_tendons`). Every command takes `--help`.

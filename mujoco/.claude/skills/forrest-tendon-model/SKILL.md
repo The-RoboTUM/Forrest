@@ -191,22 +191,22 @@ constant over the gait and depend only on `r_α, r_β, l^j_αβ`:
 
 Code: `same_sided_wrap`, `opposite_sided_wrap` in `models/analytic/tendon_data.py` (precomputed into
 `tendon_tangency_angles`, `tendon_section_lengths`). Raw parameters: `models/analytic/constants.py`,
-`configs/legacy/isaac/*.yaml` (current setup: `configs/current/`), loaded via `IsaacNext: isaaclab/tendons/parameter_loader.py`.
+`configs/legacy/isaac/*.yaml` (current setup: `configs/current/`), loaded via `forrest_tendons/parameter_loader.py`.
 
 ## 6. Repo map
 
 Profile names: `isaac` (was `default`), `hardware` (was `figure1`), `proposed` (was `j5_20mm`); each builds
 `models/<name>.xml`. Validation now: `forrest-check-tendons` and `forrest-compare-tendons` (docs/testing.md).
-The analytic model is imported from the sibling IsaacNext checkout (branch feature/full-model) via
-`forrest_mujoco.tendons.analytic`; the old copy in `src/isaaclab` is gone.
+The analytic model is the `forrest_tendons` package (`tendons/` at the root of the Forrest repository, extracted
+from IsaacNext feature/full-model with history); `forrest_mujoco.config.load_tendons` reads a profile's tendons.
 
 
 | Concern | Location |
 |---|---|
-| Analytic model (torch, TorchScript) | `IsaacNext: isaaclab/tendons/models/analytic/` — `geometry/kinematics.py` (Isaac joint angles → θ, q, θ̂ with per-tendon offsets and `joint_directions`), `geometry/shared.py` (all auxiliary φ, x, h), `geometry/{gst,dft,kft,edt1,edt2}.py` (state selection + Δl), `spring_energy.py`, `analytic_energy_model.py`, `jit_model.py` |
-| Same model in JAX | `IsaacNext: isaaclab/tendons/models/analytic_jax/` — must stay numerically identical to the torch version; mirror any change in both |
+| Analytic model (torch, TorchScript) | `tendons/src/forrest_tendons/models/analytic/` — `geometry/kinematics.py` (Isaac joint angles → θ, q, θ̂ with per-tendon offsets and `joint_directions`), `geometry/shared.py` (all auxiliary φ, x, h), `geometry/{gst,dft,kft,edt1,edt2}.py` (state selection + Δl), `spring_energy.py`, `analytic_energy_model.py`, `jit_model.py` |
+| Same model in JAX | not carried over: IsaacNext's `analytic_jax/` had no users and is not maintained |
 | Index constants | `models/analytic*/indices.py` (`I_THETA_*`, `I_Q_*`, `I_RADIUS_*`, `I_TENDON_SECTION_LENGTH_*`, `I_TENDON_TANGENCY_ANGLE_*`) |
-| Torques into the sim | `IsaacNext: isaaclab/tendons/torque_mapper.py`, `manager.py`, `plugin/action_term.py` |
+| Torques into the sim | `forrest_tendons/torque_mapper.py` (Isaac link torques); Isaac's `manager.py`, `plugin/action_term.py` stay with the Isaac extension |
 | Native MuJoCo tendons | `src/forrest_mujoco/tendons/builder.py (forrest-build-model)` → `models/hardware.xml` (recommended; `models/isaac.xml` = team `default` profile); runtime state switch `src/forrest_mujoco/sim/tendon_switch.py`; sim `forrest-sim`; full explanation `docs/native_tendons.md` |
 | Parameter profiles | `configs/current/` (proposed robot, topic files), `configs/legacy/isaac/` (team), `configs/legacy/hardware/` (default + Figure-1 attachments + derived rest lengths); `forrest-derive-rest-lengths` |
 | Start pose | `src/forrest_mujoco/sim/start_pose.py` (Isaac `init_state`: j5 −19.9°, j6 +25°, pantograph 0); keyframe `isaac_init` |
@@ -232,7 +232,7 @@ The analytic model is imported from the sibling IsaacNext checkout (branch featu
   so length and moment arms stay continuous.
 
 ## 6b. Hardware geometry: pulleys are real parts, read them from the CAD
-The pulleys exist on the robot and are in the leg meshes (`../humanoid_robot_models/forrest_urdf/meshes`,
+The pulleys exist on the robot and are in the leg meshes (`../models/complex/meshes`,
 full resolution; `meshes_decimated` is what the MJCF loads). **Never choose, tune or "dimension" a
 pulley radius**. Measure it with `tools/measure_pulley_profiles.py (archived in git history)`, which cuts the STL with a half-plane
 through the joint axis. A groove is a rectangular notch between flanges, and its bottom is the wrap radius.

@@ -20,7 +20,9 @@ pytest                 # everything, several minutes on a laptop CPU
 
 Markers:
 - `slow`: runs the simulation.
-- `analytic`: needs the IsaacNext git checkout next to this repository (any branch). Skipped when it's missing.
+- `analytic`: compares the native tendons with the analytic model (`forrest_tendons`).
+- `meshes`: loads a robot model. Tests with `meshes`, `analytic` or `slow` are skipped until the decimated meshes
+  exist (`forrest-decimate-meshes`).
 
 ROS users: `unset PYTHONPATH` first (see getting-started.md).
 

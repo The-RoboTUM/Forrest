@@ -27,8 +27,8 @@ network (`policy.pt`) plus that file.
 
 | module | responsibility |
 |---|---|
-| `paths.py` | where everything is: repository folders, sibling checkouts, profile → model mapping, resolving paths from old or foreign run configs |
-| `config.py` | loads parameter profiles (YAML with `includes`), without Isaac Lab |
+| `paths.py` | where everything is: this folder, the shared robot description (`../models/complex`), profile → model mapping, resolving paths from old or foreign run configs |
+| `config.py` | loads parameter profiles (YAML with `includes`); `load_tendons` reads their `tendons:` section through forrest_tendons |
 | `sim/start_pose.py` | Isaac's initial state, shared by every tool so all runs start identically |
 | `sim/tendon_switch.py` | picks each switched tendon's active cable version (states A–D) on the CPU |
 | `sim/motors.py` | datasheet models of the real actuators (HEJ 90, HEJ 70 differential, AK10-9) |
@@ -36,14 +36,13 @@ network (`policy.pt`) plus that file.
 | `rl/env.py` | `ForrestEnv` and `EnvCfg`: the locomotion task as an RSL-RL `VecEnv`. Every reward term is documented at the top of the file |
 | `rl/symmetry.py` | left/right mirror maps for symmetry augmentation and the mirror loss |
 | `rl/checkpoint.py` | finds and loads policies and their `env_cfg.json` (actor only: no RSL-RL or GPU needed) |
-| `tendons/analytic.py` | imports the analytic tendon model from the IsaacNext checkout |
 | `tendons/builder.py` | builds a native-tendon model from the robot scene and a profile, and fits it to the analytic model |
 | `tendons/comparison.py` | runs native and analytic tendons on the same robot (scenarios, viewer, plots) |
 | `tendons/validation.py` | the pass/fail tendon checks |
 | `cli/` | thin command-line front ends, installed as `forrest-*` commands |
 
 Dependencies point one way: `cli` → `rl` → `sim` → `config`/`paths`. `tendons` uses `sim` and the analytic
-model. Nothing in `sim` or `rl` imports IsaacNext, so training doesn't need it.
+model (`forrest_tendons`, the repository's `tendons/` folder). Nothing in `sim` or `rl` imports `forrest_tendons`.
 
 ## Conventions
 
@@ -68,7 +67,7 @@ model. Nothing in `sim` or `rl` imports IsaacNext, so training doesn't need it.
 | parameter distributions for robust training | `configs/current/sim2real.yaml` |
 | actuator gains, effort and speed limits (Isaac model) | `configs/current/actuators.yaml` |
 | tendon parameters, pulleys, attachments | `configs/current/tendons.yaml`, then `forrest-build-model` and `forrest-check-tendons` |
-| the robot itself (links, joints, meshes) | `humanoid_robot_models`, then rebuild the models |
+| the robot itself (links, joints, meshes) | `../models/complex` (see its README), then rebuild the models |
 
 ---
 ← [Getting started](getting-started.md) · [README](../README.md) · Next: [Training](training.md) →

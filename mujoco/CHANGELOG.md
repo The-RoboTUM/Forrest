@@ -2,6 +2,19 @@
 
 ## 0.2.0 (unreleased)
 
+### Moved into the Forrest repository
+- **This is now `mujoco/` in the Forrest repository** (imported from forrest-mujoco `jovan` with its history).
+  No sibling checkouts any more: the robot description comes from `../models/complex` (URDF, MJCF scene, meshes),
+  the analytic tendon model from `../tendons` (package `forrest_tendons`, a dependency).
+- **`tendons/analytic.py` and `ISAACNEXT_DIR` are gone.** The tendon tools import `forrest_tendons`;
+  `config.load_tendons` reads a profile's `tendons:` section (strictly: unknown keys raise). Rebuilt models and the
+  `forrest-check-tendons` table are identical to before.
+- **`FORREST_ROBOT_MODELS`** now points at a folder laid out like `models/complex` (was `humanoid_robot_models`).
+- **`forrest-decimate-meshes`** defaults to `models/complex/meshes -> models/complex/meshes_decimated`; the
+  decimated meshes are generated during setup, not tracked.
+- **CI** moved to the repository root (`.github/workflows/ci.yml`) and now generates the meshes, so the model tests
+  run there too.
+
 ### Fixed
 - **KFT spool constraint is near-rigid** (`solimp 0.9999`). Before, the virtual spool slid up to 7.5 mm under
   load, and the knee lagged the winch by up to 30°. All policies trained before this fix used the soft
