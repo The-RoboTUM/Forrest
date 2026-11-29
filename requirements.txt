@@ -1,2 +1,3 @@
-tendons[viz,dev]
-
+-e ./tendons[viz,dev]
+-e ./mujoco[mesh,dev]
+torch
