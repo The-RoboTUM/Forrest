@@ -1,0 +1,60 @@
+# Forrest, current setup: parameter distributions for robust (sim-to-real) training, `sim2real: true` in
+# training.yaml. Every robot gets its own draw of each parameter, redrawn at every episode reset.
+#
+# Each value is a number (fixed), {mean, std, min, max} (normal, clipped) or {uniform: [lo, hi]}.
+# Means: current model / datasheet values. Spreads: PLACEHOLDERS until system identification delivers measured ones.
+
+sim2real:
+  motors:                     # only with motor_model: hardware_v1
+    hej90:                    # hip roll
+      peak: {mean: 140.0, std: 8.0, min: 110.0}         # N*m
+      cont: {mean: 75.0, std: 5.0, min: 55.0}           # N*m
+      no_load_speed: {mean: 10.4, std: 0.3}             # rad/s at 48 V
+      friction: {mean: 1.5, std: 0.4, min: 0.0}         # N*m at the joint
+      armature: 0.045                                   # kg*m^2 at the joint
+      tau_th: {mean: 21.0, std: 4.0, min: 5.0}          # s
+    ak10_9:                   # knee winch
+      peak: {mean: 53.0, std: 4.0, min: 40.0}           # N*m
+      cont: {mean: 18.0, std: 1.5, min: 12.0}           # N*m
+      no_load_speed: {mean: 33.5, std: 1.0}             # rad/s
+      friction: {mean: 0.5, std: 0.15, min: 0.0}        # N*m at the joint
+      armature: 0.0081                                  # kg*m^2 at the joint
+      tau_th: {mean: 20.0, std: 5.0, min: 5.0}          # s, winding thermal time constant
+    hej70:                    # hip swing + lateral (differential pair)
+      peak: {mean: 63.0, std: 5.0, min: 45.0}
+      cont: {mean: 27.0, std: 2.0, min: 18.0}
+      no_load_speed: {mean: 17.8, std: 0.5}
+      friction: {mean: 1.0, std: 0.3, min: 0.0}
+      armature: 0.0112
+      tau_th: {mean: 12.0, std: 3.0, min: 3.0}
+    kp_scale: {mean: 1.0, std: 0.08, min: 0.6}          # PD gain error of the drives, per joint
+    kd_scale: {mean: 1.0, std: 0.08, min: 0.6}
+
+  joints:                     # passive leg joints (j3-j6, j4 pulley, pantograph links)
+    passive_damping: {mean: 0.1, std: 0.03, min: 0.0}   # N*m*s/rad
+    passive_friction: {uniform: [0.0, 0.1]}             # N*m
+
+  tendons:                    # per cable and leg; rest_offset shifts the rest length (m)
+    gst:  {stiffness: {mean: 38100.0, std: 3800.0, min: 15000.0}, rest_offset: {mean: 0.0, std: 0.002}}
+    dft:  {stiffness: {mean: 100000.0, std: 20000.0, min: 30000.0}, rest_offset: {mean: 0.0, std: 0.002}}
+    kft:  {stiffness: {mean: 100000.0, std: 20000.0, min: 30000.0}, rest_offset: {mean: 0.0, std: 0.002}}
+    edt1: {stiffness: {mean: 100000.0, std: 20000.0, min: 30000.0}, rest_offset: {mean: 0.0, std: 0.002}}
+    edt2: {stiffness: {mean: 100000.0, std: 20000.0, min: 30000.0}, rest_offset: {mean: 0.0, std: 0.002}}
+
+  contact:
+    foot_friction: {uniform: [0.6, 1.4]}
+
+  body:
+    mass_scale: {mean: 1.0, std: 0.05, min: 0.8, max: 1.2}   # every body, independently
+    torso_com: {std: [0.03, 0.03, 0.006]}                    # m, offset of the torso centre of mass
+
+  sensors:                    # noise levels (used while training); fixed values, not drawn per robot
+    lin_vel_noise: 0.25       # m/s, uniform +-
+    lin_vel_bias: 0.1         # m/s, per episode
+    ang_vel_noise: 0.2        # rad/s
+    gravity_noise: 0.05
+    joint_pos_noise: 0.01     # rad
+    joint_vel_noise: 1.5      # rad/s
+    contact_flip_prob: 0.02
+    obs_delay_steps: 1
+    action_delay_steps: 1

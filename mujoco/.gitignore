@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# run output
+logs/
+outputs/
+policies/*/videos/
+*.pt
+!policies/*/policy.pt
+collected_data/
+*.stats
+
+# MuJoCo dumps
+MUJOCO_LOG.TXT
+MJMODEL.TXT
+
+# exported IsaacNext tendon code (forrest_mujoco/tendons/analytic.py)
+.cache/

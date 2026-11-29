@@ -1,0 +1,210 @@
+<?xml version="1.0" ?>
+<mujoco model="forrest_isaac">
+  <compiler angle="radian" meshdir="../meshes"/>
+  <option timestep="0.002" integrator="RK4"/>
+  <visual>
+    <headlight ambient="0.4 0.4 0.4" diffuse="0.8 0.8 0.8" specular="0.1 0.1 0.1"/>
+  </visual>
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="512"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.1 0.2 0.3" rgb2="0.2 0.3 0.4" width="300" height="300" mark="edge" markrgb="0.2 0.3 0.4"/>
+    <material name="grid" texture="grid" texrepeat="1 1" texuniform="true" reflectance="0.2"/>
+    <material name="silver" rgba="0.7 0.7 0.7 1.0"/>
+    <material name="mat_0" rgba="1.0 1.0 1.0 1.0"/>
+    <mesh name="base_assy_v2_1" file="base_assy_v2_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="cube_axial_assy_1" file="cube_axial_assy_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="cube_axial_assy_2" file="cube_axial_assy_2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="differential_cage_assy_small_motor_1" file="differential_cage_assy_small_motor_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="differential_cage_assy_small_motor_2" file="differential_cage_assy_small_motor_2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="knee_motor_winch_big_motor_1" file="knee_motor_winch_big_motor_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="knee_motor_winch_big_motor_2" file="knee_motor_winch_big_motor_2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="main_gst_pully_assy_1" file="main_gst_pully_assy_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="main_gst_pully_assy_2" file="main_gst_pully_assy_2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="outside_hip_v2_assy_axial_1" file="outside_hip_v2_assy_axial_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="outside_hip_v2_assy_axial_left_1" file="outside_hip_v2_assy_axial_left_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="s12_front_assy_1" file="s12_front_assy_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="s12_front_assy_2" file="s12_front_assy_2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="s12p_pantograph_spring_assy_bot_1" file="s12p_pantograph_spring_assy_bot_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="s12p_pantograph_spring_assy_bot_2" file="s12p_pantograph_spring_assy_bot_2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="s12p_pantograph_spring_assy_top_1" file="s12p_pantograph_spring_assy_top_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="s12p_pantograph_spring_assy_top_2" file="s12p_pantograph_spring_assy_top_2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="s23_assy_1" file="s23_assy_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="s23_assy_2" file="s23_assy_2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="s34_foot_connector_assy_1" file="s34_foot_connector_assy_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="s34_foot_connector_assy_2" file="s34_foot_connector_assy_2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="s45_digit_assy_1" file="s45_digit_assy_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="s45_digit_assy_2" file="s45_digit_assy_2.stl" scale="0.001 0.001 0.001"/>
+  </asset>
+  <worldbody>
+    <light name="spotlight" mode="targetbody" target="base_assy_v2_1" diffuse="0.9 0.9 0.9" specular="0.3 0.3 0.3" pos="0 -4 4" dir="0 1 -1"/>
+    <body name="base_assy_v2_1" pos="0 0 0">
+      <inertial pos="-0.0001503031153363996 0.00036350346326515437 0.08498202069201932" mass="14.989419" fullinertia="0.134148 0.14596 0.145475 -0.000016 -0.000125 -0.000392"/>
+      <geom type="mesh" mesh="base_assy_v2_1" material="mat_0" contype="0" conaffinity="0" group="1"/>
+      <geom type="mesh" mesh="base_assy_v2_1" contype="64" conaffinity="51"/>
+      <body name="differential_cage_assy_small_motor_1" pos="5.3379523023977525e-15 -0.09499999999999943 -0.011549999999999894">
+        <joint name="r0_acetabulofemoral_roll" type="hinge" pos="0 0 0" axis="1.0457337374836038e-28 -3.4555691641458005e-15 -0.9999999999999968" range="-3.14159 3.14159" limited="true"/>
+        <inertial pos="-1.77969907343002e-05 -9.045665650270207e-07 -0.07085578803512524" mass="6.284403" fullinertia="0.006363 0.049562 0.048119 -0.000008 -0.000007 0"/>
+        <geom type="mesh" mesh="differential_cage_assy_small_motor_1" pos="-5.3379523023977525e-15 0.09499999999999943 0.011549999999999894" material="mat_0" contype="0" conaffinity="0" group="1"/>
+        <geom type="mesh" mesh="differential_cage_assy_small_motor_1" pos="-5.3379523023977525e-15 0.09499999999999943 0.011549999999999894" contype="4" conaffinity="43"/>
+        <body name="cube_axial_assy_1" pos="-4.694022948115162e-15 -1.0685896612017132e-15 -0.07500000000000022">
+          <joint name="r1_acetabulofemoral_lateral" type="hinge" pos="0 0 0" axis="0.9999999999999993 3.021923759075917e-14 4.7739590058881676e-15" range="-3.14159 3.14159" limited="true"/>
+          <inertial pos="-1.7975657455900842e-17 2.0539125955565396e-14 1.3877787807814457e-17" mass="0.128823" fullinertia="0.000039 0.000031 0.00004 0 -0 0"/>
+          <geom type="mesh" mesh="cube_axial_assy_1" pos="-6.439293542825908e-16 0.0950000000000005 0.08655000000000011" material="mat_0" contype="0" conaffinity="0" group="1"/>
+          <geom type="mesh" mesh="cube_axial_assy_1" pos="-6.439293542825908e-16 0.0950000000000005 0.08655000000000011" contype="16" conaffinity="107"/>
+          <body name="outside_hip_v2_assy_axial_1" pos="5.689063777318716e-16 -0.020000000000000018 6.938893903907228e-17">
+            <joint name="r2_pseudo_acetabulofemoral_flexion" type="hinge" pos="0 0 0" axis="2.866735999653607e-14 -1.0 1.224646534450769e-16" range="-3.14159 3.14159" limited="true"/>
+            <inertial pos="0.016508472508961522 -0.05912124323631107 -0.05031867042237634" mass="4.384825" fullinertia="0.058176 0.047568 0.02411 -0.000103 0.010625 0.000667"/>
+            <geom type="mesh" mesh="outside_hip_v2_assy_axial_1" pos="-1.2128357320144624e-15 0.11500000000000052 0.08655000000000004" material="mat_0" contype="0" conaffinity="0" group="1"/>
+            <geom type="mesh" mesh="outside_hip_v2_assy_axial_1" pos="-1.2128357320144624e-15 0.11500000000000052 0.08655000000000004" contype="16" conaffinity="107"/>
+            <body name="s12_front_assy_1" pos="0.057303898630090375 -0.060499999999998305 -0.3249865584940286">
+              <joint name="r3f_femorotibial_front" type="hinge" pos="0 0 0" axis="2.866735957302188e-14 -1.0 1.2246460637199335e-16" range="-1.570796 0.349066" limited="true"/>
+              <inertial pos="-0.1359183254115593 -7.305000821977714e-05 -0.19410419105694238" mass="0.623051" fullinertia="0.00931 0.013807 0.004673 -0.000001 -0.006445 -0.000002"/>
+              <geom type="mesh" mesh="s12_front_assy_1" pos="-0.05730389863009159 0.17549999999999882 0.41153655849402865" material="mat_0" contype="0" conaffinity="0" group="1"/>
+              <geom type="mesh" mesh="s12_front_assy_1" pos="-0.05730389863009159 0.17549999999999882 0.41153655849402865" contype="16" conaffinity="107"/>
+              <body name="main_gst_pully_assy_1" pos="-0.26485355911817976 -7.577272143066693e-15 -0.3773242534246018">
+                <joint name="r4p_intertarsal_pulley" type="hinge" pos="0 0 0" axis="2.8448286305130774e-14 -1.0000000000000002 1.924345635678534e-16" range="-3.14159 3.14159" limited="true"/>
+                <inertial pos="-0.022041437284501864 0.00027648032208513196 0.023116523588410764" mass="0.065806" fullinertia="0.000089 0.000141 0.000054 0 0.000017 -0"/>
+                <geom type="mesh" mesh="main_gst_pully_assy_1" pos="0.20754966048808815 0.1755000000000064 0.7888608119186304" material="mat_0" contype="0" conaffinity="0" group="1"/>
+                <geom type="mesh" mesh="main_gst_pully_assy_1" pos="0.20754966048808815 0.1755000000000064 0.7888608119186304" contype="16" conaffinity="107"/>
+              </body>
+              <body name="s23_assy_1" pos="-0.2648535591181801 -7.605027718682322e-15 -0.3773242534246008">
+                <joint name="r4f_intertarsal_front" type="hinge" pos="0 0 0" axis="2.8448286305130774e-14 -1.0000000000000002 1.924345635678534e-16" range="-0.280457 1.604499" limited="true"/>
+                <inertial pos="0.021043692805060188 0.0009596843990419268 -0.1296103838956787" mass="0.389912" fullinertia="0.009134 0.009312 0.00041 0.000003 0.001517 -0.000021"/>
+                <geom type="mesh" mesh="s23_assy_1" pos="0.2075496604880885 0.17550000000000643 0.7888608119186294" material="mat_0" contype="0" conaffinity="0" group="1"/>
+                <geom type="mesh" mesh="s23_assy_1" pos="0.2075496604880885 0.17550000000000643 0.7888608119186294" contype="16" conaffinity="107"/>
+                <site name="s23_assy_1_s23_assy_1_virtual_site2" pos="-0.022910119050248312 -0.015000000000000568 0.13811273093058196" size="0.01"/>
+                <body name="s34_foot_connector_assy_1" pos="0.05842080357813567 1.4710455076283324e-15 -0.3521874638729877">
+                  <joint name="r5_metatarsophalangeal" type="hinge" pos="0 0 0" axis="-2.851351519749249e-14 1.0 -2.786756571811366e-16" range="-0.349066 0.349066" limited="true"/>
+                  <inertial pos="0.011501334106034211 0.000532553123250179 -0.06596250410485704" mass="0.315969" fullinertia="0.001215 0.001237 0.000146 -0.000005 0.000176 0.000024"/>
+                  <geom type="mesh" mesh="s34_foot_connector_assy_1" pos="0.14912885690995284 0.17550000000000496 1.1410482757916172" material="mat_0" contype="0" conaffinity="0" group="1"/>
+                  <geom type="mesh" mesh="s34_foot_connector_assy_1" pos="0.14912885690995284 0.17550000000000496 1.1410482757916172" contype="16" conaffinity="107"/>
+                  <body name="s45_digit_assy_1" pos="0.02781943027530283 8.326672684688674e-16 -0.16770831612999304">
+                    <joint name="r6_interphalangeal" type="hinge" pos="0 0 0" axis="-2.846751642482072e-14 0.999999999999999 -2.7104538768334915e-16" range="-0.785398 2.617994" limited="true"/>
+                    <inertial pos="0.04689745626911092 -0.00026957635615257325 -0.008783739324710105" mass="0.270223" fullinertia="0.00006 0.000292 0.000311 -0.000001 -0.000004 0.000001"/>
+                    <geom type="mesh" mesh="s45_digit_assy_1" pos="0.12130942663465001 0.17550000000000412 1.3087565919216102" material="mat_0" contype="0" conaffinity="0" group="1"/>
+                    <geom type="mesh" mesh="s45_digit_assy_1" pos="0.12130942663465001 0.17550000000000412 1.3087565919216102" contype="16" conaffinity="107"/>
+                  </body>
+                </body>
+              </body>
+            </body>
+            <body name="s12p_pantograph_spring_assy_top_1" pos="0.03299315375671922 -0.060499999999999055 -0.18711347307231949">
+              <joint name="r3b_femorotibial_back" type="hinge" pos="0 0 0" axis="2.866735957302188e-14 -1.0 1.2246460637199335e-16" range="-1.396263 0.523599" limited="true"/>
+              <inertial pos="-0.10003040802919763 -7.042601081316824e-05 -0.14371566772177113" mass="0.476412" fullinertia="0.003236 0.004731 0.001616 0.000001 -0.002182 0.000002"/>
+              <geom type="mesh" mesh="s12p_pantograph_spring_assy_top_1" pos="-0.032993153756720434 0.17549999999999957 0.27366347307231953" material="mat_0" contype="0" conaffinity="0" group="1"/>
+              <geom type="mesh" mesh="s12p_pantograph_spring_assy_top_1" pos="-0.032993153756720434 0.17549999999999957 0.27366347307231953" contype="16" conaffinity="107"/>
+              <body name="s12p_pantograph_spring_assy_bot_1" pos="-0.18199972814756307 -5.162537064506978e-15 -0.2607687652964086">
+                <joint name="rp1_pantograph" type="slide" pos="0 0 0" axis="-0.573614122562821 -1.6499024360218023e-14 -0.8191256548274446" range="0 0.07" limited="true"/>
+                <inertial pos="-0.023459855019178022 6.140772397963956e-05 -0.03353877208261202" mass="0.367932" fullinertia="0.000975 0.001405 0.000517 -0 -0.000628 -0"/>
+                <geom type="mesh" mesh="s12p_pantograph_spring_assy_bot_1" pos="0.14900657439084264 0.17550000000000474 0.5344322383687281" material="mat_0" contype="0" conaffinity="0" group="1"/>
+                <geom type="mesh" mesh="s12p_pantograph_spring_assy_bot_1" pos="0.14900657439084264 0.17550000000000474 0.5344322383687281" contype="16" conaffinity="107"/>
+                <site name="s12p_pantograph_spring_assy_bot_1_s23_assy_1_virtual_site1" pos="-0.08145320514749418 -0.015000000000002262 -0.11631584261931938" size="0.01"/>
+              </body>
+            </body>
+            <body name="knee_motor_winch_big_motor_1" pos="2.0499413257614615e-15 -0.07044999999999998 -2.3592239273284576e-16">
+              <joint name="r8_knee_flexor" type="hinge" pos="0 0 0" axis="-2.8646724183468283e-14 1.0000000000000002 -1.188259779820102e-16" range="-3.14159 3.14159" limited="true"/>
+              <inertial pos="-0.0005125691088929758 0.006601198693391319 -2.500520381169824e-05" mass="0.301948" fullinertia="0.000139 0.000262 0.000135 0 0.000001 0"/>
+              <geom type="mesh" mesh="knee_motor_winch_big_motor_1" pos="-3.2627770577759237e-15 0.1854500000000005 0.08655000000000028" material="mat_0" contype="0" conaffinity="0" group="1"/>
+              <geom type="mesh" mesh="knee_motor_winch_big_motor_1" pos="-3.2627770577759237e-15 0.1854500000000005 0.08655000000000028" contype="16" conaffinity="107"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="differential_cage_assy_small_motor_2" pos="-4.3076653355456073e-16 0.09500000000000046 -0.011549999999999994">
+        <joint name="l0_acetabulofemoral_roll" type="hinge" pos="0 0 0" axis="1.0555944987988664e-28 -3.4555691641458013e-15 -0.9999999999999998" range="-3.14159 3.14159" limited="true"/>
+        <inertial pos="-1.780152135922631e-05 -8.105289398263604e-07 -0.07085578803512528" mass="6.284403" fullinertia="0.006364 0.049561 0.048119 0.00022 -0.000007 0"/>
+        <geom type="mesh" mesh="differential_cage_assy_small_motor_2" pos="4.3076653355456073e-16 -0.09500000000000046 0.011549999999999994" material="mat_0" contype="0" conaffinity="0" group="1"/>
+        <geom type="mesh" mesh="differential_cage_assy_small_motor_2" pos="4.3076653355456073e-16 -0.09500000000000046 0.011549999999999994" contype="8" conaffinity="23"/>
+        <body name="cube_axial_assy_2" pos="2.5091040356528535e-16 0.0 -0.07500000000000008">
+          <joint name="l1_acetabulofemoral_lateral" type="hinge" pos="0 0 0" axis="-0.9999860438196885 0.005283196556010714 -4.765479018153462e-15" range="-3.14159 3.14159" limited="true"/>
+          <inertial pos="8.832795906254288e-17 2.0622392682412283e-14 5.551115123125783e-17" mass="0.128823" fullinertia="0.000039 0.000031 0.00004 -0 -0 -0"/>
+          <geom type="mesh" mesh="cube_axial_assy_2" pos="1.7985612998927537e-16 -0.09500000000000046 0.08655000000000007" material="mat_0" contype="0" conaffinity="0" group="1"/>
+          <geom type="mesh" mesh="cube_axial_assy_2" pos="1.7985612998927537e-16 -0.09500000000000046 0.08655000000000007" contype="32" conaffinity="87"/>
+          <body name="outside_hip_v2_assy_axial_left_1" pos="0.0001056639311202216 0.01999972087639386 5.551115123125783e-17">
+            <joint name="l2_pseudo_acetabulofemoral_flexion" type="hinge" pos="0 0 0" axis="-0.005283196556010708 -0.9999860438196875 -3.0611775230095673e-16" range="-3.14159 3.14159" limited="true"/>
+            <inertial pos="0.01683867256797331 0.05903311496358418 -0.05032681725592067" mass="4.384823" fullinertia="0.058163 0.047561 0.024117 0.000047 0.01061 -0.000726"/>
+            <geom type="mesh" mesh="outside_hip_v2_assy_axial_left_1" pos="-0.00010566393112004174 -0.11499972087639432 0.08655000000000002" material="mat_0" contype="0" conaffinity="0" group="1"/>
+            <geom type="mesh" mesh="outside_hip_v2_assy_axial_left_1" pos="-0.00010566393112004174 -0.11499972087639432 0.08655000000000002" contype="32" conaffinity="87"/>
+            <body name="s12_front_assy_2" pos="0.057739733909272374 0.060195789739961314 -0.3249659059434831">
+              <joint name="l3f_femorotibial_front" type="hinge" pos="0 0 0" axis="-0.00528319655601071 -0.9999860438196878 -3.0611775230095643e-16" range="-1.570796 0.349066" limited="true"/>
+              <inertial pos="-0.13584692204791626 0.0006446649795529558 -0.19415311401578844" mass="0.623051" fullinertia="0.009315 0.013807 0.004668 0.000023 -0.006443 0.000032"/>
+              <geom type="mesh" mesh="s12_front_assy_2" pos="-0.057845397840392415 -0.17519551061635563 0.41151590594348314" material="mat_0" contype="0" conaffinity="0" group="1"/>
+              <geom type="mesh" mesh="s12_front_assy_2" pos="-0.057845397840392415 -0.17519551061635563 0.41151590594348314" contype="32" conaffinity="87"/>
+              <body name="main_gst_pully_assy_2" pos="-0.2647139970530671 0.0013985555960529805 -0.3774195858807983">
+                <joint name="l4p_intertarsal_pulley" type="hinge" pos="0 0 0" axis="-0.005283196556011027 -0.9999860438196878 -2.3577987749069704e-16" range="-3.14159 3.14159" limited="true"/>
+                <inertial pos="-0.02204799021467846 0.00039296967241087 0.02310858637127544" mass="0.065806" fullinertia="0.000089 0.000141 0.000054 0 0.000017 -0"/>
+                <geom type="mesh" mesh="main_gst_pully_assy_2" pos="0.2068685992126747 -0.1765940662124086 0.7889354918242815" material="mat_0" contype="0" conaffinity="0" group="1"/>
+                <geom type="mesh" mesh="main_gst_pully_assy_2" pos="0.2068685992126747 -0.1765940662124086 0.7889354918242815" contype="32" conaffinity="87"/>
+              </body>
+              <body name="s23_assy_2" pos="-0.26471399705306736 0.0013985555960529805 -0.3774195858807989">
+                <joint name="l4f_intertarsal_front" type="hinge" pos="0 0 0" axis="-0.005283196556011027 -0.9999860438196878 -2.3577987749069704e-16" range="-0.280457 1.604499" limited="true"/>
+                <inertial pos="0.0210951317526826 0.0008482465098979264 -0.12960279900063953" mass="0.389912" fullinertia="0.009133 0.009312 0.000411 0.000005 0.00152 -0.000029"/>
+                <geom type="mesh" mesh="s23_assy_2" pos="0.20686859921267495 -0.1765940662124086 0.788935491824282" material="mat_0" contype="0" conaffinity="0" group="1"/>
+                <geom type="mesh" mesh="s23_assy_2" pos="0.20686859921267495 -0.1765940662124086 0.788935491824282" contype="32" conaffinity="87"/>
+                <site name="s23_assy_2_s23_assy_2_virtual_site2" pos="-0.02303877068712082 -0.01487848929293037 0.1381044735031658" size="0.01"/>
+                <body name="s34_foot_connector_assy_2" pos="0.05854678298388874 -0.00030931847913054367 -0.3521664074330705">
+                  <joint name="l5_metatarsophalangeal" type="hinge" pos="0 0 0" axis="0.0052831965560109564 0.9999860438196865 1.495398266855966e-16" range="-0.349066 0.349066" limited="true"/>
+                  <inertial pos="0.011527734997269973 0.0004716564159362724 -0.06595835893114055" mass="0.315969" fullinertia="0.001215 0.001238 0.000146 -0.000004 0.000176 0.000023"/>
+                  <geom type="mesh" mesh="s34_foot_connector_assy_2" pos="0.1483218162287862 -0.17628474773327807 1.1411018992573525" material="mat_0" contype="0" conaffinity="0" group="1"/>
+                  <geom type="mesh" mesh="s34_foot_connector_assy_2" pos="0.1483218162287862 -0.17628474773327807 1.1411018992573525" contype="32" conaffinity="87"/>
+                  <body name="s45_digit_assy_2" pos="0.027879420468519087 -0.00014729451387149317 -0.16769828925384256">
+                    <joint name="l6_interphalangeal" type="hinge" pos="0 0 0" axis="0.005283196556010972 0.9999860438196865 9.401367952002079e-17" range="-0.785398 2.617994" limited="true"/>
+                    <inertial pos="0.0468985369167626 -0.0005173577652122785 -0.008766853965893162" mass="0.270223" fullinertia="0.00006 0.000292 0.000311 0 -0.000004 0.000001"/>
+                    <geom type="mesh" mesh="s45_digit_assy_2" pos="0.12044239576026712 -0.17613745321940658 1.308800188511195" material="mat_0" contype="0" conaffinity="0" group="1"/>
+                    <geom type="mesh" mesh="s45_digit_assy_2" pos="0.12044239576026712 -0.17613745321940658 1.308800188511195" contype="32" conaffinity="87"/>
+                  </body>
+                </body>
+              </body>
+            </body>
+            <body name="s12p_pantograph_spring_assy_top_2" pos="0.03337969126542781 0.06032449042953156 -0.18710158220988454">
+              <joint name="l3b_femorotibial_back" type="hinge" pos="0 0 0" axis="-0.00528319655601071 -0.9999860438196878 -3.0611775230095643e-16" range="-1.396263 0.523599" limited="true"/>
+              <inertial pos="-0.1004844966440947 0.0006013137494561005 -0.14339729772552579" mass="0.476412" fullinertia="0.003218 0.004731 0.001634 0.000007 -0.002188 0.00001"/>
+              <geom type="mesh" mesh="s12p_pantograph_spring_assy_top_2" pos="-0.03348535519654785 -0.17532421130592588 0.27365158220988456" material="mat_0" contype="0" conaffinity="0" group="1"/>
+              <geom type="mesh" mesh="s12p_pantograph_spring_assy_top_2" pos="-0.03348535519654785 -0.17532421130592588 0.27365158220988456" contype="32" conaffinity="87"/>
+              <body name="s12p_pantograph_spring_assy_bot_2" pos="-0.18215640420651671 0.000962381518529426 -0.26065756890672803">
+                <joint name="lp1_pantograph" type="slide" pos="0 0 0" axis="-0.5715286844857773 0.003019540518788967 -0.820576532192469" range="0 0.07" limited="true"/>
+                <inertial pos="-0.0234104775640554 6.227529958585665e-05 -0.033573255178024786" mass="0.367932" fullinertia="0.000977 0.001405 0.000515 0.000002 -0.000627 0.000004"/>
+                <geom type="mesh" mesh="s12p_pantograph_spring_assy_bot_2" pos="0.14867104900996886 -0.1762865928244553 0.5343091511166126" material="mat_0" contype="0" conaffinity="0" group="1"/>
+                <geom type="mesh" mesh="s12p_pantograph_spring_assy_bot_2" pos="0.14867104900996886 -0.1762865928244553 0.5343091511166126" contype="32" conaffinity="87"/>
+                <site name="s12p_pantograph_spring_assy_bot_2_s23_assy_2_virtual_site1" pos="-0.08123632088982691 -0.014571015904977058 -0.11652186720450364" size="0.01"/>
+              </body>
+            </body>
+            <body name="knee_motor_winch_big_motor_2" pos="0.00037220115706547836 0.07044900915820373 -1.5265566588595902e-16">
+              <joint name="l8_knee_flexor" type="hinge" pos="0 0 0" axis="0.005283196556008978 0.999986043819688 1.0118353082863068e-14" range="-3.14159 3.14159" limited="true"/>
+              <inertial pos="-0.0005250235926480257 -0.006598516980647617 -0.00015198823805949446" mass="0.301948" fullinertia="0.000139 0.000262 0.000135 0.000001 0.000001 -0"/>
+              <geom type="mesh" mesh="knee_motor_winch_big_motor_2" pos="-0.0004778650881855201 -0.18544873003459805 0.08655000000000017" material="mat_0" contype="0" conaffinity="0" group="1"/>
+              <geom type="mesh" mesh="knee_motor_winch_big_motor_2" pos="-0.0004778650881855201 -0.18544873003459805 0.08655000000000017" contype="32" conaffinity="87"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <equality>
+    <connect name="close_s23_assy_1_virtual" body1="s12p_pantograph_spring_assy_bot_1" body2="s23_assy_1" site1="s12p_pantograph_spring_assy_bot_1_s23_assy_1_virtual_site1" site2="s23_assy_1_s23_assy_1_virtual_site2" anchor="-0.022910119050248312 -0.015000000000000568 0.13811273093058196"/>
+    <connect name="close_s23_assy_2_virtual" body1="s12p_pantograph_spring_assy_bot_2" body2="s23_assy_2" site1="s12p_pantograph_spring_assy_bot_2_s23_assy_2_virtual_site1" site2="s23_assy_2_s23_assy_2_virtual_site2" anchor="-0.02303877068712082 -0.01487848929293037 0.1381044735031658"/>
+  </equality>
+  <actuator>
+    <position name="motor_r3f_femorotibial_front" joint="r3f_femorotibial_front" ctrlrange="-1.570796 0.349066" ctrllimited="true"/>
+    <position name="motor_r4p_intertarsal_pulley" joint="r4p_intertarsal_pulley" ctrlrange="-3.14159 3.14159" ctrllimited="true"/>
+    <position name="motor_r4f_intertarsal_front" joint="r4f_intertarsal_front" ctrlrange="-0.280457 1.604499" ctrllimited="true"/>
+    <position name="motor_r5_metatarsophalangeal" joint="r5_metatarsophalangeal" ctrlrange="-0.349066 0.349066" ctrllimited="true"/>
+    <position name="motor_r6_interphalangeal" joint="r6_interphalangeal" ctrlrange="-0.785398 2.617994" ctrllimited="true"/>
+    <position name="motor_r3b_femorotibial_back" joint="r3b_femorotibial_back" ctrlrange="-1.396263 0.523599" ctrllimited="true"/>
+    <position name="motor_r0_acetabulofemoral_roll" joint="r0_acetabulofemoral_roll" ctrlrange="-3.14159 3.14159" ctrllimited="true"/>
+    <position name="motor_l0_acetabulofemoral_roll" joint="l0_acetabulofemoral_roll" ctrlrange="-3.14159 3.14159" ctrllimited="true"/>
+    <position name="motor_r1_acetabulofemoral_lateral" joint="r1_acetabulofemoral_lateral" ctrlrange="-3.14159 3.14159" ctrllimited="true"/>
+    <position name="motor_l1_acetabulofemoral_lateral" joint="l1_acetabulofemoral_lateral" ctrlrange="-3.14159 3.14159" ctrllimited="true"/>
+    <position name="motor_r2_pseudo_acetabulofemoral_flexion" joint="r2_pseudo_acetabulofemoral_flexion" ctrlrange="-3.14159 3.14159" ctrllimited="true"/>
+    <position name="motor_l2_pseudo_acetabulofemoral_flexion" joint="l2_pseudo_acetabulofemoral_flexion" ctrlrange="-3.14159 3.14159" ctrllimited="true"/>
+    <position name="motor_l3f_femorotibial_front" joint="l3f_femorotibial_front" ctrlrange="-1.570796 0.349066" ctrllimited="true"/>
+    <position name="motor_l4p_intertarsal_pulley" joint="l4p_intertarsal_pulley" ctrlrange="-3.14159 3.14159" ctrllimited="true"/>
+    <position name="motor_l4f_intertarsal_front" joint="l4f_intertarsal_front" ctrlrange="-0.280457 1.604499" ctrllimited="true"/>
+    <position name="motor_l5_metatarsophalangeal" joint="l5_metatarsophalangeal" ctrlrange="-0.349066 0.349066" ctrllimited="true"/>
+    <position name="motor_l6_interphalangeal" joint="l6_interphalangeal" ctrlrange="-0.785398 2.617994" ctrllimited="true"/>
+    <position name="motor_l3b_femorotibial_back" joint="l3b_femorotibial_back" ctrlrange="-1.396263 0.523599" ctrllimited="true"/>
+    <position name="motor_r8_knee_flexor" joint="r8_knee_flexor" ctrlrange="-3.14159 3.14159" ctrllimited="true"/>
+    <position name="motor_l8_knee_flexor" joint="l8_knee_flexor" ctrlrange="-3.14159 3.14159" ctrllimited="true"/>
+    <position name="motor_rp1_pantograph" joint="rp1_pantograph" ctrlrange="0 0.07" ctrllimited="true"/>
+    <position name="motor_lp1_pantograph" joint="lp1_pantograph" ctrlrange="0 0.07" ctrllimited="true"/>
+  </actuator>
+</mujoco>
