@@ -1,0 +1,75 @@
+# Forrest, current setup (tendon network: stiffness, rest lengths, pulley radii, attachment points). Part of configs/current; values as in IsaacNext unless marked.
+
+# Changing anything here changes the robot: rebuild models/proposed.xml (forrest-build-model
+# --parameters-file configs/current --out models/proposed.xml) and run forrest-check-tendons.
+
+tendons:
+  baseline:
+    stiffness:
+      gst: 38100.0  # Gastrocnemius spring stiffness.
+      dft: 100000.0  # Deep flexor tendon stiffness.
+      edt1: 100000.0  # Extensor tendon 1 stiffness.
+      edt2: 100000.0  # Extensor tendon 2 stiffness.
+      kft: 100000.0  # Knee flexor tendon stiffness.
+    lengths:
+      gst_spring_rest: 0.03521357476711273
+      upper_gst: 0.572236  # Zero slack at the start pose (BirdBot calibration); IsaacNext 0.56264 (26 mm preload).
+      lower_gst: 0.66464
+      dft: 0.290762  # Exactly taut at the start pose; IsaacNext 0.4225.
+      edt1: 0.539296  # Re-derived for the Figure-1 attachment, same slack as IsaacNext.
+      edt2: 0.603429  # Re-derived for the Figure-1 attachment, same slack as IsaacNext.
+      kft: 0.443279  # Exactly taut at the start pose.
+    joint_offsets_theta_deg:
+      j3: 225.066  # Joint 3 angular offset used by tendon geometry.
+      j4: 224.484  # Joint 4 angular offset used by tendon geometry.
+      j5: 180.0  # Joint 5 angular offset used by tendon geometry.
+      j6: 270.0  # Joint 6 angular offset used by tendon geometry.
+      j8: 180.0  # Joint 8 angular offset used by tendon geometry.
+    joint_directions:
+      j3: -1.0  # Sign mapping from robot joint angle to tendon model angle.
+      j4: 1.0  # Sign mapping from robot joint angle to tendon model angle.
+      j5: -1.0  # Sign mapping from robot joint angle to tendon model angle.
+      j6: -1.0  # Sign mapping from robot joint angle to tendon model angle.
+      j8: -1.0  # Sign mapping from robot joint angle to tendon model angle.
+    pulley_radii:
+      gst_3: 0.029  # GST pulley radius at joint 3.
+      gst_4: 0.1  # GST pulley radius at joint 4.
+      gst_4prime: 0.05  # GST pulley radius at virtual joint 4 prime.
+      gst_5: 0.020  # Design study: 20 mm j5 pulley (hardware 40 mm) so j5 holds its stance stop.
+      gst_6: 0.01  # GST pulley radius at joint 6.
+      dft_5: 0.020  # j5 is one ring, shared by GST, DFT and both extensors.
+      dft_6: 0.01  # DFT pulley radius at joint 6.
+      edt1_5: 0.020
+      edt2_5: 0.020
+      edt2_6: 0.01  # EDT2 pulley radius at joint 6.
+      kft_8: 0.035  # KFT pulley radius at joint 8.
+    chain_link_lengths:
+      chain_23: 0.33  # Link length from joint 2 to joint 3.
+      chain_38: 0.33  # Link length from joint 3 to joint 8.
+      chain_34: 0.461  # Link length from joint 3 to joint 4.
+      chain_4prime5: 0.357  # Link length from virtual joint 4 prime to joint 5.
+      chain_56: 0.17  # Link length from joint 5 to joint 6.
+      chain_67: 0.044  # Link length from joint 6 to joint 7/end segment.
+    connector_link_lengths_longitudinal:
+      gst_23: 0.1072  # Longitudinal GST connector offset between joints 2 and 3.
+      dft_c5: 0.057  # Figure 1 of the tendon notes (IsaacNext 0.13): hole ~6 cm above j5.
+      edt1_c4: 0.071  # Figure 1 (IsaacNext 0.17): hole on the front shin bar.
+      edt1_5c: 0.088  # Longitudinal EDT1 connector offset near joint 5.
+      edt2_c4: 0.072  # Figure 1 (IsaacNext 0.22): same hole, ~1 cm further.
+      kft_3c: 0.0635  # Longitudinal KFT connector offset near joint 3.
+    connector_link_lengths_lateral:
+      gst_23: 0.0  # Lateral GST connector offset between joints 2 and 3.
+      dft_c5: 0.022  # Figure 1 (IsaacNext 0.04).
+      edt1_c4: 0.006  # Figure 1 (IsaacNext 0.04).
+      edt1_5c: 0.007  # Lateral EDT1 connector offset near joint 5.
+      edt2_c4: 0.017  # Figure 1 (IsaacNext 0.04).
+      kft_3c: 0.009  # Lateral KFT connector offset near joint 3.
+    angles_deg:
+      gst_phi_23_j3: 98.874  # GST geometry angle between link 23 and joint 3.
+      angle_4prime5_to_j44prime: 124.069  # Angle between link 4prime-5 and joint 4-4prime.
+  damping:
+    gst: 20.0  # Viscous GST damping in N*s/m; tension-only in the tendon model.
+    dft: 3.0  # Viscous DFT damping in N*s/m; tension-only in the tendon model.
+    edt1: 3.0  # Viscous EDT1 damping in N*s/m; tension-only in the tendon model.
+    edt2: 3.0  # Viscous EDT2 damping in N*s/m; tension-only in the tendon model.
+    kft: 3.0  # Viscous KFT damping in N*s/m; tension-only in the tendon model.
