@@ -5,6 +5,12 @@ TODO: This should become the single source of truth for the software cluster
 
 ### Set up and Installation
 
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
 ### Training
 
 ### 
