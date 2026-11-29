@@ -1,3 +1,3 @@
+torch>=2.8
 -e ./tendons[viz,dev]
--e ./mujoco[mesh,dev]
-torch
+-e ./mujoco[mesh,dev,train]

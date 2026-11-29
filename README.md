@@ -6,14 +6,46 @@ This Repo is the single source of truth for the software cluster.
 ### Set up and Installation
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+sudo apt install python3-venv git          # if python3-venv isn't installed
+git clone git@github.com:The-RoboTUM/Forrest.git && cd Forrest
+unset PYTHONPATH                           # only if ROS is sourced
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt            # must be run from the repo root
+forrest-decimate-meshes                    # meshes_decimated/ is gitignored, so a fresh clone doesn't have it
 ```
+
+### Run tests
+```bash
+cd mujoco
+pytest -m "not slow"
+```
+
 
 ### Training
 
-### 
+This prints the resolved config, model and profile.
+```bash
+forrest-train --dry-run
+```
+
+This passes if it gets through the 20 iterations without crashing and writes checkpoints to logs/rsl_rl/forrest_mujoco/<timestamp>_smoke/. The first run is slow because Warp compiles its kernels.
+```bash
+forrest-train --run-name smoke --num-envs 512 --max-iterations 20 --save-interval 10
+```
+
+This loads the checkpoint, prints gait stats, writes an MP4
+```bash
+forrest-play logs/rsl_rl/forrest_mujoco/<run> --speed 2.0
+```
+
+a policy that already works, in the viewer
+```bash
+forrest-view policies/robust_v1 --speed 2.0
+```
+
+### Validation
+
+TODO: see [isaac/README.md](isaac/README.md)
 
 # Repo structure and Ownership
 
