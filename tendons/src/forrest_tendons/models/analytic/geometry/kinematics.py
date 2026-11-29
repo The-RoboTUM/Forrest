@@ -9,8 +9,8 @@ from typing import NamedTuple
 
 import torch
 
-import isaaclab.tendons.models.analytic.indices as tids
-from isaaclab.tendons.models.analytic.tendon_data import TendonDataJIT
+import forrest_tendons.models.analytic.indices as tids
+from forrest_tendons.models.analytic.tendon_data import TendonDataJIT
 
 
 class TendonCoordinates(NamedTuple):

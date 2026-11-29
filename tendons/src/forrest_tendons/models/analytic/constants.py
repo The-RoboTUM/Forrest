@@ -10,8 +10,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import torch
 
-import isaaclab.tendons.models.analytic.indices as tids
-from isaaclab.tendons.models.analytic.utils import list_from_dict
+import forrest_tendons.models.analytic.indices as tids
+from forrest_tendons.models.analytic.utils import list_from_dict
 
 N_CHAIN_LINKS_PER_LEG: int = 6  # -> number of links in the kinematic chain of the leg
 N_CONNECTOR_OFFSETS: int = 6  # -> GST, DFT, EDT2, KFT have a connector not on the ji-ji+1 axis; EDT1 has two
@@ -37,7 +37,9 @@ N_TENDON_TANGENCY_ANGLES: int = 9  # number of fixed tendon tangency angles used
 
 JOINT_AXIS_IDX: int = 1  # axis index for joint torques around y-axis
 
-dev = "cuda" if torch.cuda.is_available() else "cpu"
+# Device of the TendonConstants defaults and of TendonData when no device is given. Pass `device=` explicitly
+# (the simulators do); this used to be "cuda if available", decided at import time.
+DEFAULT_DEVICE = "cpu"
 
 link_names_right = list_from_dict(
     {
@@ -165,7 +167,7 @@ class TendonConstants:
                 },
                 N_JOINTS,
             ),
-            device=dev,
+            device=DEFAULT_DEVICE,
         )
     )
     joint_directions: torch.Tensor = torch.tensor(
@@ -179,7 +181,7 @@ class TendonConstants:
             },
             N_JOINTS,
         ),
-        device=dev,
+        device=DEFAULT_DEVICE,
     )
     pulley_radii: torch.Tensor = torch.tensor(
         list_from_dict(
@@ -198,7 +200,7 @@ class TendonConstants:
             },
             N_RADII,
         ),
-        device=dev,
+        device=DEFAULT_DEVICE,
     )
     chain_link_lengths: torch.Tensor = torch.tensor(
         list_from_dict(
@@ -212,7 +214,7 @@ class TendonConstants:
             },
             N_CHAIN_LINKS_PER_LEG,
         ),
-        device=dev,
+        device=DEFAULT_DEVICE,
     )
     connector_link_lengths_longitudinal: torch.Tensor = torch.tensor(
         list_from_dict(

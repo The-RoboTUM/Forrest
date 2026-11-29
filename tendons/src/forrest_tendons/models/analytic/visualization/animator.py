@@ -15,24 +15,24 @@ import numpy as np
 from matplotlib.animation import FuncAnimation
 from matplotlib.patches import Circle
 
-from isaaclab.tendons.models.analytic.visualization.context import DEFAULT_ALPHA_2, tc, tids
-from isaaclab.tendons.models.analytic.visualization.display import active_color, bool_text, deg_text, table_lines
-from isaaclab.tendons.models.analytic.visualization.kinematics import compute_alphas, compute_joint_locations
-from isaaclab.tendons.models.analytic.visualization.paths import (
+from forrest_tendons.models.analytic.visualization.context import DEFAULT_ALPHA_2, tc, tids
+from forrest_tendons.models.analytic.visualization.display import active_color, bool_text, deg_text, table_lines
+from forrest_tendons.models.analytic.visualization.kinematics import compute_alphas, compute_joint_locations
+from forrest_tendons.models.analytic.visualization.paths import (
     compute_dft_points,
     compute_edt1_points,
     compute_edt2_points,
     compute_gst_attachment_points,
     compute_kft_points,
 )
-from isaaclab.tendons.models.analytic.visualization.states import (
+from forrest_tendons.models.analytic.visualization.states import (
     get_dft_state,
     get_edt1_state,
     get_edt2_state,
     get_gst_state,
 )
-from isaaclab.tendons.models.analytic.visualization.style import log, rest_length_label, set_tendon_active_style
-from isaaclab.tendons.models.analytic.visualization.validation import (
+from forrest_tendons.models.analytic.visualization.style import log, rest_length_label, set_tendon_active_style
+from forrest_tendons.models.analytic.visualization.validation import (
     arc_from_3_points,
     compute_h_end_point,
     compute_x_end_point,

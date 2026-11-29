@@ -12,7 +12,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from isaaclab.tendons.models.analytic.visualization.context import td, tids
+from forrest_tendons.models.analytic.visualization.context import td, tids
 
 
 def load_jsonl(path: str | Path) -> list[dict[str, Any]]:

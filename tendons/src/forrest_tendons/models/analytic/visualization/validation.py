@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from isaaclab.tendons.models.analytic.visualization.context import tc, tids
-from isaaclab.tendons.models.analytic.visualization.kinematics import rotate_by
+from forrest_tendons.models.analytic.visualization.context import tc, tids
+from forrest_tendons.models.analytic.visualization.kinematics import rotate_by
 
 
 def validate_xs(joint_locations, x4prime6, x4prime7, x57):

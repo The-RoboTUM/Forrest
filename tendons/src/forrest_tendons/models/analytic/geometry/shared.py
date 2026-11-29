@@ -9,10 +9,10 @@ from typing import NamedTuple
 
 import torch
 
-import isaaclab.tendons.models.analytic.indices as tids
-from isaaclab.tendons.models.analytic.geometry.common import angle_from_sws
-from isaaclab.tendons.models.analytic.geometry.kinematics import TendonCoordinates
-from isaaclab.tendons.models.analytic.tendon_data import TendonDataJIT
+import forrest_tendons.models.analytic.indices as tids
+from forrest_tendons.models.analytic.geometry.common import angle_from_sws
+from forrest_tendons.models.analytic.geometry.kinematics import TendonCoordinates
+from forrest_tendons.models.analytic.tendon_data import TendonDataJIT
 
 
 @torch.jit.script

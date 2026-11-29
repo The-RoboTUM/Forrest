@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forrest-tendons"
+version = "0.1.0"
+description = "Forrest tendon model (analytic and neural), independent of any simulator"
+readme = "README.md"
+license = { text = "BSD-3-Clause" }
+requires-python = ">=3.10"
+# No simulator here, ever: tests/test_no_simulator_imports.py fails if one sneaks in.
+dependencies = [
+    "torch>=2.7",
+    "numpy",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+viz = ["matplotlib"]  # models/analytic/visualization (used by forrest-mujoco's tendon builder)
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    # torch >= 2.10 deprecates torch.jit.script; the model still uses it (see README).
+    "ignore:`torch.jit.script` is deprecated:FutureWarning",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"

@@ -13,9 +13,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from isaaclab.tendons.models.analytic.visualization.context import tc, td, tids
-from isaaclab.tendons.models.analytic.visualization.kinematics import rotate_by
-from isaaclab.tendons.models.analytic.visualization.states import (
+from forrest_tendons.models.analytic.visualization.context import tc, td, tids
+from forrest_tendons.models.analytic.visualization.kinematics import rotate_by
+from forrest_tendons.models.analytic.visualization.states import (
     get_dft_state,
     get_edt1_state,
     get_edt2_state,

@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import torch
 
-from isaaclab.tendons.models.analytic.geometry.lengths import compute_all_tendon_delta_lengths
-from isaaclab.tendons.models.analytic.jit_model import compute_analytic_tendon_energy_jit, compute_delta_l_s_jit
-from isaaclab.tendons.models.analytic.spring_energy import SpringEnergyModel, compute_spring_energy_from_delta_lengths
-from isaaclab.tendons.models.base import TendonEnergyModel, TendonModelOutput
+from forrest_tendons.models.analytic.geometry.lengths import compute_all_tendon_delta_lengths
+from forrest_tendons.models.analytic.jit_model import compute_analytic_tendon_energy_jit, compute_delta_l_s_jit
+from forrest_tendons.models.analytic.spring_energy import SpringEnergyModel, compute_spring_energy_from_delta_lengths
+from forrest_tendons.models.base import TendonEnergyModel, TendonModelOutput
 
 
 class AnalyticTendonEnergyModel(TendonEnergyModel):

@@ -7,8 +7,8 @@
 
 import torch
 
-import isaaclab.tendons.models.analytic.indices as tids
-from isaaclab.tendons.models.analytic.constants import (
+import forrest_tendons.models.analytic.indices as tids
+from forrest_tendons.models.analytic.constants import (
     N_CHAIN_LINKS_PER_LEG,
     N_CONNECTOR_OFFSETS,
     N_JOINTS,
@@ -19,11 +19,11 @@ from isaaclab.tendons.models.analytic.constants import (
     N_TENDON_TANGENCY_ANGLES,
     N_TENDON_THETA_OFFSETS,
     TendonConstantRandomizationRanges,
+    DEFAULT_DEVICE,
     TendonConstants,
-    dev,
     dummy_randomization,
 )
-from isaaclab.tendons.models.analytic.utils import list_from_dict
+from forrest_tendons.models.analytic.utils import list_from_dict
 
 
 def same_sided_wrap(
@@ -142,7 +142,7 @@ class TendonData:
         """Initialize tendon data."""
         batch_size *= 2  # for left and right legs
         tc = TendonConstants() if tc is None else tc
-        device = torch.device(dev if device is None else device)
+        device = torch.device(DEFAULT_DEVICE if device is None else device)
 
         joint_offsets_theta = torch.stack(
             [

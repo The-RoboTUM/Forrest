@@ -10,7 +10,7 @@ from typing import NamedTuple
 
 import torch
 
-from isaaclab.tendons.models.analytic.tendon_data import TendonDataJIT
+from forrest_tendons.models.analytic.tendon_data import TendonDataJIT
 
 
 class SpringEnergyTensors(NamedTuple):

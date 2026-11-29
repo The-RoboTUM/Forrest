@@ -13,9 +13,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FuncAnimation
 
-from isaaclab.tendons.models.analytic.visualization.context import DEFAULT_ALPHA_2
-from isaaclab.tendons.models.analytic.visualization.kinematics import compute_alphas, compute_joint_locations
-from isaaclab.tendons.models.analytic.visualization.style import log
+from forrest_tendons.models.analytic.visualization.context import DEFAULT_ALPHA_2
+from forrest_tendons.models.analytic.visualization.kinematics import compute_alphas, compute_joint_locations
+from forrest_tendons.models.analytic.visualization.style import log
 
 
 class TrajectoryOnlyAnimator:

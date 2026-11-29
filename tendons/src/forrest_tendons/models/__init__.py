@@ -3,9 +3,9 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-from isaaclab.tendons.models.analytic.analytic_energy_model import AnalyticTendonEnergyModel
-from isaaclab.tendons.models.analytic.spring_energy import SpringEnergyModel, SpringEnergyOutput
-from isaaclab.tendons.models.base import TendonEnergyModel, TendonModelOutput
+from forrest_tendons.models.analytic.analytic_energy_model import AnalyticTendonEnergyModel
+from forrest_tendons.models.analytic.spring_energy import SpringEnergyModel, SpringEnergyOutput
+from forrest_tendons.models.base import TendonEnergyModel, TendonModelOutput
 
 __all__ = [
     "TendonEnergyModel",

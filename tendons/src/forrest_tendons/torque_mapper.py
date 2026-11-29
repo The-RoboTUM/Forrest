@@ -5,8 +5,8 @@
 
 import torch
 
-import isaaclab.tendons.models.analytic.indices as tids
-from isaaclab.tendons.models.analytic.constants import JOINT_AXIS_IDX, N_CHAIN_LINKS_PER_LEG
+import forrest_tendons.models.analytic.indices as tids
+from forrest_tendons.models.analytic.constants import JOINT_AXIS_IDX, N_CHAIN_LINKS_PER_LEG
 
 
 @torch.jit.script

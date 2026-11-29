@@ -9,11 +9,11 @@ from typing import NamedTuple
 
 import torch
 
-import isaaclab.tendons.models.analytic.indices as tids
-from isaaclab.tendons.models.analytic.geometry.common import TendonLengthOutput
-from isaaclab.tendons.models.analytic.geometry.kinematics import TendonCoordinates
-from isaaclab.tendons.models.analytic.geometry.shared import SharedTendonGeometry
-from isaaclab.tendons.models.analytic.tendon_data import TendonDataJIT
+import forrest_tendons.models.analytic.indices as tids
+from forrest_tendons.models.analytic.geometry.common import TendonLengthOutput
+from forrest_tendons.models.analytic.geometry.kinematics import TendonCoordinates
+from forrest_tendons.models.analytic.geometry.shared import SharedTendonGeometry
+from forrest_tendons.models.analytic.tendon_data import TendonDataJIT
 
 
 class DFTDeltaCoreOutput(NamedTuple):

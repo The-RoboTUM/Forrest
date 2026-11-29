@@ -12,9 +12,9 @@ by the manager/model code.
 
 import torch
 
-from isaaclab.tendons.models.analytic.geometry.lengths import compute_all_tendon_delta_lengths_jit
-from isaaclab.tendons.models.analytic.spring_energy import compute_spring_energy_from_delta_lengths
-from isaaclab.tendons.models.analytic.tendon_data import TendonDataJIT
+from forrest_tendons.models.analytic.geometry.lengths import compute_all_tendon_delta_lengths_jit
+from forrest_tendons.models.analytic.spring_energy import compute_spring_energy_from_delta_lengths
+from forrest_tendons.models.analytic.tendon_data import TendonDataJIT
 
 
 @torch.jit.script

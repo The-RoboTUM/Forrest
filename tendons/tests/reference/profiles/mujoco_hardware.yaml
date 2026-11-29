@@ -1,0 +1,226 @@
+# Resolved `tendons:` section of profile 'mujoco_hardware', written by tests/reference/capture.py.
+# Source: forrest-mujoco/configs/legacy/hardware, forrest-mujoco/configs/legacy/isaac (IsaacNext 8e59b54e87).
+# Test fixture: do not edit by hand; real parameters live with their owners, not here.
+tendons:
+  baseline:
+    stiffness:
+      gst: 38100.0
+      dft: 100000.0
+      edt1: 100000.0
+      edt2: 100000.0
+      kft: 100000.0
+    lengths:
+      gst_spring_rest: 0.03521357476711273
+      upper_gst: 0.58861
+      lower_gst: 0.66464
+      dft: 0.303034
+      edt1: 0.539299
+      edt2: 0.603429
+      kft: 0.443279
+    joint_offsets_theta_deg:
+      j3: 225.066
+      j4: 224.484
+      j5: 180.0
+      j6: 270.0
+      j8: 180.0
+    joint_directions:
+      j3: -1.0
+      j4: 1.0
+      j5: -1.0
+      j6: -1.0
+      j8: -1.0
+    pulley_radii:
+      gst_3: 0.029
+      gst_4: 0.1
+      gst_4prime: 0.05
+      gst_5: 0.04
+      gst_6: 0.01
+      dft_5: 0.04
+      dft_6: 0.01
+      edt1_5: 0.04
+      edt2_5: 0.04
+      edt2_6: 0.01
+      kft_8: 0.035
+    chain_link_lengths:
+      chain_23: 0.33
+      chain_38: 0.33
+      chain_34: 0.461
+      chain_4prime5: 0.357
+      chain_56: 0.17
+      chain_67: 0.044
+    connector_link_lengths_longitudinal:
+      gst_23: 0.1072
+      dft_c5: 0.057
+      edt1_c4: 0.071
+      edt1_5c: 0.088
+      edt2_c4: 0.072
+      kft_3c: 0.0635
+    connector_link_lengths_lateral:
+      gst_23: 0.0
+      dft_c5: 0.022
+      edt1_c4: 0.006
+      edt1_5c: 0.007
+      edt2_c4: 0.017
+      kft_3c: 0.009
+    angles_deg:
+      gst_phi_23_j3: 98.874
+      angle_4prime5_to_j44prime: 124.069
+  randomization:
+    stiffness:
+      gst:
+      - 0.0
+      - 0.0
+      dft:
+      - 0.0
+      - 0.0
+      edt1:
+      - 0.0
+      - 0.0
+      edt2:
+      - 0.0
+      - 0.0
+      kft:
+      - 0.0
+      - 0.0
+    lengths:
+      gst_spring_rest:
+      - 0.0
+      - 0.0
+      upper_gst:
+      - 0.0
+      - 0.0
+      lower_gst:
+      - 0.0
+      - 0.0
+      dft:
+      - 0.0
+      - 0.0
+      edt1:
+      - 0.0
+      - 0.0
+      edt2:
+      - 0.0
+      - 0.0
+      kft:
+      - 0.0
+      - 0.0
+    joint_offsets_theta:
+      j3:
+      - 0.0
+      - 0.0
+      j4:
+      - 0.0
+      - 0.0
+      j5:
+      - 0.0
+      - 0.0
+      j6:
+      - 0.0
+      - 0.0
+      j8:
+      - 0.0
+      - 0.0
+    pulley_radii:
+      gst_3:
+      - 0.0
+      - 0.0
+      gst_4:
+      - 0.0
+      - 0.0
+      gst_4prime:
+      - 0.0
+      - 0.0
+      gst_5:
+      - 0.0
+      - 0.0
+      gst_6:
+      - 0.0
+      - 0.0
+      dft_5:
+      - 0.0
+      - 0.0
+      dft_6:
+      - 0.0
+      - 0.0
+      edt1_5:
+      - 0.0
+      - 0.0
+      edt2_5:
+      - 0.0
+      - 0.0
+      edt2_6:
+      - 0.0
+      - 0.0
+      kft_8:
+      - 0.0
+      - 0.0
+    chain_link_lengths:
+      chain_23:
+      - 0.0
+      - 0.0
+      chain_34:
+      - 0.0
+      - 0.0
+      chain_4prime5:
+      - 0.0
+      - 0.0
+      chain_56:
+      - 0.0
+      - 0.0
+      chain_67:
+      - 0.0
+      - 0.0
+      chain_38:
+      - 0.0
+      - 0.0
+    connector_link_lengths_longitudinal:
+      gst_23:
+      - 0.0
+      - 0.0
+      dft_c5:
+      - 0.0
+      - 0.0
+      edt1_c4:
+      - 0.0
+      - 0.0
+      edt1_5c:
+      - 0.0
+      - 0.0
+      edt2_c4:
+      - 0.0
+      - 0.0
+      kft_3c:
+      - 0.0
+      - 0.0
+    connector_link_lengths_lateral:
+      gst_23:
+      - 0.0
+      - 0.0
+      dft_c5:
+      - 0.0
+      - 0.0
+      edt1_c4:
+      - 0.0
+      - 0.0
+      edt1_5c:
+      - 0.0
+      - 0.0
+      edt2_c4:
+      - 0.0
+      - 0.0
+      kft_3c:
+      - 0.0
+      - 0.0
+    angles:
+      gst_phi_23_j3:
+      - 0.0
+      - 0.0
+      angle_4prime5_to_j44prime:
+      - 0.0
+      - 0.0
+  damping:
+    gst: 20.0
+    dft: 3.0
+    edt1: 3.0
+    edt2: 3.0
+    kft: 3.0

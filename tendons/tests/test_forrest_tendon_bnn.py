@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import torch
 
-from isaaclab.tendons.models.neural import (
+from forrest_tendons.models.neural import (
     ACTIVE_8_DOFS,
     ACTIVE_TENDON_JOINT_NAMES,
     get_forrest_tendon_bnn,
@@ -21,6 +21,19 @@ GOLDEN_TAU_Q0 = np.array(
 )
 
 
+def _weights_available() -> bool:
+    try:
+        resolve_bnn_weights_path()
+    except FileNotFoundError:
+        return False
+    return True
+
+
+# The weights live in the Identix repository (or ISAACLAB_FORREST_BNN_PARAMS), not here.
+needs_weights = pytest.mark.skipif(not _weights_available(), reason="BNN weights (params.npz) not found")
+
+
+@needs_weights
 def test_weights_path_resolution():
     path = resolve_bnn_weights_path()
     assert path.exists()
@@ -33,6 +46,7 @@ def test_active_joint_names_count():
     assert ACTIVE_8_DOFS == (11, 12, 15, 16, 23, 24, 27, 28)
 
 
+@needs_weights
 def test_golden_parity_at_q_zero():
     model = get_forrest_tendon_bnn(device="cpu")
     q0 = torch.zeros((1, 8), dtype=torch.float32)
@@ -47,6 +61,7 @@ def test_golden_parity_at_q_zero():
     assert max_err < 5e-5, f"Max error from golden reference exceeded: {max_err}"
 
 
+@needs_weights
 def test_particle_sampling_mean_var_shapes():
     model = get_forrest_tendon_bnn(device="cpu")
     batch_size = 4
@@ -68,6 +83,7 @@ def test_particle_sampling_mean_var_shapes():
     torch.testing.assert_close(features[:, 8:], var_expected)
 
 
+@needs_weights
 def test_cuda_execution_if_available():
     if not torch.cuda.is_available():
         pytest.skip("CUDA not available")

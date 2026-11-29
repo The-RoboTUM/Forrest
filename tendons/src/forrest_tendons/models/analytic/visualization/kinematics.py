@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from isaaclab.tendons.models.analytic.visualization.context import td, tids
+from forrest_tendons.models.analytic.visualization.context import td, tids
 
 
 def compute_alphas(alpha_2, thetas):
