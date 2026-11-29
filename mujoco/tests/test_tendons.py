@@ -1,6 +1,6 @@
 """Native tendons against the analytic model, a reduced `forrest-check-tendons`.
 
-Used by: `pytest` (slow, needs the meshes and IsaacNext).
+Used by: `pytest` (slow, needs the decimated meshes).
 How: Runs the static and dynamic layers of `tendons/validation.py` and fails on any unexplained deviation.
 """
 

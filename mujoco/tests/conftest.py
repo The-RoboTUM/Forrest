@@ -1,7 +1,7 @@
 """Shared pytest fixtures, and skipping of tests whose sibling checkouts are missing.
 
 Used by: Collected by pytest for every test file; CI relies on the skips (no meshes there).
-How: Adds skip markers at collection time when the robot meshes or IsaacNext aren't found.
+How: Adds skip markers at collection time when the decimated robot meshes aren't there.
 """
 
 from __future__ import annotations
@@ -9,10 +9,9 @@ from __future__ import annotations
 import mujoco
 import pytest
 
-from forrest_mujoco.paths import PROFILE_MODELS, ROBOT_MODELS
-from forrest_mujoco.tendons import analytic
+from forrest_mujoco.paths import PROFILE_MODELS, ROBOT_MESHES_DECIMATED
 
-MESHES = ROBOT_MODELS / "forrest_urdf" / "meshes_decimated"
+MESHES = ROBOT_MESHES_DECIMATED
 
 
 def meshes_available() -> bool:
@@ -22,10 +21,8 @@ def meshes_available() -> bool:
 def pytest_collection_modifyitems(config, items):
     skips = {}
     if not meshes_available():
-        skips["meshes"] = pytest.mark.skip(reason=f"robot meshes not found ({MESHES}); see docs/getting-started.md")
-    if "meshes" in skips or not analytic.available():
-        skips["analytic"] = pytest.mark.skip(reason="analytic tendon model (IsaacNext) or robot meshes not found")
-    if "meshes" in skips:
+        skips["meshes"] = pytest.mark.skip(reason=f"decimated robot meshes not found ({MESHES}); see models/README.md")
+        skips["analytic"] = skips["meshes"]  # the tendon checks build and load a model
         skips["slow"] = skips["meshes"]
     for item in items:
         for marker, skip in skips.items():

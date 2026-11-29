@@ -6,7 +6,7 @@ Both runs use the identical MJCF (same masses, contacts, timestep, start pose). 
 where the tendon forces come from:
   native    MuJoCo's own spatial tendons (pulley wrapping, dead-band springs, state switching)
   analytic  the native tendons are switched off; every physics step the analytic model from
-            IsaacNext's isaaclab/tendons (the one Isaac Sim uses) gives each tendon's stretch and its gradient,
+            forrest_tendons (Isaac Lab's tendon_model_type "analytic") gives each tendon's stretch and its gradient,
             and tension * gradient is written to qfrc_applied on j3, j4, j5, j6, j8
 Tension in both: k * stretch + c * stretch rate when taut, never pushing, 0 when slack.
 

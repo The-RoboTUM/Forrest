@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tendons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e "./tendons[viz,dev]"
+      # No lint step yet: the code imported from IsaacNext does not pass ruff (47 findings).
+      - name: Tests
+        run: pytest tendons
+
+  mujoco:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e "./tendons[viz]" -e "./mujoco[mesh,dev]"
+      - name: Lint
+        working-directory: mujoco
+        run: ruff check src tests
+      - name: Format
+        working-directory: mujoco
+        run: ruff format --check src tests
+      # The meshes are in the repository now, so the tests that load a model run in CI too.
+      - name: Decimated meshes
+        run: forrest-decimate-meshes
+      - name: Fast tests
+        working-directory: mujoco
+        run: pytest -m "not slow"

@@ -1,5 +1,5 @@
 <mujoco model="forrest_native_tendons">
-  <compiler angle="radian" meshdir="../../humanoid_robot_models/forrest_urdf/meshes_decimated"/>
+  <compiler angle="radian" meshdir="../../models/complex/meshes_decimated"/>
 
   <option integrator="implicitfast"/>
 

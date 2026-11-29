@@ -7,8 +7,8 @@ MuJoCo refuses binary STLs with more than 200 000 faces. This halves every mesh 
 humanoid_robot_models/scripts/decimate_meshes.py, but without Blender.
 
 Usage:
-    forrest-decimate-meshes ../humanoid_robot_models/forrest_urdf/meshes \
-                            ../humanoid_robot_models/forrest_urdf/meshes_decimated
+    forrest-decimate-meshes            # models/complex/meshes -> models/complex/meshes_decimated
+    forrest-decimate-meshes SRC DST
 """
 
 from __future__ import annotations
@@ -21,13 +21,17 @@ import fast_simplification
 import numpy as np
 from stl import mesh as stlmesh
 
+from forrest_mujoco.paths import ROBOT_MESHES, ROBOT_MESHES_DECIMATED
+
 MUJOCO_FACE_LIMIT = 200_000
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("src", type=Path, help="directory with the full-resolution STLs")
-    ap.add_argument("dst", type=Path, help="output directory (created if missing)")
+    ap.add_argument("src", type=Path, nargs="?", default=ROBOT_MESHES, help="directory with the full-resolution STLs")
+    ap.add_argument(
+        "dst", type=Path, nargs="?", default=ROBOT_MESHES_DECIMATED, help="output directory (created if missing)"
+    )
     args = ap.parse_args()
     args.dst.mkdir(parents=True, exist_ok=True)
     for f in sorted(args.src.glob("*.stl")):

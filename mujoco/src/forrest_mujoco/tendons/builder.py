@@ -2,12 +2,12 @@
 
 Used by: `forrest-build-model`; `comparison.py` and `validation.py` reuse its analytic helpers.
 
-Input:  the robot scene MJCF (humanoid_robot_models) + the analytic tendon model and a Forrest
-        parameter profile (configs/current or configs/legacy/<name>).
+Input:  the robot scene MJCF (models/complex/mjcf in the Forrest repository) + the analytic tendon model
+        (forrest_tendons) and a Forrest parameter profile (configs/current or configs/legacy/<name>).
 Output: models/<profile>.xml (e.g. models/proposed.xml), a self-contained scene in which MuJoCo
         computes all tendon physics, plus a validation report against the analytic model.
 
-The analytic tendon model (IsaacNext: isaaclab/tendons/models/analytic) describes five tendons per leg in the
+The analytic tendon model (forrest_tendons, tendons/ in the Forrest repository) describes five tendons per leg in the
 sagittal plane: GST, DFT, KFT, EDT-1, EDT-2. This script turns that description into MuJoCo elements:
 
   attachment points -> <site> on the body the tendon is fixed to
@@ -53,26 +53,22 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+import forrest_tendons.models.analytic.indices as tids
 import mujoco
 import numpy as np
 import torch
+from forrest_tendons import AnalyticTendonEnergyModel, TendonData, dummy_randomization
 
-from forrest_mujoco.paths import PROFILE_DIRS, PROFILE_MODELS, ROBOT_MODELS
+from forrest_mujoco.config import load_profile, load_tendons
+from forrest_mujoco.paths import PROFILE_DIRS, PROFILE_MODELS, ROBOT_SCENE
 from forrest_mujoco.sim.start_pose import ISAAC_CHAIN_POSE, isaac_init_ctrl, isaac_init_qpos
 from forrest_mujoco.sim.tendon_switch import PULLEY_LOCK, SWITCHED, TendonStateSwitcher, apply_pulley_lock
-from forrest_mujoco.tendons.analytic import isaaclab_tendons, load_parameters
-
-isaaclab_tendons()
-import isaaclab.tendons.models.analytic.indices as tids  # noqa: E402
-from isaaclab.tendons.models.analytic.analytic_energy_model import AnalyticTendonEnergyModel  # noqa: E402
-from isaaclab.tendons.models.analytic.constants import dummy_randomization  # noqa: E402
-from isaaclab.tendons.models.analytic.tendon_data import TendonData  # noqa: E402
 
 VARIANT_SUFFIXES = ("_j5", "_j6")
 
 DEFAULT_PROFILE = PROFILE_DIRS["hardware"]
 DEFAULT_MODEL = PROFILE_MODELS["hardware"]
-DEFAULT_SCENE = ROBOT_MODELS / "forrest_urdf" / "urdf" / "scene_forrest_isaac.xml"
+DEFAULT_SCENE = ROBOT_SCENE
 
 TENDONS = ("gst", "dft", "kft", "edt1", "edt2")
 CHAIN = ("j3", "j4", "j5", "j6", "j8")
@@ -140,14 +136,14 @@ COLORS = {
 
 class Analytic:
     def __init__(self, params_path: str | Path | None = None) -> None:
-        params = load_parameters(params_path)
+        params = load_tendons(params_path)
         self.tc = params.to_tendon_constants(device="cpu")
         self.damping = params.tendon_damping()
         self.td1 = TendonData(1, randomization_ranges=dummy_randomization, tc=self.tc, device="cpu")
         self.model1 = AnalyticTendonEnergyModel(self.td1)
-        import isaaclab.tendons.models.analytic.visualization.context as ctx
-        import isaaclab.tendons.models.analytic.visualization.kinematics as vkin
-        import isaaclab.tendons.models.analytic.visualization.paths as vpaths
+        import forrest_tendons.models.analytic.visualization.context as ctx
+        import forrest_tendons.models.analytic.visualization.kinematics as vkin
+        import forrest_tendons.models.analytic.visualization.paths as vpaths
 
         for mod in (ctx, vkin, vpaths):
             mod.td, mod.tc = self.td1, self.tc
@@ -845,7 +841,7 @@ def build(
         LegBuilder(spec, base_model, an, leg, rng, radii, via56, arc_report).build()
     style_tendons(spec)
     if collision == "primitive":
-        foot_friction = float(load_parameters(params_path).training.events.foot_dynamic_friction_range[1])
+        foot_friction = float(load_profile(params_path).training.events.foot_dynamic_friction_range[1])
         boxes = simplify_collisions(spec, base_model, foot_friction)
         n_hull = sum(1 for _, v in boxes if isinstance(v, str))
         print(
@@ -1071,7 +1067,7 @@ def validate_states(model: mujoco.MjModel, an: Analytic, rng: np.random.Generato
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--scene", type=Path, default=DEFAULT_SCENE, help="robot scene MJCF (humanoid_robot_models)")
+    ap.add_argument("--scene", type=Path, default=DEFAULT_SCENE, help="robot scene MJCF (models/complex/mjcf)")
     ap.add_argument("--out", type=Path, default=DEFAULT_MODEL)
     ap.add_argument(
         "--parameters-file", default=str(DEFAULT_PROFILE), help="Forrest parameter profile (YAML file or directory)"

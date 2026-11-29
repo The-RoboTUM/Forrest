@@ -13,6 +13,7 @@ dependencies = [
     "mujoco==4.0.1",
     "mujoco-warp==4.0.1",
     "warp-lang==1.19.0",
+    "forrest-tendons[viz]",  # ../tendons; install both via the root requirements.txt
     "torch>=2.7",
     "numpy",
     "pyyaml",
@@ -32,7 +33,7 @@ forrest-sim = "forrest_mujoco.cli.simulate:main"
 forrest-train = "forrest_mujoco.cli.train:main"
 forrest-play = "forrest_mujoco.cli.play:main"
 forrest-view = "forrest_mujoco.cli.view:main"
-# tendon model tools (need the IsaacNext checkout next to this repository, see docs/tendons.md)
+# tendon model tools (see docs/tendons.md)
 forrest-build-model = "forrest_mujoco.tendons.builder:main"
 forrest-compare-tendons = "forrest_mujoco.tendons.comparison:main"
 forrest-check-tendons = "forrest_mujoco.tendons.validation:main"
@@ -48,8 +49,8 @@ include = ["forrest_mujoco*"]
 testpaths = ["tests"]
 markers = [
     "slow: runs simulations for minutes (deselect with -m 'not slow')",
-    "analytic: needs the analytic tendon model from the IsaacNext checkout",
-    "meshes: loads a robot model, needs humanoid_robot_models with the decimated meshes",
+    "analytic: compares the native tendons with the analytic model (forrest_tendons); needs the meshes",
+    "meshes: loads a robot model, needs the decimated meshes (forrest-decimate-meshes, see models/README.md)",
 ]
 addopts = "-ra"
 filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
