@@ -12,6 +12,7 @@
 **/.ruff_cache/
 **/.mypy_cache/
 **/.pyright/
+**/.venv/
 **/*.pyc
 **/*.pb
 
