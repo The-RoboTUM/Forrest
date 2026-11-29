@@ -1,0 +1,721 @@
+<?xml version="1.0" ?>
+<robot name="forrest_isaac">
+
+<material name="silver">
+  <color rgba="0.7 0.7 0.7 1.0"/>
+</material>
+
+<material name="mat_0">
+  <color rgba="1.0 1.0 1.0 1.0"/>
+</material>
+
+<!-- Coordinates baked for Isaac Sim: +X forward, +Z up. -->
+
+<link name="base_assy_v2_1">
+  <inertial>
+    <origin xyz="-0.0001503031153363996 0.00036350346326515437 0.08498202069201932" rpy="0 0 0"/>
+    <mass value="14.989418932049555"/>
+    <inertia ixx="0.134148" iyy="0.14596" izz="0.145475" ixy="-1.6e-05" iyz="-0.000392" ixz="-0.000125"/>
+  </inertial>
+  <visual>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/base_assy_v2_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/base_assy_v2_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="s12_front_assy_1">
+  <inertial>
+    <origin xyz="-0.1359183254115593 -7.305000821977714e-05 -0.19410419105694238" rpy="0 0 0"/>
+    <mass value="0.6230506038702875"/>
+    <inertia ixx="0.00931" iyy="0.013807" izz="0.004673" ixy="-1e-06" iyz="-2e-06" ixz="-0.006445"/>
+  </inertial>
+  <visual>
+    <origin xyz="-0.05730389863009159 0.17549999999999882 0.41153655849402865" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s12_front_assy_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="-0.05730389863009159 0.17549999999999882 0.41153655849402865" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s12_front_assy_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="main_gst_pully_assy_1">
+  <inertial>
+    <origin xyz="-0.022041437284501864 0.00027648032208513196 0.023116523588410764" rpy="0 0 0"/>
+    <mass value="0.06580584658656097"/>
+    <inertia ixx="8.9e-05" iyy="0.000141" izz="5.4e-05" ixy="0.0" iyz="-0.0" ixz="1.7e-05"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.20754966048808815 0.1755000000000064 0.7888608119186304" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/main_gst_pully_assy_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="0.20754966048808815 0.1755000000000064 0.7888608119186304" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/main_gst_pully_assy_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="s23_assy_1">
+  <inertial>
+    <origin xyz="0.021043692805060188 0.0009596843990419268 -0.1296103838956787" rpy="0 0 0"/>
+    <mass value="0.38991179912736634"/>
+    <inertia ixx="0.009134" iyy="0.009312" izz="0.00041" ixy="3.5e-06" iyz="-2.1e-05" ixz="0.001517"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.2075496604880885 0.17550000000000643 0.7888608119186294" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s23_assy_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="0.2075496604880885 0.17550000000000643 0.7888608119186294" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s23_assy_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="s34_foot_connector_assy_1">
+  <inertial>
+    <origin xyz="0.011501334106034211 0.000532553123250179 -0.06596250410485704" rpy="0 0 0"/>
+    <mass value="0.3159693052587427"/>
+    <inertia ixx="0.001215" iyy="0.001237" izz="0.000146" ixy="-5e-06" iyz="2.4e-05" ixz="0.000176"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.14912885690995284 0.17550000000000496 1.1410482757916172" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s34_foot_connector_assy_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="0.14912885690995284 0.17550000000000496 1.1410482757916172" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s34_foot_connector_assy_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="s45_digit_assy_1">
+  <inertial>
+    <origin xyz="0.04689745626911092 -0.00026957635615257325 -0.008783739324710105" rpy="0 0 0"/>
+    <mass value="0.27022331712123565"/>
+    <inertia ixx="6e-05" iyy="0.000292" izz="0.000311" ixy="-1e-06" iyz="1e-06" ixz="-4e-06"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.12130942663465001 0.17550000000000412 1.3087565919216102" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s45_digit_assy_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="0.12130942663465001 0.17550000000000412 1.3087565919216102" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s45_digit_assy_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="s12p_pantograph_spring_assy_top_1">
+  <inertial>
+    <origin xyz="-0.10003040802919763 -7.042601081316824e-05 -0.14371566772177113" rpy="0 0 0"/>
+    <mass value="0.4764115530880484"/>
+    <inertia ixx="0.003236" iyy="0.004731" izz="0.001616" ixy="1e-06" iyz="2e-06" ixz="-0.002182"/>
+  </inertial>
+  <visual>
+    <origin xyz="-0.032993153756720434 0.17549999999999957 0.27366347307231953" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s12p_pantograph_spring_assy_top_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="-0.032993153756720434 0.17549999999999957 0.27366347307231953" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s12p_pantograph_spring_assy_top_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="differential_cage_assy_small_motor_1">
+  <inertial>
+    <origin xyz="-1.77969907343002e-05 -9.045665650270207e-07 -0.07085578803512524" rpy="0 0 0"/>
+    <mass value="6.2844032935450835"/>
+    <inertia ixx="0.006363" iyy="0.049562" izz="0.048119" ixy="-8e-06" iyz="0.0" ixz="-7e-06"/>
+  </inertial>
+  <visual>
+    <origin xyz="-5.3379523023977525e-15 0.09499999999999943 0.011549999999999894" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/differential_cage_assy_small_motor_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="-5.3379523023977525e-15 0.09499999999999943 0.011549999999999894" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/differential_cage_assy_small_motor_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="differential_cage_assy_small_motor_2">
+  <inertial>
+    <origin xyz="-1.780152135922631e-05 -8.105289398263604e-07 -0.07085578803512528" rpy="0 0 0"/>
+    <mass value="6.2844032935450835"/>
+    <inertia ixx="0.006364" iyy="0.049561" izz="0.048119" ixy="0.00022" iyz="0.0" ixz="-7e-06"/>
+  </inertial>
+  <visual>
+    <origin xyz="4.3076653355456073e-16 -0.09500000000000046 0.011549999999999994" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/differential_cage_assy_small_motor_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="4.3076653355456073e-16 -0.09500000000000046 0.011549999999999994" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/differential_cage_assy_small_motor_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="cube_axial_assy_1">
+  <inertial>
+    <origin xyz="-1.7975657455900842e-17 2.0539125955565396e-14 1.3877787807814457e-17" rpy="0 0 0"/>
+    <mass value="0.12882339455643171"/>
+    <inertia ixx="3.9e-05" iyy="3.1e-05" izz="4e-05" ixy="0.0" iyz="0.0" ixz="-0.0"/>
+  </inertial>
+  <visual>
+    <origin xyz="-6.439293542825908e-16 0.0950000000000005 0.08655000000000011" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/cube_axial_assy_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="-6.439293542825908e-16 0.0950000000000005 0.08655000000000011" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/cube_axial_assy_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="cube_axial_assy_2">
+  <inertial>
+    <origin xyz="8.832795906254288e-17 2.0622392682412283e-14 5.551115123125783e-17" rpy="0 0 0"/>
+    <mass value="0.12882339455643171"/>
+    <inertia ixx="3.9e-05" iyy="3.1e-05" izz="4e-05" ixy="-0.0" iyz="-0.0" ixz="-0.0"/>
+  </inertial>
+  <visual>
+    <origin xyz="1.7985612998927537e-16 -0.09500000000000046 0.08655000000000007" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/cube_axial_assy_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="1.7985612998927537e-16 -0.09500000000000046 0.08655000000000007" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/cube_axial_assy_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="outside_hip_v2_assy_axial_1">
+  <inertial>
+    <origin xyz="0.016508472508961522 -0.05912124323631107 -0.05031867042237634" rpy="0 0 0"/>
+    <mass value="4.384824695414717"/>
+    <inertia ixx="0.058176" iyy="0.047568" izz="0.02411" ixy="-0.000103" iyz="0.000667" ixz="0.010625"/>
+  </inertial>
+  <visual>
+    <origin xyz="-1.2128357320144624e-15 0.11500000000000052 0.08655000000000004" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/outside_hip_v2_assy_axial_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="-1.2128357320144624e-15 0.11500000000000052 0.08655000000000004" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/outside_hip_v2_assy_axial_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="outside_hip_v2_assy_axial_left_1">
+  <inertial>
+    <origin xyz="0.01683867256797331 0.05903311496358418 -0.05032681725592067" rpy="0 0 0"/>
+    <mass value="4.384822720322381"/>
+    <inertia ixx="0.058163" iyy="0.047561" izz="0.024117" ixy="4.7e-05" iyz="-0.000726" ixz="0.01061"/>
+  </inertial>
+  <visual>
+    <origin xyz="-0.00010566393112004174 -0.11499972087639432 0.08655000000000002" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/outside_hip_v2_assy_axial_left_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="-0.00010566393112004174 -0.11499972087639432 0.08655000000000002" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/outside_hip_v2_assy_axial_left_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="s12_front_assy_2">
+  <inertial>
+    <origin xyz="-0.13584692204791626 0.0006446649795529558 -0.19415311401578844" rpy="0 0 0"/>
+    <mass value="0.6230506038702875"/>
+    <inertia ixx="0.009315" iyy="0.013807" izz="0.004668" ixy="2.3e-05" iyz="3.2e-05" ixz="-0.006443"/>
+  </inertial>
+  <visual>
+    <origin xyz="-0.057845397840392415 -0.17519551061635563 0.41151590594348314" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s12_front_assy_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="-0.057845397840392415 -0.17519551061635563 0.41151590594348314" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s12_front_assy_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="main_gst_pully_assy_2">
+  <inertial>
+    <origin xyz="-0.02204799021467846 0.00039296967241087 0.02310858637127544" rpy="0 0 0"/>
+    <mass value="0.06580584658656097"/>
+    <inertia ixx="8.9e-05" iyy="0.000141" izz="5.4e-05" ixy="0.0" iyz="-0.0" ixz="1.7e-05"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.2068685992126747 -0.1765940662124086 0.7889354918242815" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/main_gst_pully_assy_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="0.2068685992126747 -0.1765940662124086 0.7889354918242815" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/main_gst_pully_assy_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="s23_assy_2">
+  <inertial>
+    <origin xyz="0.0210951317526826 0.0008482465098979264 -0.12960279900063953" rpy="0 0 0"/>
+    <mass value="0.38991179912736634"/>
+    <inertia ixx="0.009133" iyy="0.009312" izz="0.000411" ixy="4.5e-06" iyz="-2.9e-05" ixz="0.00152"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.20686859921267495 -0.1765940662124086 0.788935491824282" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s23_assy_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="0.20686859921267495 -0.1765940662124086 0.788935491824282" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s23_assy_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="s34_foot_connector_assy_2">
+  <inertial>
+    <origin xyz="0.011527734997269973 0.0004716564159362724 -0.06595835893114055" rpy="0 0 0"/>
+    <mass value="0.3159693052587427"/>
+    <inertia ixx="0.001215" iyy="0.001238" izz="0.000146" ixy="-4e-06" iyz="2.3e-05" ixz="0.000176"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.1483218162287862 -0.17628474773327807 1.1411018992573525" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s34_foot_connector_assy_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="0.1483218162287862 -0.17628474773327807 1.1411018992573525" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s34_foot_connector_assy_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="s45_digit_assy_2">
+  <inertial>
+    <origin xyz="0.0468985369167626 -0.0005173577652122785 -0.008766853965893162" rpy="0 0 0"/>
+    <mass value="0.27022331712123565"/>
+    <inertia ixx="6e-05" iyy="0.000292" izz="0.000311" ixy="0.0" iyz="1e-06" ixz="-4e-06"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.12044239576026712 -0.17613745321940658 1.308800188511195" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s45_digit_assy_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="0.12044239576026712 -0.17613745321940658 1.308800188511195" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s45_digit_assy_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="s12p_pantograph_spring_assy_top_2">
+  <inertial>
+    <origin xyz="-0.1004844966440947 0.0006013137494561005 -0.14339729772552579" rpy="0 0 0"/>
+    <mass value="0.4764115530880484"/>
+    <inertia ixx="0.003218" iyy="0.004731" izz="0.001634" ixy="7e-06" iyz="1e-05" ixz="-0.002188"/>
+  </inertial>
+  <visual>
+    <origin xyz="-0.03348535519654785 -0.17532421130592588 0.27365158220988456" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s12p_pantograph_spring_assy_top_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="-0.03348535519654785 -0.17532421130592588 0.27365158220988456" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s12p_pantograph_spring_assy_top_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="knee_motor_winch_big_motor_1">
+  <inertial>
+    <origin xyz="-0.0005125691088929758 0.006601198693391319 -2.500520381169824e-05" rpy="0 0 0"/>
+    <mass value="0.3019482779887127"/>
+    <inertia ixx="0.000139" iyy="0.000262" izz="0.000135" ixy="0.0" iyz="0.0" ixz="1e-06"/>
+  </inertial>
+  <visual>
+    <origin xyz="-3.2627770577759237e-15 0.1854500000000005 0.08655000000000028" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/knee_motor_winch_big_motor_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="-3.2627770577759237e-15 0.1854500000000005 0.08655000000000028" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/knee_motor_winch_big_motor_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="knee_motor_winch_big_motor_2">
+  <inertial>
+    <origin xyz="-0.0005250235926480257 -0.006598516980647617 -0.00015198823805949446" rpy="0 0 0"/>
+    <mass value="0.3019482779887127"/>
+    <inertia ixx="0.000139" iyy="0.000262" izz="0.000135" ixy="1e-06" iyz="-0.0" ixz="1e-06"/>
+  </inertial>
+  <visual>
+    <origin xyz="-0.0004778650881855201 -0.18544873003459805 0.08655000000000017" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/knee_motor_winch_big_motor_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="-0.0004778650881855201 -0.18544873003459805 0.08655000000000017" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/knee_motor_winch_big_motor_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="s12p_pantograph_spring_assy_bot_1">
+  <inertial>
+    <origin xyz="-0.023459855019178022 6.140772397963956e-05 -0.03353877208261202" rpy="0 0 0"/>
+    <mass value="0.36793228739957107"/>
+    <inertia ixx="0.000975" iyy="0.001405" izz="0.000517" ixy="-0.0" iyz="-0.0" ixz="-0.000628"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.14900657439084264 0.17550000000000474 0.5344322383687281" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s12p_pantograph_spring_assy_bot_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="0.14900657439084264 0.17550000000000474 0.5344322383687281" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s12p_pantograph_spring_assy_bot_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="s12p_pantograph_spring_assy_bot_2">
+  <inertial>
+    <origin xyz="-0.0234104775640554 6.227529958585665e-05 -0.033573255178024786" rpy="0 0 0"/>
+    <mass value="0.36793228739957107"/>
+    <inertia ixx="0.000977" iyy="0.001405" izz="0.000515" ixy="2e-06" iyz="4e-06" ixz="-0.000627"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.14867104900996886 -0.1762865928244553 0.5343091511166126" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s12p_pantograph_spring_assy_bot_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="mat_0"/>
+  </visual>
+  <collision>
+    <origin xyz="0.14867104900996886 -0.1762865928244553 0.5343091511166126" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://meshes/s12p_pantograph_spring_assy_bot_2.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="s23_assy_1_virtual">
+  <inertial>
+    <origin xyz="0.0439538118553085 0.015959684399042495 -0.26772311482626066" rpy="0 0 0"/>
+    <mass value="0.38991179912736634"/>
+    <inertia ixx="0.009134" iyy="0.009312" izz="0.00041" ixy="3.5e-06" iyz="-2.1e-05" ixz="0.001517"/>
+  </inertial>
+</link>
+
+<link name="s23_assy_2_virtual">
+  <inertial>
+    <origin xyz="0.04413390243980342 0.015726735802828296 -0.2677072725038053" rpy="0 0 0"/>
+    <mass value="0.38991179912736634"/>
+    <inertia ixx="0.009133" iyy="0.009312" izz="0.000411" ixy="4.5e-06" iyz="-2.9e-05" ixz="0.00152"/>
+  </inertial>
+</link>
+
+<joint name="r3f_femorotibial_front" type="revolute">
+  <origin xyz="0.057303898630090375 -0.060499999999998305 -0.3249865584940286" rpy="0 0 0"/>
+  <parent link="outside_hip_v2_assy_axial_1"/>
+  <child link="s12_front_assy_1"/>
+  <axis xyz="2.866735957302188e-14 -1.0 1.2246460637199335e-16"/>
+  <limit upper="0.3490658503988659" lower="-1.5707963267948966" effort="100" velocity="100"/>
+</joint>
+
+<joint name="r4p_intertarsal_pulley" type="revolute">
+  <origin xyz="-0.26485355911817976 -7.577272143066693e-15 -0.3773242534246018" rpy="0 0 0"/>
+  <parent link="s12_front_assy_1"/>
+  <child link="main_gst_pully_assy_1"/>
+  <axis xyz="2.8448286305130774e-14 -1.0000000000000002 1.924345635678534e-16"/>
+  <limit upper="3.14159" lower="-3.14159" effort="100" velocity="100"/>
+</joint>
+
+<joint name="r4f_intertarsal_front" type="revolute">
+  <origin xyz="-0.2648535591181801 -7.605027718682322e-15 -0.3773242534246008" rpy="0 0 0"/>
+  <parent link="s12_front_assy_1"/>
+  <child link="s23_assy_1"/>
+  <axis xyz="2.8448286305130774e-14 -1.0000000000000002 1.924345635678534e-16"/>
+  <limit upper="1.6044986346509071" lower="-0.2804569575029688" effort="100" velocity="100"/>
+</joint>
+
+<joint name="r5_metatarsophalangeal" type="revolute">
+  <origin xyz="0.05842080357813567 1.4710455076283324e-15 -0.3521874638729877" rpy="0 0 0"/>
+  <parent link="s23_assy_1"/>
+  <child link="s34_foot_connector_assy_1"/>
+  <axis xyz="-2.851351519749249e-14 1.0 -2.786756571811366e-16"/>
+  <limit upper="0.3490658503988659" lower="-0.3490658503988659" effort="100" velocity="100"/>
+</joint>
+
+<joint name="r6_interphalangeal" type="revolute">
+  <origin xyz="0.02781943027530283 8.326672684688674e-16 -0.16770831612999304" rpy="0 0 0"/>
+  <parent link="s34_foot_connector_assy_1"/>
+  <child link="s45_digit_assy_1"/>
+  <axis xyz="-2.846751642482072e-14 0.999999999999999 -2.7104538768334915e-16"/>
+  <limit upper="2.6179938779914944" lower="-0.7853981633974483" effort="100" velocity="100"/>
+</joint>
+
+<joint name="r3b_femorotibial_back" type="revolute">
+  <origin xyz="0.03299315375671922 -0.060499999999999055 -0.18711347307231949" rpy="0 0 0"/>
+  <parent link="outside_hip_v2_assy_axial_1"/>
+  <child link="s12p_pantograph_spring_assy_top_1"/>
+  <axis xyz="2.866735957302188e-14 -1.0 1.2246460637199335e-16"/>
+  <limit upper="0.5235987755982988" lower="-1.3962634015954636" effort="100" velocity="100"/>
+</joint>
+
+<joint name="r0_acetabulofemoral_roll" type="revolute">
+  <origin xyz="5.3379523023977525e-15 -0.09499999999999943 -0.011549999999999894" rpy="0 0 0"/>
+  <parent link="base_assy_v2_1"/>
+  <child link="differential_cage_assy_small_motor_1"/>
+  <axis xyz="1.0457337374836038e-28 -3.4555691641458005e-15 -0.9999999999999968"/>
+  <limit upper="3.14159" lower="-3.14159" effort="100" velocity="100"/>
+</joint>
+
+<joint name="l0_acetabulofemoral_roll" type="revolute">
+  <origin xyz="-4.3076653355456073e-16 0.09500000000000046 -0.011549999999999994" rpy="0 0 0"/>
+  <parent link="base_assy_v2_1"/>
+  <child link="differential_cage_assy_small_motor_2"/>
+  <axis xyz="1.0555944987988664e-28 -3.4555691641458013e-15 -0.9999999999999998"/>
+  <limit upper="3.14159" lower="-3.14159" effort="100" velocity="100"/>
+</joint>
+
+<joint name="r1_acetabulofemoral_lateral" type="revolute">
+  <origin xyz="-4.694022948115162e-15 -1.0685896612017132e-15 -0.07500000000000022" rpy="0 0 0"/>
+  <parent link="differential_cage_assy_small_motor_1"/>
+  <child link="cube_axial_assy_1"/>
+  <axis xyz="0.9999999999999993 3.021923759075917e-14 4.7739590058881676e-15"/>
+  <limit upper="3.14159" lower="-3.14159" effort="100" velocity="100"/>
+</joint>
+
+<joint name="l1_acetabulofemoral_lateral" type="revolute">
+  <origin xyz="2.5091040356528535e-16 0.0 -0.07500000000000008" rpy="0 0 0"/>
+  <parent link="differential_cage_assy_small_motor_2"/>
+  <child link="cube_axial_assy_2"/>
+  <axis xyz="-0.9999860438196885 0.005283196556010714 -4.765479018153462e-15"/>
+  <limit upper="3.14159" lower="-3.14159" effort="100" velocity="100"/>
+</joint>
+
+<joint name="r2_pseudo_acetabulofemoral_flexion" type="revolute">
+  <origin xyz="5.689063777318716e-16 -0.020000000000000018 6.938893903907228e-17" rpy="0 0 0"/>
+  <parent link="cube_axial_assy_1"/>
+  <child link="outside_hip_v2_assy_axial_1"/>
+  <axis xyz="2.866735999653607e-14 -1.0 1.224646534450769e-16"/>
+  <limit upper="3.14159" lower="-3.14159" effort="100" velocity="100"/>
+</joint>
+
+<joint name="l2_pseudo_acetabulofemoral_flexion" type="revolute">
+  <origin xyz="0.0001056639311202216 0.01999972087639386 5.551115123125783e-17" rpy="0 0 0"/>
+  <parent link="cube_axial_assy_2"/>
+  <child link="outside_hip_v2_assy_axial_left_1"/>
+  <axis xyz="-0.005283196556010708 -0.9999860438196875 -3.0611775230095673e-16"/>
+  <limit upper="3.14159" lower="-3.14159" effort="100" velocity="100"/>
+</joint>
+
+<joint name="l3f_femorotibial_front" type="revolute">
+  <origin xyz="0.057739733909272374 0.060195789739961314 -0.3249659059434831" rpy="0 0 0"/>
+  <parent link="outside_hip_v2_assy_axial_left_1"/>
+  <child link="s12_front_assy_2"/>
+  <axis xyz="-0.00528319655601071 -0.9999860438196878 -3.0611775230095643e-16"/>
+  <limit upper="0.3490658503988659" lower="-1.5707963267948966" effort="100" velocity="100"/>
+</joint>
+
+<joint name="l4p_intertarsal_pulley" type="revolute">
+  <origin xyz="-0.2647139970530671 0.0013985555960529805 -0.3774195858807983" rpy="0 0 0"/>
+  <parent link="s12_front_assy_2"/>
+  <child link="main_gst_pully_assy_2"/>
+  <axis xyz="-0.005283196556011027 -0.9999860438196878 -2.3577987749069704e-16"/>
+  <limit upper="3.14159" lower="-3.14159" effort="100" velocity="100"/>
+</joint>
+
+<joint name="l4f_intertarsal_front" type="revolute">
+  <origin xyz="-0.26471399705306736 0.0013985555960529805 -0.3774195858807989" rpy="0 0 0"/>
+  <parent link="s12_front_assy_2"/>
+  <child link="s23_assy_2"/>
+  <axis xyz="-0.005283196556011027 -0.9999860438196878 -2.3577987749069704e-16"/>
+  <limit upper="1.6044986346509071" lower="-0.2804569575029688" effort="100" velocity="100"/>
+</joint>
+
+<joint name="l5_metatarsophalangeal" type="revolute">
+  <origin xyz="0.05854678298388874 -0.00030931847913054367 -0.3521664074330705" rpy="0 0 0"/>
+  <parent link="s23_assy_2"/>
+  <child link="s34_foot_connector_assy_2"/>
+  <axis xyz="0.0052831965560109564 0.9999860438196865 1.495398266855966e-16"/>
+  <limit upper="0.3490658503988659" lower="-0.3490658503988659" effort="100" velocity="100"/>
+</joint>
+
+<joint name="l6_interphalangeal" type="revolute">
+  <origin xyz="0.027879420468519087 -0.00014729451387149317 -0.16769828925384256" rpy="0 0 0"/>
+  <parent link="s34_foot_connector_assy_2"/>
+  <child link="s45_digit_assy_2"/>
+  <axis xyz="0.005283196556010972 0.9999860438196865 9.401367952002079e-17"/>
+  <limit upper="2.6179938779914944" lower="-0.7853981633974483" effort="100" velocity="100"/>
+</joint>
+
+<joint name="l3b_femorotibial_back" type="revolute">
+  <origin xyz="0.03337969126542781 0.06032449042953156 -0.18710158220988454" rpy="0 0 0"/>
+  <parent link="outside_hip_v2_assy_axial_left_1"/>
+  <child link="s12p_pantograph_spring_assy_top_2"/>
+  <axis xyz="-0.00528319655601071 -0.9999860438196878 -3.0611775230095643e-16"/>
+  <limit upper="0.5235987755982988" lower="-1.3962634015954636" effort="100" velocity="100"/>
+</joint>
+
+<joint name="r8_knee_flexor" type="revolute">
+  <origin xyz="2.0499413257614615e-15 -0.07044999999999998 -2.3592239273284576e-16" rpy="0 0 0"/>
+  <parent link="outside_hip_v2_assy_axial_1"/>
+  <child link="knee_motor_winch_big_motor_1"/>
+  <axis xyz="-2.8646724183468283e-14 1.0000000000000002 -1.188259779820102e-16"/>
+  <limit upper="3.14159" lower="-3.14159" effort="100" velocity="100"/>
+</joint>
+
+<joint name="l8_knee_flexor" type="revolute">
+  <origin xyz="0.00037220115706547836 0.07044900915820373 -1.5265566588595902e-16" rpy="0 0 0"/>
+  <parent link="outside_hip_v2_assy_axial_left_1"/>
+  <child link="knee_motor_winch_big_motor_2"/>
+  <axis xyz="0.005283196556008978 0.999986043819688 1.0118353082863068e-14"/>
+  <limit upper="3.14159" lower="-3.14159" effort="100" velocity="100"/>
+</joint>
+
+<joint name="rp1_pantograph" type="prismatic">
+  <origin xyz="-0.18199972814756307 -5.162537064506978e-15 -0.2607687652964086" rpy="0 0 0"/>
+  <parent link="s12p_pantograph_spring_assy_top_1"/>
+  <child link="s12p_pantograph_spring_assy_bot_1"/>
+  <axis xyz="-0.573614122562821 -1.6499024360218023e-14 -0.8191256548274446"/>
+  <limit upper="0.07" lower="0.0" effort="100" velocity="100"/>
+</joint>
+
+<joint name="lp1_pantograph" type="prismatic">
+  <origin xyz="-0.18215640420651671 0.000962381518529426 -0.26065756890672803" rpy="0 0 0"/>
+  <parent link="s12p_pantograph_spring_assy_top_2"/>
+  <child link="s12p_pantograph_spring_assy_bot_2"/>
+  <axis xyz="-0.5715286844857773 0.003019540518788967 -0.820576532192469"/>
+  <limit upper="0.07" lower="0.0" effort="100" velocity="100"/>
+</joint>
+
+<joint name="r4b_intertarsal_back" type="revolute">
+  <origin xyz="-0.08145320514749418 -0.015000000000002262 -0.11631584261931938" rpy="0 0 0"/>
+  <parent link="s12p_pantograph_spring_assy_bot_1"/>
+  <child link="s23_assy_1_virtual"/>
+  <axis xyz="2.8846302334642023e-14 -1.0 3.3889012833623974e-16"/>
+  <limit upper="3.14159" lower="-3.14159" effort="100" velocity="100"/>
+</joint>
+
+<joint name="virtual_s23_assy_1_anchor" type="revolute">
+  <origin xyz="-0.022910119050248312 -0.015000000000000568 0.13811273093058196" rpy="0 0 0"/>
+  <parent link="s23_assy_1"/>
+  <child link="s23_assy_1_virtual"/>
+  <axis xyz="1 0 0"/>
+  <limit upper="0.001" lower="-0.001" effort="100" velocity="100"/>
+</joint>
+
+<joint name="l4b_intertarsal_back" type="revolute">
+  <origin xyz="-0.08123632088982691 -0.014571015904977058 -0.11652186720450364" rpy="0 0 0"/>
+  <parent link="s12p_pantograph_spring_assy_bot_2"/>
+  <child link="s23_assy_2_virtual"/>
+  <axis xyz="-0.00528319655601121 -0.9999860438196878 -5.091716010013569e-16"/>
+  <limit upper="3.14159" lower="-3.14159" effort="100" velocity="100"/>
+</joint>
+
+<joint name="virtual_s23_assy_2_anchor" type="revolute">
+  <origin xyz="-0.02303877068712082 -0.01487848929293037 0.1381044735031658" rpy="0 0 0"/>
+  <parent link="s23_assy_2"/>
+  <child link="s23_assy_2_virtual"/>
+  <axis xyz="1 0 0"/>
+  <limit upper="0.001" lower="-0.001" effort="100" velocity="100"/>
+</joint>
+
+</robot>

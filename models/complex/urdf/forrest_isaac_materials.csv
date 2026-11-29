@@ -1,0 +1,383 @@
+link,occurrence,body,visible,included_in_exported_mass,physical_material,appearance,rgba,body_mass_kg,density,volume
+base_assy_v2_1,Base_Assy_V2 v61:1,Body1,True,True,PMMA Plastic,Glass - Window,1.0 1.0 1.0 1.0,0.1624671372509487,0.001188,136.7568495378356
+base_assy_v2_1,Base_Assy_V2 v61:1,Body1,True,True,PMMA Plastic,Glass - Window,1.0 1.0 1.0 1.0,0.11283117211875003,0.001188,94.97573410669195
+base_assy_v2_1,Base_Assy_V2 v61:1,Body1,True,True,PMMA Plastic,Glass - Window,1.0 1.0 1.0 1.0,0.1624671372509487,0.001188,136.7568495378356
+base_assy_v2_1,Base_Assy_V2 v61:1,Body1,True,True,PMMA Plastic,Glass - Window,1.0 1.0 1.0 1.0,0.11283117211875003,0.001188,94.97573410669195
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.4857158831619968,0.00281,172.85262745978534
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body3,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.16737581189368378,0.00281,59.56434586963836
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.0029171044917794577,0.00775,0.37640057958444617
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.0029171044917794577,0.00775,0.37640057958444617
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.003128631089910156,0.00785,0.398551731198746
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body2,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0028637571342259804,0.00785,0.3648098260160485
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body3,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.002155182346404805,0.00785,0.274545521835007
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body4,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body5,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body6,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body7,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body8,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0003255318307649747,0.00785,0.04146902302738532
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body9,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00032553183076497574,0.00785,0.04146902302738545
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.0029171044917794577,0.00775,0.37640057958444617
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.008370830537269157,0.00775,1.080107166099246
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.0029171044917794577,0.00775,0.37640057958444617
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.008370830537269157,0.00775,1.080107166099246
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.004321627293876525,0.0014299999999999998,3.0221169887248434
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.004321627293876525,0.0014299999999999998,3.0221169887248434
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.008370830537269157,0.00775,1.080107166099246
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.008370830537269157,0.00775,1.080107166099246
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0273562219252965,0.00281,9.735310293699822
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0273562219252965,0.00281,9.735310293699822
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Plastic, Opaque Black",Plastic - Glossy (Black),0.098039 0.098039 0.098039 1.0,0.0005151128060533871,0.0009519999999999998,0.5410848803081798
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Plastic, Opaque Black",Plastic - Glossy (Black),0.098039 0.098039 0.098039 1.0,0.0005151128060533871,0.0009519999999999998,0.5410848803081798
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,1.6268731691047087,0.00281,578.9584231689355
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001754409938982572,0.00775,0.22637547599775124
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body18,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.10028356086908348,0.00281,35.68809995341049
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.008370830537269157,0.00775,1.080107166099246
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001754409938982572,0.00775,0.22637547599775124
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001754409938982572,0.00775,0.22637547599775124
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001754409938982572,0.00775,0.22637547599775124
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187442030134,0.00775,0.0912669347358727
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0017911120397918346,0.00785,0.22816713882698533
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187442030134,0.00775,0.0912669347358727
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body3,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0014494824149157133,0.00281,0.5158300408952716
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.003759722685658764,0.00281,1.3379796034372826
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0018169829534706507,0.00281,0.6466131507012992
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0018169829534706507,0.00281,0.6466131507012992
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0005286963213932962,0.00281,0.18814815707946486
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.004787714194990858,0.00785,0.6098998974510648
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.003759722685658764,0.00281,1.3379796034372826
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187442030134,0.00775,0.0912669347358727
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187442030134,0.00775,0.0912669347358727
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.011782032738482317,0.00785,1.5008958902525245
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.04999626844514511,0.00281,17.79226635058545
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.003128631089910156,0.00785,0.398551731198746
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body2,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0028637571342259804,0.00785,0.3648098260160485
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body3,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.002155182346404805,0.00785,0.274545521835007
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body4,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body5,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body6,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body7,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body8,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0003255318307649747,0.00785,0.04146902302738532
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body9,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00032553183076497574,0.00785,0.04146902302738545
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0005286963213932962,0.00281,0.18814815707946486
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.008370830537269157,0.00775,1.080107166099246
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.010492113775373778,0.00281,3.7338483186383553
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.003199422199959532,0.0014299999999999998,2.2373581817898827
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.060265523335835444,0.0014299999999999998,42.143722612472345
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.13492502444239826,0.00281,48.016022933237814
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body3,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0014494824149157133,0.00281,0.5158300408952716
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body3,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0014494824149157133,0.00281,0.5158300408952716
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.003759722685658764,0.00281,1.3379796034372826
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.004787714194990858,0.00785,0.6098998974510648
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0005286963213932962,0.00281,0.18814815707946486
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0018169829534706507,0.00281,0.6466131507012992
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0273562219252965,0.00281,9.735310293699822
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body3,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0014494824149157133,0.00281,0.5158300408952716
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0273562219252965,0.00281,9.735310293699822
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.003759722685658764,0.00281,1.3379796034372826
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Steel,"Opaque(125,38,205)",0.490196 0.14902 0.803922 1.0,0.23792012990893097,0.00785,30.308296803685476
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0005286963213932962,0.00281,0.18814815707946486
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001754409938982572,0.00775,0.22637547599775124
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0018169829534706507,0.00281,0.6466131507012992
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001754409938982572,0.00775,0.22637547599775124
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0009063102106524874,0.00785,0.11545353001942515
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.6115323804350771,0.00281,217.62718164949362
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_1,Outside_Hip_V2_Assy_Axial v9:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.010492113775373778,0.00281,3.7338483186383553
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.008370830537269157,0.00775,1.080107166099246
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.008370830537269157,0.00775,1.080107166099246
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0005286963213932962,0.00281,0.18814815707946486
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187610854659,0.00775,0.09126693691425367
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body3,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0014494824149157133,0.00281,0.5158300408952716
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0273562219252965,0.00281,9.735310293699822
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.003759722685658764,0.00281,1.3379796034372826
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.004787714194990858,0.00785,0.6098998974510648
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0009063102106524874,0.00785,0.11545353001942515
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.0029171044917794577,0.00775,0.37640057958444617
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001754409938982572,0.00775,0.22637547599775124
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187610854659,0.00775,0.09126693691425367
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.13492502444239826,0.00281,48.016022933237814
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.004321627293876526,0.0014299999999999998,3.022116988724844
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187610854659,0.00775,0.09126693691425367
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001754409938982572,0.00775,0.22637547599775124
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001754409938982572,0.00775,0.22637547599775124
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body3,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0014494824149157133,0.00281,0.5158300408952716
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001754409938982572,0.00775,0.22637547599775124
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.003759722685658764,0.00281,1.3379796034372826
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0273562219252965,0.00281,9.735310293699822
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.0029171044917794577,0.00775,0.37640057958444617
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0273562219252965,0.00281,9.735310293699822
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187610854659,0.00775,0.09126693691425367
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.04999417617127686,0.00281,17.791521769137674
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.008370830537269157,0.00775,1.080107166099246
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.0029171044917794577,0.00775,0.37640057958444617
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0017911120397918346,0.00785,0.22816713882698533
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745721,0.008029999999999999,0.04946090150368271
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.4857158831619968,0.00281,172.85262745978534
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.008370830537269157,0.00775,1.080107166099246
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0018169829534706507,0.00281,0.6466131507012992
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.003128631089910156,0.00785,0.398551731198746
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body2,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0028637571342259804,0.00785,0.3648098260160485
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body3,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.002155182346404805,0.00785,0.274545521835007
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body4,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body5,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body6,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body7,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body8,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0003255318307649747,0.00785,0.04146902302738532
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body9,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00032553183076497574,0.00785,0.04146902302738545
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.0029171044917794577,0.00775,0.37640057958444617
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.011782032738482317,0.00785,1.5008958902525245
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745721,0.008029999999999999,0.04946090150368271
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0018169829534706507,0.00281,0.6466131507012992
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0005286963213932962,0.00281,0.18814815707946486
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745721,0.008029999999999999,0.04946090150368271
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.16737593810237694,0.00281,59.56439078376403
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.008370830537269157,0.00775,1.080107166099246
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0273562219252965,0.00281,9.735310293699822
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.060265523335835416,0.0014299999999999998,42.143722612472324
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.10028356086908345,0.00281,35.68809995341048
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001754409938982572,0.00775,0.22637547599775124
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745721,0.008029999999999999,0.04946090150368271
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Steel,"Opaque(125,38,205)",0.490196 0.14902 0.803922 1.0,0.2379201299089311,0.00785,30.308296803685494
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.003199422199959532,0.0014299999999999998,2.2373581817898827
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,1.6268731600100221,0.00281,578.9584199323922
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001754409938982572,0.00775,0.22637547599775124
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.004321627293876526,0.0014299999999999998,3.022116988724844
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Plastic, Opaque Black",Plastic - Glossy (Black),0.098039 0.098039 0.098039 1.0,0.0005151128060533871,0.0009519999999999998,0.5410848803081798
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.6115323804350768,0.00281,217.62718164949354
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Stahl 4.6, Einfach",Steel - Satin,1.0 1.0 1.0 1.0,0.008370830537269157,0.00775,1.080107166099246
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0005286963213932962,0.00281,0.18814815707946486
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.004787714194990858,0.00785,0.6098998974510648
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.003759722685658764,0.00281,1.3379796034372826
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.003128631089910156,0.00785,0.398551731198746
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body2,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0028637571342259804,0.00785,0.3648098260160485
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body3,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.002155182346404805,0.00785,0.274545521835007
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body4,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body5,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body6,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body7,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00011097676048805946,0.00785,0.014137166941154073
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body8,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0003255318307649747,0.00785,0.04146902302738532
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body9,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.00032553183076497574,0.00785,0.04146902302738545
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0018169829534706507,0.00281,0.6466131507012992
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Plastic, Opaque Black",Plastic - Glossy (Black),0.098039 0.098039 0.098039 1.0,0.0005151128060533871,0.0009519999999999998,0.5410848803081798
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0005286963213932962,0.00281,0.18814815707946486
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.003759722685658764,0.00281,1.3379796034372826
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0018169829534706507,0.00281,0.6466131507012992
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body3,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0014494824149157133,0.00281,0.5158300408952716
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.002173416650857967,0.007749999999999999,0.2804408581752216
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body3,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0014494824149157133,0.00281,0.5158300408952716
+outside_hip_v2_assy_axial_left_1,Outside_Hip_V2_Assy_Axial_left v7:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0004987270458865496,0.00775,0.06435187688858704
+s23_assy_1,S23_Assy v23:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,0.006885682151806507,0.00785,0.8771569620135679
+s23_assy_1,S23_Assy v23:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,0.006885682151806507,0.00785,0.8771569620135679
+s23_assy_1,S23_Assy v23:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,0.006885682151806507,0.00785,0.8771569620135679
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187442030134,0.00775,0.0912669347358727
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001020206291677709,0.007749999999999999,0.13163952150680117
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187442030134,0.00775,0.0912669347358727
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187442030134,0.00775,0.0912669347358727
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.0011371311751805378,0.0014299999999999998,0.7951966260003762
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187442030134,0.00775,0.0912669347358727
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0068307509999169114,0.00281,2.4308722419633138
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,8.679466519632113e-05,0.0014299999999999998,0.06069557006735744
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.008268669337564035,0.0014299999999999998,5.7822862500447805
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,8.679466519632113e-05,0.0014299999999999998,0.06069557006735744
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.003738917470306785,0.0014299999999999998,2.6146276016131367
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001020206291677709,0.007749999999999999,0.13163952150680117
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.006551149145407644,0.0014299999999999998,4.581223178606745
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001020206291677709,0.007749999999999999,0.13163952150680117
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.0011371311751805378,0.0014299999999999998,0.7951966260003762
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.002712351461498388,0.0028099999999999996,0.9652496304264727
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001020206291677709,0.007749999999999999,0.13163952150680117
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.0011371311751805378,0.0014299999999999998,0.7951966260003762
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0029989839874092175,0.00281,1.0672540880459849
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body3,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0009277679998075663,0.00775,0.11971199997516985
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0032105892995388627,0.00281,1.1425584695867839
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body3,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0009277679998075663,0.00775,0.11971199997516985
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body3,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0009277679998075663,0.00775,0.11971199997516985
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_1,S34_Foot_Connector_Assy v23:1,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,8.679466519632113e-05,0.0014299999999999998,0.06069557006735744
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(120,110,70)",0.470588 0.431373 0.27451 1.0,0.0058877526913609845,0.00785,0.750032189982291
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,1.9594403840000007e-05,0.00785,0.002496102400000001
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,1.8357146499999998e-05,0.00785,0.00233849
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,0.0003456954050483599,0.00785,0.04403763121635158
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999998e-08,0.00785,1.1874999999999997e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body2,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999966e-08,0.00785,1.1874999999999957e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body3,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999816e-08,0.00785,1.1874999999999767e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body4,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body5,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999998e-08,0.00785,1.1874999999999997e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body6,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999998e-08,0.00785,1.1874999999999997e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body7,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body8,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999971e-08,0.00785,1.1874999999999963e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body9,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999959e-08,0.00785,1.187499999999995e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body10,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359374999999997e-08,0.00785,9.374999999999997e-06
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body11,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359374999999992e-08,0.00785,9.37499999999999e-06
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body12,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359374999999994e-08,0.00785,9.374999999999994e-06
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body13,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999998e-08,0.00785,1.1874999999999997e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body14,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body15,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body16,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body17,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359375e-08,0.00785,9.375000000000001e-06
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body18,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999816e-08,0.00785,1.1874999999999767e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body19,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999976e-08,0.00785,1.187499999999997e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body20,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999976e-08,0.00785,1.187499999999997e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body21,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999971e-08,0.00785,1.1874999999999963e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body22,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359375000000002e-08,0.00785,9.375000000000004e-06
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body23,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body24,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body25,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body26,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359375000000002e-08,0.00785,9.375000000000004e-06
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body27,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359375e-08,0.00785,9.375000000000001e-06
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body28,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359375e-08,0.00785,9.375000000000001e-06
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body29,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,3.92500000000002e-10,0.00785,5.000000000000026e-08
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body30,True,True,Steel,"Opaque(64,64,64)",0.25098 0.25098 0.25098 1.0,0.00018056356334810277,0.00785,0.02300172781504494
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body31,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,5.66651897036385e-10,0.00785,7.218495503648218e-08
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,9.026884560000005e-06,0.00785,0.0011499216000000008
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,9.026884560000005e-06,0.00785,0.0011499216000000008
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,9.026884560000005e-06,0.00785,0.0011499216000000008
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,9.026884560000005e-06,0.00785,0.0011499216000000008
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(0,127,0)",0.0 0.498039 0.0 1.0,8.91233341455126e-09,0.00785,1.135329097395065e-06
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body2,True,True,Steel,"Opaque(209,204,192)",0.819608 0.8 0.752941 1.0,3.556611881465916e-08,0.00785,4.530715772568046e-06
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body3,True,True,Steel,"Opaque(209,204,192)",0.819608 0.8 0.752941 1.0,3.556611881465906e-08,0.00785,4.530715772568033e-06
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body4,True,True,Steel,"Opaque(230,230,230)",0.901961 0.901961 0.901961 1.0,2.6219129296980043e-06,0.00785,0.0003340016470952872
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body5,True,True,Steel,"Opaque(68,150,72)",0.266667 0.588235 0.282353 1.0,2.675810320450064e-06,0.00785,0.00034086755674523115
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,1.848604545631745e-05,0.00785,0.002354910249212414
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,4.9698869157912076e-05,0.00785,0.00633106613476587
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,0.0003456954050483599,0.00785,0.04403763121635158
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,9.026884560000005e-06,0.00785,0.0011499216000000008
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,2.2741245816158015e-05,0.00785,0.002896973989319493
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,1.9594403840000007e-05,0.00785,0.002496102400000001
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,1.8357146499999998e-05,0.00785,0.00233849
+s45_digit_assy_1,S45_Digit_Assy v5:1,Body1,True,True,Steel,"Opaque(191,191,191)",0.74902 0.74902 0.74902 1.0,2.077678875909878e-05,0.00785,0.0026467246826877427
+knee_motor_winch_big_motor_1,Knee_Motor_Winch_Big_Motor v12:1,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0,0.0,0.0
+knee_motor_winch_big_motor_1,Knee_Motor_Winch_Big_Motor v12:1,Body5,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.3019482779887127,0.00785,38.46474878837105
+s23_assy_2,S23_Assy v23:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,0.006885682151806507,0.00785,0.8771569620135679
+s23_assy_2,S23_Assy v23:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,0.006885682151806507,0.00785,0.8771569620135679
+s23_assy_2,S23_Assy v23:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,0.006885682151806507,0.00785,0.8771569620135679
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001020206291677709,0.007749999999999999,0.13163952150680117
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.0011371311751805378,0.0014299999999999998,0.7951966260003762
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001020206291677709,0.007749999999999999,0.13163952150680117
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0068307509999169114,0.00281,2.4308722419633138
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001020206291677709,0.007749999999999999,0.13163952150680117
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.001020206291677709,0.007749999999999999,0.13163952150680117
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187442030134,0.00775,0.0912669347358727
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187442030134,0.00775,0.0912669347358727
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187442030134,0.00775,0.0912669347358727
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.008268669337564035,0.0014299999999999998,5.7822862500447805
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0007073187442030134,0.00775,0.0912669347358727
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.003738917470306785,0.0014299999999999998,2.6146276016131367
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.006551149145407644,0.0014299999999999998,4.581223178606745
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.002712351461498388,0.0028099999999999996,0.9652496304264727
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0029989839874092175,0.00281,1.0672540880459849
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,Aluminum 7075,Aluminum - Satin,1.0 1.0 1.0 1.0,0.0032105892995388627,0.00281,1.1425584695867839
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body3,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0009277679998075663,0.00775,0.11971199997516985
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body3,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0009277679998075663,0.00775,0.11971199997516985
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body3,True,True,"Steel 4.6, Plain",Steel - Satin,1.0 1.0 1.0 1.0,0.0009277679998075663,0.00775,0.11971199997516985
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,"Steel 6, Plain",Stainless Steel - Satin,1.0 1.0 1.0 1.0,0.0003971710390745723,0.008029999999999999,0.04946090150368273
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,8.679466519632113e-05,0.0014299999999999998,0.06069557006735744
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.0011371311751805378,0.0014299999999999998,0.7951966260003762
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,0.0011371311751805378,0.0014299999999999998,0.7951966260003762
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,8.679466519632113e-05,0.0014299999999999998,0.06069557006735744
+s34_foot_connector_assy_2,S34_Foot_Connector_Assy v23:2,Body1,True,True,CFRP,Carbon Fiber - Plain,1.0 1.0 1.0 1.0,8.679466519632113e-05,0.0014299999999999998,0.06069557006735744
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,1.9594403840000007e-05,0.00785,0.002496102400000001
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,9.026884560000005e-06,0.00785,0.0011499216000000008
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,2.2741245816158015e-05,0.00785,0.002896973989319493
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,9.026884560000005e-06,0.00785,0.0011499216000000008
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999998e-08,0.00785,1.1874999999999997e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body2,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999966e-08,0.00785,1.1874999999999957e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body3,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999816e-08,0.00785,1.1874999999999767e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body4,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body5,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999998e-08,0.00785,1.1874999999999997e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body6,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999998e-08,0.00785,1.1874999999999997e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body7,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body8,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999971e-08,0.00785,1.1874999999999963e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body9,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999959e-08,0.00785,1.187499999999995e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body10,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359374999999997e-08,0.00785,9.374999999999997e-06
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body11,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359374999999992e-08,0.00785,9.37499999999999e-06
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body12,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359374999999994e-08,0.00785,9.374999999999994e-06
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body13,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999998e-08,0.00785,1.1874999999999997e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body14,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body15,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body16,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body17,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359375e-08,0.00785,9.375000000000001e-06
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body18,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999816e-08,0.00785,1.1874999999999767e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body19,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999976e-08,0.00785,1.187499999999997e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body20,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999976e-08,0.00785,1.187499999999997e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body21,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321874999999971e-08,0.00785,1.1874999999999963e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body22,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359375000000002e-08,0.00785,9.375000000000004e-06
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body23,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body24,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body25,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,9.321875000000008e-08,0.00785,1.187500000000001e-05
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body26,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359375000000002e-08,0.00785,9.375000000000004e-06
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body27,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359375e-08,0.00785,9.375000000000001e-06
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body28,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,7.359375e-08,0.00785,9.375000000000001e-06
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body29,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,3.92500000000002e-10,0.00785,5.000000000000026e-08
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body30,True,True,Steel,"Opaque(64,64,64)",0.25098 0.25098 0.25098 1.0,0.00018056356334810277,0.00785,0.02300172781504494
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body31,True,True,Steel,"Opaque(255,255,255)",1.0 1.0 1.0 1.0,5.66651897036385e-10,0.00785,7.218495503648218e-08
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,1.8357146499999998e-05,0.00785,0.00233849
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,9.026884560000005e-06,0.00785,0.0011499216000000008
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,9.026884560000005e-06,0.00785,0.0011499216000000008
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,1.8357146499999998e-05,0.00785,0.00233849
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,4.9698869157912076e-05,0.00785,0.00633106613476587
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,0.0003456954050483599,0.00785,0.04403763121635158
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,0.0003456954050483599,0.00785,0.04403763121635158
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,9.026884560000005e-06,0.00785,0.0011499216000000008
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(0,127,0)",0.0 0.498039 0.0 1.0,8.91233341455126e-09,0.00785,1.135329097395065e-06
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body2,True,True,Steel,"Opaque(209,204,192)",0.819608 0.8 0.752941 1.0,3.556611881465916e-08,0.00785,4.530715772568046e-06
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body3,True,True,Steel,"Opaque(209,204,192)",0.819608 0.8 0.752941 1.0,3.556611881465906e-08,0.00785,4.530715772568033e-06
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body4,True,True,Steel,"Opaque(230,230,230)",0.901961 0.901961 0.901961 1.0,2.6219129296980043e-06,0.00785,0.0003340016470952872
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body5,True,True,Steel,"Opaque(68,150,72)",0.266667 0.588235 0.282353 1.0,2.675810320450064e-06,0.00785,0.00034086755674523115
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(191,191,191)",0.74902 0.74902 0.74902 1.0,2.077678875909878e-05,0.00785,0.0026467246826877427
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,1.9594403840000007e-05,0.00785,0.002496102400000001
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(120,110,70)",0.470588 0.431373 0.27451 1.0,0.0058877526913609845,0.00785,0.750032189982291
+s45_digit_assy_2,S45_Digit_Assy v5:2,Body1,True,True,Steel,"Opaque(160,160,160)",0.627451 0.627451 0.627451 1.0,1.848604545631745e-05,0.00785,0.002354910249212414
+knee_motor_winch_big_motor_2,Knee_Motor_Winch_Big_Motor v12:2,Body1,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.0,0.0,0.0
+knee_motor_winch_big_motor_2,Knee_Motor_Winch_Big_Motor v12:2,Body5,True,True,Steel,Steel - Satin,1.0 1.0 1.0 1.0,0.3019482779887127,0.00785,38.46474878837105
