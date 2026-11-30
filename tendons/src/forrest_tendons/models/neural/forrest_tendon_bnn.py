@@ -77,9 +77,8 @@ def resolve_bnn_weights_path(path: str | Path | None = None) -> Path:
     candidates = [
         Path(DEFAULT_NPZ_PATH),
         Path.cwd() / DEFAULT_NPZ_PATH,
-        file_dir.parents[5] / "Identix/deploy/forrest_full_robot/20260806_140556/params.npz",
-        file_dir.parents[6] / "Identix/deploy/forrest_full_robot/20260806_140556/params.npz",
-        file_dir.parents[7] / "Identix/deploy/forrest_full_robot/20260806_140556/params.npz",
+        # a slice, not indexing: a shallow checkout (e.g. /forrest in the dev container) has fewer than 8 parents
+        *(p / "Identix/deploy/forrest_full_robot/20260806_140556/params.npz" for p in file_dir.parents[5:8]),
         Path("/home/robotum/Documents/humanoid_workspace/Identix/deploy/forrest_full_robot/20260806_140556/params.npz"),
     ]
     for c in candidates:
