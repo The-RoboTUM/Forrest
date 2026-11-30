@@ -14,6 +14,23 @@ pip install -r requirements.txt            # must be run from the repo root
 forrest-decimate-meshes                    # meshes_decimated/ is gitignored, so a fresh clone doesn't have it
 ```
 
+### Or: Docker (Windows, macOS, Linux)
+
+The dev container has the same packages, torch with CUDA when an NVIDIA GPU is present (CPU otherwise), and the
+MuJoCo viewer through WSLg (Windows), X11 (Linux) or XQuartz (macOS). The repository is mounted at `/forrest`, so
+edits on the host are live. The first start builds the image and generates the decimated meshes.
+
+```bash
+./container.bash -t                        # Linux / macOS: build if needed, start, open a shell
+./container.bash --test                    # fast test suites
+./container.bash --run -- forrest-train --dry-run
+```
+```powershell
+.\container.ps1 -t                         # Windows (Docker Desktop, WSL2 backend)
+```
+
+`--help` lists every option (`-s` stop, `-d` remove, `-b` rebuild, `--no-gpu`, `--no-gui`, `--status`).
+
 ### Run tests
 ```bash
 cd mujoco

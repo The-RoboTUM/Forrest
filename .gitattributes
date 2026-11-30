@@ -1,0 +1,4 @@
+# Shell scripts and Docker files keep LF line endings (a CRLF shebang breaks them in Linux containers)
+*.sh text eol=lf
+*.bash text eol=lf
+.docker/** text eol=lf

@@ -1,0 +1,10 @@
+# GUI overlay for Linux hosts (X11, also works under XWayland). container.bash runs `xhost +local:` (best effort) so the
+# container may connect; per-user alternative: xhost +SI:localuser:$USER. The grant does not survive an X restart.
+#   docker compose -f docker-compose.yaml -f gui-linux.yaml up -d
+services:
+  dev:
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=1
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix

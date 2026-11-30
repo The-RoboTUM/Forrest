@@ -1,0 +1,14 @@
+# NVIDIA GPU overlay.
+# Stack with: -f docker-compose.yaml -f gpu.yaml  (needs Docker Desktop WSL2 + NVIDIA driver)
+services:
+  dev:
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
