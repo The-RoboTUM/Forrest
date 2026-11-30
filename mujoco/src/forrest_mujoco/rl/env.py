@@ -55,8 +55,12 @@ class EnvCfg:
     curriculum: bool = True
     curriculum_start: float = 1.0
     curriculum_step: float = 0.2
-    curriculum_threshold: float = 0.6
     curriculum_interval: int = 480  # 20 PPO iterations of 24 steps
+    # Raise vmax only when the robots commanded near it (top curriculum_band of the range) reach curriculum_speed_frac of
+    # their command on average and fall at most curriculum_fall_max per step. The low commands are not counted.
+    curriculum_band: float = 0.15
+    curriculum_speed_frac: float = 0.85
+    curriculum_fall_max: float = 0.002
     weights: dict = field(
         default_factory=lambda: {
             "termination_penalty": -100.0,
@@ -261,7 +265,9 @@ class ForrestEnv:
         self.last_push = torch.tensor(0.0, device=device)
         self.episode_sums = {}
         self.vmax = cfg.curriculum_start if cfg.curriculum else cfg.lin_vel_x[1]
-        self.curriculum_track, self.curriculum_count, self.steps = 0.0, 0, 0
+        self.cur_speed = torch.zeros(3, device=device)  # sum of v/cmd, robot-steps and falls in the top band
+        self.cur_ratio, self.cur_falls = 0.0, 0.0  # last interval's values, logged
+        self.steps = 0
         self.num_actions = len(ACTION_JOINTS)
 
         self._reset(torch.arange(n, device=device))
@@ -316,6 +322,25 @@ class ForrestEnv:
         err = torch.atan2(torch.sin(self.heading_target - yaw), torch.cos(self.heading_target - yaw))
         self.commands[:, 2] = torch.clamp(self.c.heading_stiffness * err, *self.c.ang_vel_z)
         self.commands.masked_fill_(self.standing[:, None], 0.0)
+
+    def _curriculum(self, terminated: torch.Tensor) -> None:
+        c = self.c
+        cmd = self.commands[:, :2]
+        speed = cmd.norm(dim=1)
+        top = speed >= (1.0 - c.curriculum_band) * self.vmax
+        yaw = _yaw(self.sim.qpos[:, 3:7])
+        cy, sy = torch.cos(yaw), torch.sin(yaw)
+        v = self.sim.qvel[:, 0:2]
+        v_yaw = torch.stack([cy * v[:, 0] + sy * v[:, 1], -sy * v[:, 0] + cy * v[:, 1]], dim=1)
+        # progress along the command relative to its size
+        ratio = ((v_yaw * cmd).sum(1) / speed.clamp(min=1e-6) ** 2).clamp(-1.0, 1.5)
+        self.cur_speed += torch.stack([(ratio * top).sum(), top.sum(), (terminated & top).sum()]).float()
+        if self.steps % c.curriculum_interval == 0:
+            s, n, falls = self.cur_speed.tolist()
+            if n > 0 and s / n >= c.curriculum_speed_frac and falls / n <= c.curriculum_fall_max:
+                self.vmax = min(c.lin_vel_x[1], self.vmax + c.curriculum_step)
+            self.cur_ratio, self.cur_falls = (s / n, falls / n) if n > 0 else (0.0, 0.0)
+            self.cur_speed.zero_()
 
     def _reset(self, ids: torch.Tensor) -> None:
         if len(ids) == 0:
@@ -656,6 +681,8 @@ class ForrestEnv:
         extras["log"]["/Metrics/swing_leg_shortening_m"] = self.last_fold
         extras["log"]["/Metrics/swing_leg_vs_other_m"] = self.last_fold_rel
         extras["log"]["/Metrics/vmax"] = self.vmax
+        extras["log"]["/Metrics/curriculum_speed_frac"] = self.cur_ratio
+        extras["log"]["/Metrics/curriculum_falls"] = self.cur_falls
         if hasattr(sim, "motor_heat"):
             hn = torch.sqrt(sim.motor_heat.clamp(min=0.0)) / self.motor_cont
             extras["log"]["/Metrics/motor_heat_ratio_mean"] = hn.mean()
@@ -666,14 +693,8 @@ class ForrestEnv:
         extras["log"]["/Metrics/gst_state_A_frac"] = (sim.tendon_state[:, self.gst_groups] == 0).float().mean()
 
         self.steps += 1
-        if self.c.curriculum and len(done_ids):
-            # Tracking at each finished episode's last step, not the episode mean.
-            self.curriculum_track += terms["track_lin_vel_xy_exp"][done_ids].sum().item()
-            self.curriculum_count += len(done_ids)
-        if self.c.curriculum and self.steps % self.c.curriculum_interval == 0 and self.curriculum_count:
-            if self.curriculum_track / self.curriculum_count > self.c.curriculum_threshold:
-                self.vmax = min(self.c.lin_vel_x[1], self.vmax + self.c.curriculum_step)
-            self.curriculum_track, self.curriculum_count = 0.0, 0
+        if self.c.curriculum:
+            self._curriculum(terminated)
 
         self._reset(done_ids)
         self.obs = self._observations()

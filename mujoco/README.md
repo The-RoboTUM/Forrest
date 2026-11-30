@@ -86,8 +86,9 @@ below the knee follows from the tendons.
 ## Status and open issues
 
 - **Heading:** `baseline_v2` drifts off course at about 2 m/s, `robust_v1` veers right by 55–70° in 8 s.
-- **Top speed:** `robust_v1` follows commands up to about 3 m/s and tops out at 3.8 m/s; the speed
-  curriculum's check is too lenient and keeps raising the commands past that.
+- **Top speed:** `robust_v1` follows commands up to about 3 m/s and tops out at 3.8 m/s. It was trained with a speed
+  curriculum check that was too lenient and kept raising the commands past that; the check is fixed in 0.2.0
+  ([training](docs/training.md)).
 - **Knee winch load:** the baseline pulls the knee cable up to about 2300 N, around 80 N·m on the winch, while the
   real AK10-9 peaks at 53 N·m. The next policies train on the real motor models.
 - **KFT spool fix (v0.2):** `baseline_v1` and `baseline_v2` were trained before the knee-cable fix; `robust_v1` after it.
