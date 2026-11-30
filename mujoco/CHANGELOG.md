@@ -2,6 +2,13 @@
 
 ## 0.2.0 (unreleased)
 
+### Speed curriculum
+- **vmax is raised only when the robots commanded near it keep up.** Only robots commanded in the top
+  `curriculum_band` (15 %) of the range count: their mean speed along the command must reach `curriculum_speed_frac`
+  (85 %) of it, with at most `curriculum_fall_max` (0.002) falls per step. Replaces `curriculum_threshold` (tracking
+  above 0.6 over all commands), which let `robust_v1`'s curriculum climb to 6.5 m/s. Logged as
+  `/Metrics/curriculum_speed_frac` and `/Metrics/curriculum_falls`.
+
 ### Moved into the Forrest repository
 - **This is now `mujoco/` in the Forrest repository** (imported from forrest-mujoco `jovan` with its history).
   No sibling checkouts any more: the robot description comes from `../models/complex` (URDF, MJCF scene, meshes),

@@ -1,0 +1,13 @@
+# The image only needs requirements.txt, tendons/ and mujoco/ (see .docker/Dockerfile); the repo is mounted at runtime.
+.git
+models
+docs
+isaac
+**/logs
+**/outputs
+**/output
+**/__pycache__
+**/*.egg-info
+**/.pytest_cache
+**/.ruff_cache
+**/.venv

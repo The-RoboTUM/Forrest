@@ -1,0 +1,29 @@
+name: ${IMAGE_NAME:-forrest}
+
+# Variables come from .docker/.env (written by env_setup.sh / env_setup.ps1; see container.bash / container.ps1).
+# Optional overlays, stacked with extra -f flags (container.bash / container.ps1 choose them per platform):
+#   gui-linux.yaml    X11 socket (Linux)         gui-windows.yaml  WSLg (Windows)       gui-mac.yaml  XQuartz (macOS)
+#   gpu.yaml          NVIDIA GPU (Linux / Windows with the NVIDIA container runtime)
+
+services:
+  dev:
+    build:
+      context: ..
+      dockerfile: .docker/Dockerfile
+      target: dev
+      args:
+        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu128}
+        USERNAME: ${USERNAME:-devuser}
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    image: ${IMAGE_NAME:-forrest}:dev
+    container_name: ${IMAGE_NAME:-forrest}_dev
+    working_dir: /forrest
+    command: sleep infinity
+    restart: unless-stopped
+    shm_size: 2gb
+    environment:
+      - MUJOCO_GL=${MUJOCO_GL:-egl}
+      - TZ=${TIMEZONE:-UTC}
+    volumes:
+      - ..:/forrest

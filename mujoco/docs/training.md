@@ -202,8 +202,13 @@ Then add a line to [`policies/README.md`](../policies/README.md) and a `README.m
 ## Known issues
 
 - **Heading:** `baseline_v2` drifts off course at about 2 m/s.
-- **Speed curriculum:** in [`robust_v1`](../policies/robust_v1/README.md) the curriculum reached 6.5 m/s while the robot
-  tops out at 3.8 m/s. The check (tracking above 0.6) is too lenient.
+- **Speed curriculum (fixed in 0.2.0):** in [`robust_v1`](../policies/robust_v1/README.md) the curriculum reached
+  6.5 m/s while the robot tops out at 3.8 m/s. The old check averaged the tracking reward over every command in
+  [0, vmax] with a 1 m/s kernel, so easy low commands carried it. Re-scored on `robust_v1` (deterministic, 512
+  robots): the old check passes at every level up to 6.5 m/s, where the robots commanded near the top reach only
+  43 % of their command. The check now counts only robots commanded in the top 15 % of the range and raises vmax
+  when they reach 85 % of their command with at most 0.002 falls per step (`curriculum_band`,
+  `curriculum_speed_frac`, `curriculum_fall_max`); on `robust_v1` it stops between 3.0 and 3.5 m/s.
 - **Real motors:** the first real-motor runs limped. `robust_v1` (current preset) still has a left/right
   ground-time difference of about 0.13, and steps per leg differ at some speeds. Suspects for the limp:
   - the CAD left/right tendon asymmetry (try `--model models/proposed_sym.xml`);

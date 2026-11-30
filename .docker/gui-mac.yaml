@@ -1,0 +1,10 @@
+# GUI overlay for macOS (Docker Desktop): XQuartz on the host, reached over TCP.
+# One-time XQuartz setup: install XQuartz, then Settings > Security > "Allow connections from network clients",
+# restart XQuartz. container.bash starts XQuartz and runs `xhost +localhost` (container.bash --gui-help prints these steps).
+# No GPU in Docker on macOS: the CPU torch image is used and videos render with MUJOCO_GL=osmesa.
+#   docker compose -f docker-compose.yaml -f gui-mac.yaml up -d
+services:
+  dev:
+    environment:
+      - DISPLAY=host.docker.internal:0
+      - LIBGL_ALWAYS_SOFTWARE=1
