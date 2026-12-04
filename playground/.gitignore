@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 bundle/_*_tmp.xml
 bundle/models/_ref_*.xml
+captures/

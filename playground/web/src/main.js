@@ -371,6 +371,12 @@ function buildRecordingPanel(box) {
     box.appendChild(row);
     row.querySelector('input').oninput = e => { app.watch.t = +e.target.value * app.watch.rec.duration; app.watch.dirty = true; };
   }
+  if (import.meta.env.DEV && app.watch) {
+    // dev server only: frames go to captures/ through the vite plugin, tools/capture_to_mp4.py joins them
+    const cb = el('<button>Save 0.1× video</button>');
+    box.appendChild(cb);
+    cb.onclick = async () => { cb.disabled = true; try { const r = await captureWatch(); toastText(`Saved ${r.frames} frames to captures/${r.id}/`); } finally { cb.disabled = false; } };
+  }
 
   box.appendChild(el('<h3>Replay its motor commands here</h3>'));
   box.appendChild(el('<p class="lead">Starts from the recorded state and feeds the recorded motor targets into this setup\'s physics. Without the policy\'s feedback it drifts away from the recording; where and how it drifts is the interesting part.</p>'));
@@ -438,6 +444,7 @@ async function startWatch() {
 function stopWatch() {
   if (app.watch) app.sim.gantry.on = app.watch.gantryOn;
   app.watch = null;
+  app.sim.rigHelpers = null;
   $('#support').hidden = app.mode === 'hung';
   resetSim();
   if (app.source === 'recording') buildGaitTab();
@@ -451,6 +458,8 @@ function watchFrame(wall) {
   w.dirty = false;
   applyRecordedState(sim, w.rec, w.t);
   sim.d.time = w.t;
+  const hp = w.rec.helpers;
+  sim.rigHelpers = hp ? [w.rec.lerp(hp.speed_force_N, w.t), w.rec.lerp(hp.pitch_torque_Nm, w.t), hp.body_weight_N] : null;
   app.runner.events.update();
   const ev = app.runner.events.take();
   if (ev.length) onEvents(ev);
@@ -725,7 +734,7 @@ function drawFrame(force) {
   const F = app.geom.frame();
   app.scene.update(app.sim, F);
   if (!$('#sidecard').hidden) app.side.draw(app.sim, F);
-  if (!$('#drawer').hidden) { app.plots.redraw(app.watch ? undefined : app.viewT, app.watch ? 6 : plotWindow()); if (!$('#timeline').hidden) app.timeline.draw(); }
+  if (!$('#drawer').hidden) { app.plots.redraw(app.watch ? undefined : app.viewT, app.watch ? (app.captureWin ?? 6) : plotWindow()); if (!$('#timeline').hidden) app.timeline.draw(); }
   if (app.editors && !$('#tab-gait').hidden) {
     const g = app.runner.gait;
     app.editors.forEach(e => { e.cursor = app.gaitRunning ? [g.legPhase(0), g.legPhase(1)] : [-1, -1]; e.draw(); });
@@ -766,6 +775,79 @@ function updateHint() {
   else if (app.mode !== 'hung' && app.sim.gantry.fade >= 0.99 && app.sim.time > 3 && !app.touched) h = 'The support still carries most of the weight. Lower it (top left) to let the legs work.';
   $('#hint').textContent = h;
 }
+
+// ---------------------------------------------------------------- slow-motion video of a watched recording
+/**
+ * Renders the watched recording frame by frame (not in real time, so a busy or hidden tab cannot drop frames)
+ * at `slow`× slow motion: 3D view with its labels, the side view, the open chart with a legend, and the event log.
+ * Each frame is posted to the dev server (vite.config.js, /__capture), which writes captures/<id>/f_00000.jpg;
+ * tools/capture_to_mp4.py joins them. Dev server only.
+ */
+async function captureWatch({ slow = 10, fps = 30, id } = {}) {
+  const w = app.watch;
+  if (!w) throw new Error('watch a recording first');
+  const rec = w.rec;
+  id = (id || rec.title).replace(/[^\w.-]+/g, '_').slice(0, 80) + `_x${slow}`;
+  app.playing = false; updatePlay();
+  app.plots.clear(); app.runner.events.reset(); $('#eventlog ol').innerHTML = ''; w.lastSample = -1;
+  const dt = 1 / (fps * slow), n = Math.floor(rec.duration / dt) + 1;
+  app.captureWin = Math.min(6, Math.max(1, rec.duration));
+  await fetch(`/__capture?id=${id}&meta=1`, { method: 'POST', body: JSON.stringify({ title: rec.title, slow, fps, frames: n, duration_s: rec.duration }) });
+  for (let k = 0; k < n; k++) {
+    w.t = Math.min(k * dt, rec.duration); w.dirty = true;
+    watchFrame(0);
+    refreshFrame(true);
+    app.scene.render();
+    await new Promise(r => setTimeout(r, 0)); // let the chart commit its redraw
+    app.scene.render();
+    const blob = await captureComposite(slow);
+    await fetch(`/__capture?id=${id}&k=${k}`, { method: 'POST', body: blob });
+  }
+  app.captureWin = null;
+  return { id, frames: n };
+}
+
+function captureComposite(slow) {
+  const view = app.scene.el, vr = view.getBoundingClientRect();
+  const gl = app.scene.renderer.domElement, sx = gl.width / vr.width;
+  const plotC = !$('#drawer').hidden ? $('#drawer').querySelector('.u-wrap canvas') : null;
+  const pr = plotC?.getBoundingClientRect();
+  const hh = Math.round(26 * sx), W = gl.width, Hv = gl.height, Hp = plotC ? Math.round((pr.height + 18) * sx) : 0;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = hh + Hv + Hp;
+  const x = c.getContext('2d');
+  x.fillStyle = '#16181b'; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#e8eaed'; x.font = `${Math.round(13 * sx)}px "IBM Plex Sans", sans-serif`;
+  x.fillText(`${app.watch.rec.title}   t = ${app.sim.time.toFixed(3)} s   vx = ${app.sim.vx.toFixed(2)} m/s   shown at ${(1 / slow).toFixed(2)}×`, 8 * sx, 18 * sx);
+  x.drawImage(gl, 0, hh);
+  x.drawImage(app.scene.labelCanvas, 0, hh, W, Hv);
+  const sc = $('#side2d');
+  if (sc && !$('#sidecard').hidden) {
+    const r = $('#sidecard').getBoundingClientRect(), rc = sc.getBoundingClientRect();
+    x.fillStyle = 'rgba(30,33,37,0.92)';
+    x.fillRect((r.left - vr.left) * sx, hh + (r.top - vr.top) * sx, r.width * sx, r.height * sx);
+    x.fillStyle = '#c8cdd2'; x.font = `${Math.round(11 * sx)}px "IBM Plex Sans", sans-serif`;
+    x.fillText('Side view', (r.left - vr.left + 8) * sx, hh + (r.top - vr.top + 14) * sx);
+    x.drawImage(sc, (rc.left - vr.left) * sx, hh + (rc.top - vr.top) * sx, rc.width * sx, rc.height * sx);
+  }
+  if (plotC) {
+    const y0 = hh + Hv;
+    x.drawImage(plotC, 0, y0, pr.width * sx, pr.height * sx);
+    const def = app.plots.defs[app.plots.active];
+    let lx = 8 * sx;
+    x.font = `${Math.round(11 * sx)}px "IBM Plex Sans", sans-serif`;
+    for (const s of def.series) {
+      x.fillStyle = s.stroke; x.fillRect(lx, y0 + (pr.height + 6) * sx, 14 * sx, 3 * sx); lx += 18 * sx;
+      x.fillStyle = '#c8cdd2'; x.fillText(s.label, lx, y0 + (pr.height + 11) * sx); lx += x.measureText(s.label).width + 14 * sx;
+    }
+    x.fillText(`${def.title} (${def.unit})`, lx + 10 * sx, y0 + (pr.height + 11) * sx);
+    const evs = [...document.querySelectorAll('#eventlog ol li')].slice(0, 9).map(li => li.textContent.trim().replace(/^([\d.]+ s)/, '$1   '));
+    x.fillStyle = '#c8cdd2';
+    evs.forEach((t, i) => x.fillText(t.slice(0, 48), pr.width * sx + 12 * sx, y0 + (16 + 15 * i) * sx));
+  }
+  return new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
+}
+if (import.meta.env.DEV) window.__captureWatch = captureWatch;
 
 // ---------------------------------------------------------------- main loop
 let lastWall = performance.now(), acc = 0, rtWin = { sim: 0, wall: 0 };

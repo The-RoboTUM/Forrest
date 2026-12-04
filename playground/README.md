@@ -90,5 +90,10 @@ Lab tab holds hypothetical changes (tendon length, stiffness, an extra pull), wh
 The bar above the 3D view plays, steps (2 ms), reviews the last 20 s and sets the speed (0.1×–1×); slow motion
 plays the same fixed physics steps slower. Details: [docs/architecture.md](docs/architecture.md#the-website).
 
+While watching a recording on the dev server, **Save 0.1× video** renders it frame by frame (3D view, side
+view, the open chart, events) into `captures/<id>/`; `python tools/capture_to_mp4.py captures/<id>` joins the
+frames into an MP4. `--helpers V` on `run_on_warpsim.py` adds the prior-v2 rig helpers, shown in the Rig helpers
+chart.
+
 Exported gaits can be checked on WarpSim with `python adapter/run_on_warpsim.py <export.json>`, which adds the
 result to `bundle/recordings/` so the website can show what WarpSim did.

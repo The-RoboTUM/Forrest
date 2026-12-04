@@ -7,7 +7,8 @@ the free-body model and on the planar model load into any playground setup.
     {"format": "forrest-playground-recording/1", "title", "kind", "provenance": {...},
      "dt": s, "time": [...], "base": {"x": [...], "z": [...], "pitch": [...]},   # z = height above floor
      "joints": {name: [...rad...]}, "targets": {name: [...rad...]} (the 8 motors, optional),
-     "contact": [[left, right], ...] (0/1, optional), "vx": [...] (optional)}
+     "contact": [[left, right], ...] (0/1, optional), "vx": [...] (optional),
+     "helpers": {"speed_force_N": [...], "pitch_torque_Nm": [...], "body_weight_N": float, "settings": {...}} (optional)}
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ def pitch_from_quat(q):
 
 
 def write_recording(stem: str, *, title: str, kind: str, provenance: dict, time, base_x, base_z, pitch,
-                    joints: dict, targets: dict | None = None, contact=None, vx=None) -> Path:
+                    joints: dict, targets: dict | None = None, contact=None, vx=None, helpers: dict | None = None) -> Path:
     OUT.mkdir(parents=True, exist_ok=True)
     time = np.asarray(time, float)
     rec = {"format": FORMAT, "title": title, "kind": kind, "provenance": provenance,
@@ -47,6 +48,9 @@ def write_recording(stem: str, *, title: str, kind: str, provenance: dict, time,
         rec["contact"] = np.asarray(contact).astype(int).tolist()
     if vx is not None:
         rec["vx"] = _r(vx, 3)
+    if helpers:
+        # rig helpers (run_on_warpsim.py --helpers): soft speed / pitch links whose force the gait should not need
+        rec["helpers"] = {k: (_r(v, 2) if isinstance(v, (list, np.ndarray)) else v) for k, v in helpers.items()}
     path = OUT / f"{stem}.json"
     path.write_text(json.dumps(rec, separators=(",", ":")))
     _index_add(stem, rec)

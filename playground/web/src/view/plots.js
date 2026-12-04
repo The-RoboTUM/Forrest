@@ -36,6 +36,12 @@ export class Plots {
           { label: 'left foot', stroke: SERIES[0] }, { label: 'right foot', stroke: SERIES[1] },
           { label: 'speed (m/s)', stroke: '#f2f4f6', scale: 'v' }, { label: 'base height (m)', stroke: '#8a9199', scale: 'v' }],
         get: sim => [sim.footF[0][2], sim.footF[1][2], sim.vx, sim.height] },
+      // only filled while watching a recording made with rig helpers (run_on_warpsim.py --helpers); a gait that runs
+      // on its own keeps both near zero on average
+      { id: 'rig', title: 'Rig helpers', unit: 'N / N·m', series: [
+          { label: 'speed helper (N)', stroke: SERIES[0] }, { label: 'pitch helper (N·m)', stroke: SERIES[2] },
+          { label: 'body weight (N)', stroke: '#8a919980', dash: [4, 3] }],
+        get: sim => sim.rigHelpers ?? [NaN, NaN, NaN] },
     ];
     this.buf = this.defs.map(d => [new Float64Array(CAP), ...d.series.map(() => new Float64Array(CAP))]);
     this.n = 0;
