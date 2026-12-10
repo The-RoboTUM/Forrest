@@ -79,7 +79,9 @@ def strip_and_root(src: Path, mode: str, collision_meshes: set[str], hulls: dict
         for g in root.iter("geom"):
             h = hulls.get(g.get("name"))
             if h:
-                g.set("mesh", h["mesh"]); g.set("pos", h["pos"]); g.set("quat", h["quat"])
+                g.set("mesh", h["mesh"])
+                g.set("pos", h["pos"])
+                g.set("quat", h["quat"])
         for h in hulls.values():
             ET.SubElement(asset, "mesh", name=h["mesh"], file=h["file"])
     body = root.find(f"worldbody/body[@name='{BASE}']")

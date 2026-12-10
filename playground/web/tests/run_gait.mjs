@@ -1,7 +1,7 @@
 import { makeSim, gaits } from './node_assets.mjs';
 import { Runner } from '../src/core/runner.js';
 const name = process.argv[2] || 'v5e', secs = +(process.argv[3] || 12);
-const sim = await makeSim('proposed', 'planar');
+const sim = await makeSim(undefined, 'planar');
 sim.gantry.on = false;
 const r = new Runner(sim, gaits()[name]);
 r.reset();

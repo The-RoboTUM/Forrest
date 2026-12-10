@@ -1,10 +1,10 @@
-"""Plays a gait exported from the playground on Jovan's WarpSim (CPU) and writes the result back as a
-playground recording, so the browser can show exactly what WarpSim did.
+"""Plays a gait exported from the playground on WarpSim (CPU) and writes the result back as a playground recording,
+so the browser can show exactly what WarpSim did.
 
-    python adapter/run_on_warpsim.py forrest_gait_v5e_edit.json [--seconds 8] [--mode planar|pitch] [--support]
+    python playground/adapter/run_on_warpsim.py forrest_gait_v5e_edit.json [--seconds 8] [--mode planar|pitch] [--support]
 
-Uses experiments/hwv1_motion_prior unchanged: plant.Plant (WarpSim, hardware_v1 motors, planar or pitch
-assistance), keyframes.KeyframeGait and run_kf.launch, at 100 Hz targets / 2 ms physics like run_kf.py.
+Uses `warpsim_rig.Plant` (WarpSim from `mujoco/`, hardware_v1 motors, planar or pitch assistance) and
+`gait_player.KeyframeGait`, at 100 Hz targets / 2 ms physics.
 
 - `--support` applies the exported support from above (the playground's gantry: 20 kN/m, 1800 N s/m, upward
   only) as a vertical force on the base. Without it the run is unassisted (apart from the planar/pitch lock).
@@ -12,11 +12,10 @@ assistance), keyframes.KeyframeGait and run_kf.launch, at 100 Hz targets / 2 ms 
   `tendon_rest_delta` / `tendon_k_scale`, and the result is titled HYPOTHETICAL. Virtual pulls have no
   WarpSim equivalent: the script stops unless `--ignore-pull` is given.
 - Manual motor overrides in the export are not replayed (only the gait tables are); they are listed.
-- `--helpers V` (pitch setup only; prior v2 rig, Forrest PRIOR_V2_PLAN.md §4): two SOFT, MEASURED links instead of
-  locks. Speed: F = kx (x0 + V t - x) + dx (V - vx_lp); pitch: tau = kp (lean - pitch_lp) - dp pitchrate_lp, with
-  the feedback low-passed over `--lp` s so the swings inside a stride stay real and only slow drift is corrected.
-  No vertical help. Both are written into the recording ("helpers") and shown in the Rig helpers chart; a gait
-  that runs on its own keeps them near zero on average.
+- `--helpers V` (pitch setup only): two SOFT, MEASURED links instead of locks.
+  Speed: F = kx (x0 + V t - x) + dx (V - vx_lp); pitch: tau = kp (lean - pitch_lp) - dp pitchrate_lp, with
+  the feedback low-passed over `--lp` s so swings inside a stride stay real and only slow drift is corrected.
+  No vertical help. Both are written into the recording ("helpers") and shown in the Rig helpers chart.
 No training, no weights; writes bundle/recordings/ and re-stamps bundle/manifest.json.
 """
 
@@ -24,13 +23,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gait_player import CTRL_SUB, NAMES  # noqa: E402
 from manifest import stamp  # noqa: E402
 from recordings import write_recording  # noqa: E402
 from sources import BUNDLE, locate, use_imports  # noqa: E402
@@ -63,47 +62,36 @@ def main() -> None:
     gait = ex.get("gait", ex)
     meta = ex.get("playground", {})
     mode = a.mode or (meta.get("setup") if meta.get("setup") in ("planar", "pitch") else "planar")
+    if a.helpers is not None and mode != "pitch":
+        sys.exit("--helpers needs --mode pitch (the speed/pitch rig leaves the torso free in pitch)")
     model = meta.get("model", "proposed")
     hyp = ex.get("HYPOTHETICAL_overrides") or {}
     if any(v.get("pull") for v in hyp.values()) and not a.ignore_pull:
         sys.exit("The export uses a virtual tendon pull, which WarpSim cannot apply. Re-run with --ignore-pull to drop it.")
 
-    import mujoco
     import torch
-    from plant import NAMES, Plant
-    from run_kf import CTRL_SUB, Multi, launch
+    from warpsim_rig import Multi, Plant, launch
 
-    randomize = None
-    if hyp:
-        import xml.etree.ElementTree as ET  # noqa: F401  (model is built by Plant)
-        probe = Plant(nworld=1, mode=mode, ctrl_substeps=1, model=model)
-        m0 = probe.m
-        ks = np.ones((1, m0.ntendon), np.float32)
-        rd = np.zeros((1, m0.ntendon), np.float32)
-        for key, ov in hyp.items():
-            for suf in SWITCH_SUFFIX:
-                tid = mujoco.mj_name2id(m0, mujoco.mjtObj.mjOBJ_TENDON, key + suf)
-                if tid >= 0:
-                    ks[0, tid] = ov.get("kScale", 1.0)
-                    rd[0, tid] = ov.get("restDelta", 0.0)
-        randomize = {"tendon_k_scale": ks, "tendon_rest_delta": rd}
-        del probe
-    p = Plant(nworld=1, mode=mode, ctrl_substeps=1, model=model, randomize=randomize)
+    p = Plant(src, nworld=1, mode=mode, ctrl_substeps=1, model=model, tendon_overrides=hyp or None)
     p.reset()
     M = Multi(p, [gait])
     launch(p, M, [gait])
     m, h = p.m, float(p.m.opt.timestep)
     zq, zd = m.joint("base_tz").qposadr[0], m.joint("base_tz").dofadr[0]
     sup = meta.get("support") if a.support else None
-    if a.helpers is not None and mode != "pitch":
-        sys.exit("--helpers needs the pitch setup (--mode pitch): the torso must be free to pitch.")
     hx = None
     if a.helpers is not None:
-        ix, ip = m.joint("base_tx").dofadr[0], m.joint("base_ry").dofadr[0]
-        qx, qp = m.joint("base_tx").qposadr[0], m.joint("base_ry").qposadr[0]
+        qx, ix = m.joint("base_tx").qposadr[0], m.joint("base_tx").dofadr[0]
+        qp, ip = m.joint("base_ry").qposadr[0], m.joint("base_ry").dofadr[0]
         q0, v0 = p.sim.qpos.numpy()[0], p.sim.qvel.numpy()[0]
-        hx = {"x0": float(q0[qx]), "vlp": float(v0[ix]), "plp": float(q0[qp]), "wlp": float(v0[ip]),
-              "lean": float(q0[qp]) if a.lean is None else a.lean, "al": h / max(a.lp, h)}
+        hx = {
+            "x0": float(q0[qx]),
+            "vlp": float(v0[ix]),
+            "plp": float(q0[qp]),
+            "wlp": float(v0[ip]),
+            "lean": float(q0[qp]) if a.lean is None else a.lean,
+            "al": h / max(a.lp, h),
+        }
         t_launch = float(p.sim.time.numpy()[0])
     rec = {k: [] for k in ("time", "q", "target", "contact", "vx", "F_speed", "tau_pitch")}
     fail = None
@@ -134,7 +122,10 @@ def main() -> None:
             M.gs[0].contact(p.foot_force[0, :, 2], h)
         hg = float(p.height()[0])
         if fail is None and (p.hit[0] is not None or hg < 0.6 or not p.alive[0]):
-            fail = {"time_s": t, "why": ("non-foot contact: " + p.hit[0]["geom"]) if p.hit[0] else ("height" if hg < 0.6 else "nonfinite")}
+            fail = {
+                "time_s": t,
+                "why": ("non-foot contact: " + p.hit[0]["geom"]) if p.hit[0] else ("height" if hg < 0.6 else "nonfinite"),
+            }
         rec["time"].append(t + h * CTRL_SUB)
         rec["q"].append(p.sim.qpos.numpy()[0].astype(float))
         rec["target"].append(np.asarray(tgt).reshape(-1, 8)[0].astype(float))
@@ -151,23 +142,57 @@ def main() -> None:
     x0 = q[0, m.joint("base_tx").qposadr[0]]
     name = a.name or a.export.stem
     hyp_tag = "HYPOTHETICAL " if hyp else ""
-    summary = {"seconds": rec["time"][-1], "fell": fail, "distance_m": float(q[-1, m.joint("base_tx").qposadr[0]] - x0),
-               "mode": mode, "model": model, "support": sup, "HYPOTHETICAL_overrides": hyp or None,
-               "helpers": None if not hx else {
-                   "v": a.helpers, "lean": hx["lean"], "kx": a.kx, "dx": a.dx, "kp": a.kp, "dp": a.dp, "lp_s": a.lp,
-                   "speed_force_mean_N": float(np.mean(rec["F_speed"])), "pitch_torque_mean_Nm": float(np.mean(rec["tau_pitch"]))},
-               "manual_motors_not_replayed": ex.get("manual_motors_active") or None}
+    summary = {
+        "seconds": rec["time"][-1],
+        "fell": fail,
+        "distance_m": float(q[-1, m.joint("base_tx").qposadr[0]] - x0),
+        "mode": mode,
+        "model": model,
+        "support": sup,
+        "HYPOTHETICAL_overrides": hyp or None,
+        "helpers": None
+        if not hx
+        else {
+            "v": a.helpers,
+            "lean": hx["lean"],
+            "kx": a.kx,
+            "dx": a.dx,
+            "kp": a.kp,
+            "dp": a.dp,
+            "lp_s": a.lp,
+            "speed_force_mean_N": float(np.mean(rec["F_speed"])),
+            "pitch_torque_mean_Nm": float(np.mean(rec["tau_pitch"])),
+        },
+        "manual_motors_not_replayed": ex.get("manual_motors_active") or None,
+    }
     path = write_recording(
-        f"warpsim_{name}", title=f"{hyp_tag}WarpSim run of {name} ({mode}{', supported' if sup else ''}{f', rig helpers at {a.helpers:g} m/s' if hx else ''})",
+        f"warpsim_{name}",
+        title=f"{hyp_tag}WarpSim run of {name} ({mode}{', supported' if sup else ''}{f', rig helpers at {a.helpers:g} m/s' if hx else ''})",
         kind="WarpSim run of an exported gait",
-        provenance={"export": str(a.export), "summary": summary, "simulator": "WarpSim (forrest-mujoco) CPU, hardware_v1",
-                    "note": (f"fell at {fail['time_s']:.2f} s ({fail['why']})" if fail else f"ran {summary['seconds']:.1f} s")
-                    + f", {summary['distance_m']:.2f} m"},
-        time=rec["time"], base_x=q[:, m.joint("base_tx").qposadr[0]] - x0, base_z=q[:, zq] - p.floor_z, pitch=pitch,
-        joints=joints, targets={n: np.array(rec["target"])[:, i] for i, n in enumerate(NAMES)},
-        contact=rec["contact"], vx=rec["vx"],
-        helpers=None if not hx else {"speed_force_N": rec["F_speed"], "pitch_torque_Nm": rec["tau_pitch"],
-                                     "body_weight_N": float(m.body_mass.sum() * 9.81), "settings": summary["helpers"]})
+        provenance={
+            "export": str(a.export),
+            "summary": summary,
+            "simulator": "WarpSim (forrest-mujoco) CPU, hardware_v1",
+            "note": (f"fell at {fail['time_s']:.2f} s ({fail['why']})" if fail else f"ran {summary['seconds']:.1f} s")
+            + f", {summary['distance_m']:.2f} m",
+        },
+        time=rec["time"],
+        base_x=q[:, m.joint("base_tx").qposadr[0]] - x0,
+        base_z=q[:, zq] - p.floor_z,
+        pitch=pitch,
+        joints=joints,
+        targets={n: np.array(rec["target"])[:, i] for i, n in enumerate(NAMES)},
+        contact=rec["contact"],
+        vx=rec["vx"],
+        helpers=None
+        if not hx
+        else {
+            "speed_force_N": rec["F_speed"],
+            "pitch_torque_Nm": rec["tau_pitch"],
+            "body_weight_N": float(m.body_mass.sum() * 9.81),
+            "settings": summary["helpers"],
+        },
+    )
     old = json.loads((BUNDLE / "manifest.json").read_text()).get("notes", {}) if (BUNDLE / "manifest.json").exists() else {}
     stamp(BUNDLE, src, notes={**old, f"recordings/{path.name}": "added by run_on_warpsim.py"})
     print(json.dumps(summary, indent=1))

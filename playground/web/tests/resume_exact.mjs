@@ -1,7 +1,7 @@
 // Resuming from a recorded step must reproduce the continuous run exactly (and slow motion never changes physics).
 import { makeSim, gaits } from './node_assets.mjs';
 import { Runner } from '../src/core/runner.js';
-const sim = await makeSim('proposed', 'planar');
+const sim = await makeSim(undefined, 'planar');
 sim.gantry.fade = 0.4;
 const r = new Runner(sim, gaits().v5e);
 r.reset();

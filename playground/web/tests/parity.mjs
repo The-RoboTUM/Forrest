@@ -1,12 +1,12 @@
 // Parity of the JS port (tendon switch, hardware_v1 motors, keyframe player) with WarpSim: replays every trace
 // in bundle/reference/ (written by adapter/reference.py at the pinned sources) and fails beyond its tolerance.
 // If upstream changes the motor model or the tendon network, this fails until web/src/core follows.
-import { makeSim, references } from './node_assets.mjs';
+import { makeSim, references, robot } from './node_assets.mjs';
 import { Runner, ctrlSub } from '../src/core/runner.js';
 
 let failed = 0;
 for (const ref of references()) {
-  const sim = await makeSim('proposed', ref.mode);
+  const sim = await makeSim(ref.model || robot.default_model || Object.keys(robot.models)[0], ref.mode);
   sim.gantry.on = false;
   const r = new Runner(sim, ref.gait_table);
   r.reset();

@@ -66,7 +66,7 @@ TODO: see [isaac/README.md](isaac/README.md)
 
 # Repo structure and Ownership
 
-The Repo consits of five folders that are structured like this:
+The Repo consists of six folders that are structured like this:
 
 ![architecture diagram](./docs/architecture.svg?raw=true "architecture diagram")
 
@@ -94,6 +94,12 @@ The Repo consits of five folders that are structured like this:
 - Isaac loads a USD generated from the robot description and applies tendon torques every simulation step (currently the Identix model by default)
 - used to validate the walking policies from MuJoCo (sim-to-sim validation)
 - Owner: Validation team or Locomotion team
+
+### playground/
+- Browser-based MuJoCo WASM tool to inspect the robot, replay policies from `mujoco/policies/`, and prototype/edit keyframe gaits
+- Reads all robot ground truth directly from `models/` and `mujoco/` via `playground/adapter/build_bundle.py` (`playground/bundle/` is generated locally and gitignored)
+- See [playground/README.md](playground/README.md) for setup and tests
+- Owner: Playground / Website owner
 
 ### docs/
 - [Tendon_modeling_notes.pdf](docs/Tendon_modeling_notes.pdf) 

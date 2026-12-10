@@ -7,7 +7,7 @@ export const BUNDLE = new URL('../../bundle/', import.meta.url);
 const json = p => JSON.parse(fs.readFileSync(new URL(p, BUNDLE), 'utf8'));
 export const robot = json('robot.json');
 
-export async function makeSim(model = 'proposed', mode = 'planar') {
+export async function makeSim(model = robot.default_model || Object.keys(robot.models)[0], mode = 'planar') {
   configureRobot(robot, model);
   const mj = await loadMujoco();
   const meshes = {};

@@ -282,7 +282,7 @@ function buildGaitTab() {
   const pre = el(`<div class="sl" style="grid-template-columns:auto minmax(0,1fr) auto"><label for="preset">Start from</label><select id="preset" style="width:100%">${Object.entries(groups).map(([g, ns]) =>
     `<optgroup label="${g}">${ns.map(n => `<option ${n === app.gaitName ? 'selected' : ''}>${n}</option>`).join('')}</optgroup>`).join('')}</select><button id="loadPreset">Load</button></div>`);
   box.appendChild(pre);
-  box.appendChild(el(`<p class="lead" style="margin-top:-2px">Hand-made tables from <span class="num">gaits.py</span>; none of them walks for long yet. Loading restarts the run.</p>`));
+  box.appendChild(el(`<p class="lead" style="margin-top:-2px">Keyframe gait tables (from <span class="num">playground/adapter/gaits/</span> and <span class="num">motion_priors/gaits/</span>). Loading restarts the run.</p>`));
   $('#gaitBtn').onclick = () => (app.gaitRunning ? stopGait() : startGait());
   $('#loadPreset').onclick = () => { setGaitFromPreset($('#preset').value); buildGaitTab(); resetSim(); };
   slider(box, { label: 'Stride time', min: 0.4, max: 1.6, step: 0.01, value: app.gait.T, fmt: v => `${v.toFixed(2)} s`, oninput: v => { app.gait.T = v; gaitChanged(); } });
@@ -322,10 +322,10 @@ function buildGaitTab() {
   }
   tm.appendChild(el('<p class="lead">Running start and start speed apply at the next restart.</p>'));
 
-  const ex = section(box, 'Save and share', 'JSON, gaits.py');
-  const eb = el(`<div class="btns"><button id="exportGait">Download JSON</button><button id="copyPy">Copy as gaits.py line</button><label class="btnlike"><button type="button" id="impBtn">Open JSON…</button><input type="file" id="importGait" accept=".json" hidden></label></div>`);
+  const ex = section(box, 'Save and share', 'JSON, Python dict');
+  const eb = el(`<div class="btns"><button id="exportGait">Download JSON</button><button id="copyPy">Copy as Python dict</button><label class="btnlike"><button type="button" id="impBtn">Open JSON…</button><input type="file" id="importGait" accept=".json" hidden></label></div>`);
   ex.appendChild(eb);
-  ex.appendChild(el('<p class="lead">Radians and the same keys as gaits.py, so the Python runner can play it. Hypothetical changes are listed separately.</p>'));
+  ex.appendChild(el('<p class="lead">Radians, ready for <span class="num">playground/adapter/run_on_warpsim.py</span> and <span class="num">motion_priors/</span>. Hypothetical changes are listed separately.</p>'));
   $('#exportGait').onclick = exportGait;
   $('#copyPy').onclick = async () => { await navigator.clipboard.writeText(pyDict(effectiveGait())); toastText('Copied the gaits.py line.'); };
   $('#impBtn').onclick = () => $('#importGait').click();
@@ -346,13 +346,13 @@ async function getRecording(file) {
 function buildRecordingPanel(box) {
   const list = A.recIndex || [];
   if (!list.length) {
-    box.appendChild(el('<p class="lead">No recordings yet. Convert the policy rollouts with <span class="num">scripts/export_recordings.py</span>, or run an exported gait on WarpSim with <span class="num">scripts/run_export.py</span> (see README).</p>'));
+    box.appendChild(el('<p class="lead">No recordings yet. Record a policy with <span class="num">playground/adapter/recordings.py</span>, or run an exported gait on WarpSim with <span class="num">playground/adapter/run_on_warpsim.py</span> (see README).</p>'));
     return;
   }
   app.recFile ||= list.find(r => r.file.startsWith('robust_v1_v4'))?.file || list[0].file;
   const kinds = {};
   for (const r of list) (kinds[r.kind] ||= []).push(r);
-  box.appendChild(el('<p class="lead">Motions recorded elsewhere: Jovan\'s RL policies driving the free robot, or your exported gaits run on WarpSim.</p>'));
+  box.appendChild(el('<p class="lead">Motions recorded elsewhere: RL policies from the monorepo driving the free robot, or exported gaits run on WarpSim.</p>'));
   const sel = el(`<select id="recSel" style="width:100%">${Object.entries(kinds).map(([k, rs]) => `<optgroup label="${k}">${rs.map(r => `<option value="${r.file}" ${r.file === app.recFile ? 'selected' : ''}>${r.title}</option>`).join('')}</optgroup>`).join('')}</select>`);
   box.appendChild(sel);
   const note = el('<p class="lead" style="margin-top:6px"></p>');
@@ -964,6 +964,11 @@ function chrome() {
   try {
     app.mj = await loadMujoco();
     A = await loadAssets();
+    const modelIds = Object.keys(A.robot.models);
+    app.model = A.robot.models[A.robot.default_model] ? A.robot.default_model : modelIds[0];
+    const modelSel = $('#model');
+    modelSel.innerHTML = modelIds.map(id => `<option value="${id}">${A.robot.models[id].label || id}</option>`).join('');
+    modelSel.value = app.model;
     configureRobot(A.robot, app.model);
     app.scene = new Scene3D($('#view3d'));
     app.side = new Side2D($('#side2d'));
