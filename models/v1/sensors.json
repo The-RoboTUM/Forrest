@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "namespace": "/forrest",
+  "sensors": [
+    {
+      "name": "imu",
+      "type": "imu",
+      "hardware": "BNO080/BNO085",
+      "frame": "base_assy_v2_1",
+      "provides": ["ang_vel", "lin_acc", "projected_gravity"],
+      "ros": {
+        "topic": "/forrest/imu",
+        "msg": "sensor_msgs/Imu",
+        "qos": "sensor_data",
+        "rate_hz": 200
+      }
+    },
+    {
+      "name": "joint_encoders",
+      "type": "joint_state",
+      "hardware": "AS5600",
+      "provides": ["joint_pos", "joint_vel"],
+      "ros": {
+        "topic": "/forrest/joint_states",
+        "msg": "sensor_msgs/JointState",
+        "qos": "sensor_data",
+        "rate_hz": 200
+      }
+    },
+    {
+      "name": "base_state_estimator",
+      "type": "estimator",
+      "hardware": null,
+      "note": "No direct sensor on hardware; must be estimated or removed from policy observations",
+      "provides": ["lin_vel"],
+      "ros": {
+        "topic": "/forrest/odom",
+        "msg": "nav_msgs/Odometry",
+        "qos": "sensor_data",
+        "rate_hz": 200
+      }
+    },
+    {
+      "name": "foot_contacts",
+      "type": "estimator",
+      "hardware": null,
+      "note": "No direct contact sensor in 02.3 Electronics spec; estimated or disabled",
+      "bodies": ["s45_digit_assy_1", "s45_digit_assy_2"],
+      "provides": ["foot_contacts"],
+      "ros": {
+        "topic": "/forrest/foot_contacts",
+        "msg": "std_msgs/UInt8MultiArray",
+        "qos": "sensor_data",
+        "rate_hz": 200
+      }
+    }
+  ],
+  "actuators": {
+    "ros": {
+      "topic": "/forrest/joint_commands",
+      "msg": "sensor_msgs/JointState",
+      "qos": "reliable",
+      "rate_hz": 200
+    }
+  }
+}

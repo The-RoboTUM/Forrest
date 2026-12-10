@@ -62,3 +62,7 @@ _build
 # Docker (written by .docker/env_setup.*)
 .docker/.env
 .docker/.build_checksum
+
+# policies: keep the actor, drop recorded videos
+policies/*/videos/
+!policies/*/policy.pt

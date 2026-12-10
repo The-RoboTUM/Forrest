@@ -3,7 +3,7 @@
 ## Data flow
 
 ```
-configs/current/*.yaml ──► forrest-build-model ──► models/proposed.xml
+../models/v1/*.yaml ──► forrest-build-model ──► models/proposed.xml
   (tendons, pulleys,          (tendons/builder.py,      (MuJoCo scene with native tendons;
    actuators, PPO)             + analytic model)         committed, so nobody needs to rebuild)
          │                                                   │
@@ -27,7 +27,9 @@ network (`policy.pt`) plus that file.
 
 | module | responsibility |
 |---|---|
-| `paths.py` | where everything is: this folder, the shared robot description (`../models/complex`), profile → model mapping, resolving paths from old or foreign run configs |
+| `paths.py` | where everything is: this folder, the shared robot description (`../models/complex`), profile → model mapping, resolving paths from old or foreign run configs. Repository-wide folders (`models/<v>/`, `policies/`) come from `forrest_core.paths` |
+| `cfg/` | `ForrestCfg` = `forrest_core.ModelSpec` (physics) + `EnvCfg` + PPO; the shared dataclasses are re-exported from `forrest_core` |
+| `legacy.py` | `stamp_policy`: backfills `params/` of old policies; delete when none is left |
 | `config.py` | loads parameter profiles (YAML with `includes`); `load_tendons` reads their `tendons:` section through forrest_tendons |
 | `sim/start_pose.py` | Isaac's initial state, shared by every tool so all runs start identically |
 | `sim/tendon_switch.py` | picks each switched tendon's active cable version (states A–D) on the CPU |
@@ -41,12 +43,12 @@ network (`policy.pt`) plus that file.
 | `tendons/validation.py` | the pass/fail tendon checks |
 | `cli/` | thin command-line front ends, installed as `forrest-*` commands |
 
-Dependencies point one way: `cli` → `rl` → `sim` → `config`/`paths`. `tendons` uses `sim` and the analytic
+`forrest_core` (repository `core/`) holds what Isaac and ROS 2 share with this package: model spec, policy interface, ROS 2 mapping, `sim_id` and bundles. It imports no simulator. Dependencies point one way: `cli` → `rl` → `sim` → `config`/`paths` → `forrest_core`. `tendons` uses `sim` and the analytic
 model (`forrest_tendons`, the repository's `tendons/` folder). Nothing in `sim` or `rl` imports `forrest_tendons`.
 
 ## Conventions
 
-- **One active profile.** `configs/current/` builds `models/proposed.xml`; the older `isaac` and `hardware` profiles are in `configs/legacy/`. `paths.PROFILE_DIRS` and `paths.PROFILE_MODELS`
+- **One active model.** `../models/v1/` (parameters) builds `models/proposed.xml`; `configs/current/` only has `training.yaml` and `ppo.yaml`; the older `isaac` and `hardware` profiles are in `configs/legacy/`. `paths.PROFILE_DIRS` and `paths.PROFILE_MODELS`
   is the single list of them.
 - **Paths in configs are repository-relative.** `paths.repo_path` also maps absolute paths from other machines
   (e.g. `/workspace/.../forrest-mujoco/...`) and names from older versions of the repository, so old run
@@ -64,9 +66,9 @@ model (`forrest_tendons`, the repository's `tendons/` folder). Nothing in `sim` 
 | add a reward term | `rl/env.py`: an entry in `EnvCfg.weights` (default 0), its computation in `ForrestEnv._rewards`, a line in the module docstring |
 | add an observation | `rl/env.py` `_observations`, and its mirror rule in `rl/symmetry.py` (the symmetry test catches mismatches) |
 | motor data (nominal) | `sim/motors.py` |
-| parameter distributions for robust training | `configs/current/sim2real.yaml` |
-| actuator gains, effort and speed limits (Isaac model) | `configs/current/actuators.yaml` |
-| tendon parameters, pulleys, attachments | `configs/current/tendons.yaml`, then `forrest-build-model` and `forrest-check-tendons` |
+| parameter distributions for robust training | `../models/v1/sim2real.yaml` |
+| actuator gains, effort and speed limits (Isaac model) | `../models/v1/actuators.yaml` |
+| tendon parameters, pulleys, attachments | `models/v1/tendons.yaml` (repository root), then `forrest-build-model` and `forrest-check-tendons` |
 | the robot itself (links, joints, meshes) | `../models/complex` (see its README), then rebuild the models |
 
 ---

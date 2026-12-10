@@ -1,0 +1,87 @@
+joint_names:
+- l0_acetabulofemoral_roll
+- l1_acetabulofemoral_lateral
+- l2_pseudo_acetabulofemoral_flexion
+- r0_acetabulofemoral_roll
+- r1_acetabulofemoral_lateral
+- r2_pseudo_acetabulofemoral_flexion
+- l8_knee_flexor
+- r8_knee_flexor
+obs_joint_names: []
+default_joint_pos: []
+action_scale:
+- 0.2617993877991494
+- 0.17453292519943295
+- 0.7853981633974483
+- 0.2617993877991494
+- 0.17453292519943295
+- 0.7853981633974483
+- 3.543018381548489
+- 3.543018381548489
+action_clip: 100.0
+pd_gains:
+  pantograph:
+  - 128000.0
+  - 480.0
+  hip_swing:
+  - 400.0
+  - 2.0
+  hip_roll:
+  - 400.0
+  - 2.0
+  hip_lateral:
+  - 400.0
+  - 2.0
+  knee_flex:
+  - 400.0
+  - 2.0
+motor_model: hardware_v1
+obs_terms:
+- name: base_lin_vel
+  dim: 3
+  scale: 1.0
+  noise: 0.25
+  source: base_state_estimator
+- name: base_ang_vel
+  dim: 3
+  scale: 1.0
+  noise: 0.2
+  source: imu
+- name: projected_gravity
+  dim: 3
+  scale: 1.0
+  noise: 0.05
+  source: imu
+- name: commands
+  dim: 3
+  scale: 1.0
+  noise: 0.0
+  source: command
+- name: joint_pos
+  dim: 0
+  scale: 1.0
+  noise: 0.01
+  source: joint_encoders
+- name: joint_vel
+  dim: 0
+  scale: 1.0
+  noise: 1.5
+  source: joint_encoders
+- name: last_action
+  dim: 8
+  scale: 1.0
+  noise: 0.0
+  source: policy
+- name: gait_clock
+  dim: 2
+  scale: 1.0
+  noise: 0.0
+  source: gait_clock
+- name: foot_contacts
+  dim: 2
+  scale: 1.0
+  noise: 0.02
+  source: foot_contacts
+control_dt: 0.02
+sim_dt: 0.002
+sim_id: sim-98510a3ca4

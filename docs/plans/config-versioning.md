@@ -32,6 +32,67 @@ with every run, and its hash is the **sim ID**, so matching a policy to its sim 
 ## Status
 Planned 2026-12-05, not started. Branch `feature/config-versioning` (off `main` @ ed1ce27, no code changes yet).
 
+## Main TODOs (from the architecture diagram, 08.12)
+Ground truth (`models/`, `tendons/`) → adapters → MuJoCo training → `policies/` → Isaac Sim2Sim → ROS 2.
+
+**`models/`: ground truth (SysID / Hardware / Embedded)**
+- [ ] Create `models/v1/`: URDF, MJCF, meshes, `README.md` (date, owner, source commit), `sys_id/` (parameters and README done; URDF/MJCF/meshes still in `models/complex/`)
+- [x] Move the physical parameters in: `tendons.yaml`, `actuators.yaml`, sim2real distributions (`mujoco/configs/current/` no longer has them; IsaacNext `configs/forrest/` still to compare)
+- [ ] Write `sensors.json`: every sensor → observation term → ROS 2 topic / msg type / QoS
+- [x] `v1` = the `proposed` profile (`j5` pulley 20 mm, `mujoco/configs/current/`); `v2` later
+
+**`tendons/`: analytic tendon model (python package)**
+- [ ] Clarify the role (open `???` in the diagram, @Jovan): MuJoCo fits native tendons at build time, Isaac applies
+      the torques every step
+- [ ] Package = code only; the parameter values live in `models/<v>/tendons.yaml`
+- [x] Reference tendon model = **analytic** (`forrest_tendons.models.analytic`) for both MuJoCo and Isaac
+      (Identix BNN stays inside `tendons/` as an optional model, no separate folders needed)
+
+**`mujoco/`: simulation + training**
+- [ ] MuJoCo adapter: `forrest-build-model --model v1` reads only `models/v1/` → `mujoco/models/v1.xml`
+- [ ] Typed config + `sim_id` versioning (sections 1–3 below)
+- [ ] Training writes the policy folder: `params/`, `manifest.json`
+- [ ] ONNX export (`forrest-export-onnx`) with `sim_id` + interface in `metadata_props`
+- [ ] ROS 2 bridge: the sim publishes the sensor topics and subscribes to the action topic
+
+**`isaac/`: Sim2Sim verification**
+- [ ] Port from IsaacNext (baseline first, then extension at Isaac Lab `47c9f95`)
+- [ ] Isaac adapter: USD + parameters from `models/<v>/`, tendon torques from `forrest_tendons`
+- [ ] `Forrest-SimToSim-v0`: loads `policy.onnx`, builds obs/actions from `PolicyInterface`
+- [ ] Write the validation result into the policy's `manifest.json` → `evaluation`
+
+**`policies/`: logging standard**
+- [x] Move to the repo root: `policies/<author>_<name>_<dd_mm_yyyy>/` with `policy.pt` (`policy.onnx` after the export), `README.md`, `params/manifest.json`
+- [ ] `manifest.json`: date, author, model used (version + hash), `sim_id`, gait used, evaluation
+- [x] Backfill `baseline_v1`, `baseline_v2`, `robust_v1` (author and date from git history)
+
+**ROS 2: topic mapping (Embedded — from `02.3 - Electronics (Embedded).pdf`)**
+- [ ] Topic mapping generated from `sensors.json` + `PolicyInterface` (sensors, actions, joint map, rates)
+- [ ] One policy node ("Protocol") for both sim and robot (Mid-level controller ↔ EtherCAT: maxon EPOS4 + 4× ESP32/LAN9252 units); only the topic source changes
+- [ ] Align hardware I/O with policy interface: hardware has **2× AS5600 encoders** + **BNO080/BNO085 IMU** (lin acc, ang vel) per unit, **no foot contact sensors**, and **no direct base linear velocity** (needs state estimation / contact detection, or remove from policy obs)
+- [ ] Note: Embedded spec currently lists 3 motors/leg (roll + 2× hip) on EPOS4 and mid-level torque commands; reconcile with sim's 4th actuator (`j8_knee_flexor`) and PD position targets
+
+## Update 2026-12-08: alignment with the Software Architecture Plan
+In the architecture plan, `models/` and `tendons/` are the ground truth that MuJoCo, Isaac and ROS 2 only consume.
+Where it conflicts with the design below, these points take precedence:
+1. **Physical parameters come from `models/<version>/`**, not `mujoco/configs/current/`: `robot`, `tendons`,
+   `actuators` and the sim2real distributions (`sys_id/`) are loaded from the model version.
+   `mujoco/configs/` keeps only the training side (`training.yaml`, `ppo.yaml`). `ForrestCfg.from_profile(path)`
+   becomes `ForrestCfg.from_model("v1", training=...)`; `--model v1` replaces `--profile`.
+2. **`tendons/` = code, `models/<v>/tendons.yaml` = numbers.** The sim ID hashes the model version's content hash
+   plus the `forrest_tendons` package version.
+3. **The run bundle is the policy folder.** Policies move to the repo root `policies/<author>_<name>_<dd_mm_yyyy>/`
+   with `policy.onnx` (sim ID + interface in `metadata_props`), optional `policy.pt`, `params/` (section 3) and
+   `manifest.json`. The manifest adds `author`, `model.version`/`model.hash`, `gait`, and an `evaluation` block
+   (`benchmarks`, `sim2sim.isaac`, `hardware`) that Isaac validation writes into.
+4. **ONNX export** is its own step (`forrest-export-onnx`). Today nothing exports ONNX.
+5. **ROS 2 topics come from `models/<v>/sensors.json`** (sensor → observation term → topic, msg type, QoS).
+   `Ros2Cfg.topics` is no longer plain data in the MuJoCo config. Joint map, dims, scales and rate stay derived
+   from `PolicyInterface`. Every `ObsTerm` names its source sensor (or estimator: base lin vel and foot contacts
+   have no direct sensor on the robot).
+6. Order of work: step 1 adds `models/v1/` (moved from `configs/current` + `models/complex`) before the `cfg/`
+   dataclasses, so the loader is written once against the final layout.
+
 ## Design
 
 ### 1. Config tree — new `mujoco/src/forrest_mujoco/cfg/` (dataclasses, tyro-friendly)

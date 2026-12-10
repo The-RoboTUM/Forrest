@@ -31,7 +31,7 @@ forrest-check-tendons         # if you changed a profile's tendon parameters or 
   need the analytic model.
 - **Docs live next to what they describe.** Every reward term is in the `rl/env.py` docstring. Update
   `docs/` and `CHANGELOG.md` with every change that affects users.
-- **Policies in `policies/`** are folders with `policy.pt` (actor only) and `env_cfg.json`, plus a line in
+- **Policies in `policies/`** (repository root, `<author>_<name>_<dd_mm_yyyy>/`) are folders with `policy.pt` (actor only) and `params/`, plus a line in
   `policies/README.md`. Keep only policies worth comparing against; training logs stay out of git.
 
 ## Branches and commits

@@ -2,6 +2,16 @@
 
 ## 0.2.0 (unreleased)
 
+### Config versioning and ground-truth `models/v1/`
+- **Typed config tree (`forrest_mujoco.cfg`) + `tyro` CLI:** `ForrestCfg` unifies `RobotCfg`, `TendonParameters`,
+  `ActuatorsCfg`, `Sim2RealCfg`, `EnvCfg`, and `PpoCfg` with strict YAML round-tripping and dotted CLI overrides
+  (`forrest-train --tendons.baseline.stiffness.gst ...`).
+- **Ground-truth `models/v1/`:** physical parameters (`tendons.yaml`, `actuators.yaml`, `robot.yaml`, `sim2real.yaml`,
+  `sensors.json`) live in `../models/v1/`.
+- **Simulation versioning (`forrest-sim-version`):** training runs and stamped policies store `params/{sim,env,agent,interface,ros2}.yaml`,
+  `params/model.xml`, and `params/manifest.json` with a deterministic `sim_id`. Supports `show`, `check`, `diff`, `stamp`, `tag`, and
+  `export --target ros2|isaac`.
+
 ### Speed curriculum
 - **vmax is raised only when the robots commanded near it keep up.** Only robots commanded in the top
   `curriculum_band` (15 %) of the range count: their mean speed along the command must reach `curriculum_speed_frac`

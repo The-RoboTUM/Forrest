@@ -1,4 +1,4 @@
-[README](../../README.md) › [Policies](../README.md) › baseline_v1
+[README](../../mujoco/README.md) › [Policies](../README.md) › baseline_v1
 
 # baseline_v1
 
@@ -7,7 +7,7 @@ run, trained 15 Nov 2026 on the `proposed` model (j5 pulley 20 mm), 16 384 robot
 
 **Result:** tracks 0.9–3.4 m/s without falls (0.91 m/s at a 1.0 command, 2.68 at 2.5, 3.39 at 3.5), body
 height 1.21 m, swing leg tucked. Steps are shorter than the clock asks for, and there's no push-off.
-[`baseline_v2`](../baseline_v2/README.md) replaced it.
+[`baseline_v2`](../jovanv123_baseline_v2_21_11_2026/README.md) replaced it.
 
 ```
 exploration runs ──► stride run (fresh, 0 → 2450) ──► final run (resumed, 2450 → 3000) = baseline_v1
@@ -143,8 +143,8 @@ At checkpoint 3000. Gait clock f = 0.8 + 0.15·v Hz, speeds 0–5 m/s, motor spe
 | `dof_torques_l2` | 0 | −1.5e−8 → 0 | joint torques |
 | `termination_penalty` | −100 |  | falling |
 
-Reward definitions: [docs/training.md](../../docs/training.md#rewards). The reward hacks across all runs:
-[docs/history.md](../../docs/history.md).
+Reward definitions: [docs/training.md](../../mujoco/docs/training.md#rewards). The reward hacks across all runs:
+[docs/history.md](../../mujoco/docs/history.md).
 
 ---
-[All policies](../README.md) · Next: [baseline_v2](../baseline_v2/README.md) →
+[All policies](../README.md) · Next: [baseline_v2](../jovanv123_baseline_v2_21_11_2026/README.md) →

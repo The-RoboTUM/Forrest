@@ -6,6 +6,7 @@ How: samples `Dist` directly, and builds a small CPU environment with `sim2real`
 
 import pytest
 import torch
+from forrest_core.paths import find_policy
 
 from forrest_mujoco.config import load_profile
 from forrest_mujoco.sim.sim2real import Dist
@@ -61,10 +62,9 @@ def test_sim2real_and_base_com_range_exclude_each_other():
 def test_old_run_settings_with_removed_fields_still_load(tmp_path):
     import json
 
-    from forrest_mujoco.paths import REPO
     from forrest_mujoco.rl.checkpoint import load_env_cfg
 
-    saved = json.loads((REPO / "policies/robust_v1/env_cfg.json").read_text())
+    saved = json.loads((find_policy("robust_v1") / "env_cfg.json").read_text())
     saved["rand_foot_friction"] = [0.6, 1.4]  # removed in 0.2; old runs still list it
     (tmp_path / "env_cfg.json").write_text(json.dumps(saved))
     cfg, _ = load_env_cfg(tmp_path)

@@ -27,7 +27,7 @@ def test_preset_resolves(preset):
     cfg = build_cfg(_args(), data)
     for name, value in data.get("weights", {}).items():
         assert cfg.weights[name] == value
-    assert cfg.profile.endswith("configs/current")
+    assert cfg.profile.endswith("models/v1")
 
 
 def test_command_line_overrides_preset():

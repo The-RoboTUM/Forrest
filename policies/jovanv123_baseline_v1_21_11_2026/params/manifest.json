@@ -1,0 +1,34 @@
+{
+  "sim_id": "sim-0474670d78",
+  "name": "baseline_v1",
+  "author": "jovanv123",
+  "date": "2026-11-21",
+  "model": {
+    "version": "v1",
+    "hash": "sha256:ad8fe5d2081bd75e",
+    "tendon_model": "analytic",
+    "forrest_tendons": "0.1.0"
+  },
+  "training": {
+    "simulator": "mujoco-warp",
+    "mujoco": "4.0.1",
+    "mujoco_warp": "4.0.1",
+    "warp": "1.19.0",
+    "docker_image": "forrest:dev",
+    "seed": 0,
+    "num_envs": 16384,
+    "iterations": 1500,
+    "env_hash": "bcd98433c18b",
+    "agent_hash": "e1fe4bb74759",
+    "git_commit": null,
+    "dirty": false,
+    "git_describe": null
+  },
+  "gait": {
+    "clock": true,
+    "freq_base": 0.8,
+    "duty_base": 0.6
+  },
+  "evaluation": null,
+  "stamped_from": "env_cfg.json"
+}

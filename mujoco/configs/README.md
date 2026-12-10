@@ -8,13 +8,12 @@ comparison; nothing loads them unless you point a tool at them.
 | file | what to edit there |
 |---|---|
 | `training.yaml` | the training run: reward weights (`weights:`) and task settings (`env:`). `forrest-train` uses it |
-| `sim2real.yaml` | parameter distributions for robust training (motors, joints, tendons, friction, masses, sensors) |
-| `actuators.yaml` | PD gains, effort and speed limits of the Isaac motor model |
-| `tendons.yaml` | tendon stiffness, rest lengths, pulley radii, attachment points; rebuild the model after a change |
-| `robot.yaml` | robot asset, physics settings, foot friction of the model |
 | `ppo.yaml` | PPO algorithm and network |
 
-This is the "proposed" robot (j5 pulley 20 mm), built into `models/proposed.xml`.
+The **robot parameters are not here any more**: they are ground truth and live in
+[`../../models/v1/`](../../models/v1/README.md) (`tendons.yaml`, `actuators.yaml`, `robot.yaml`, `sim2real.yaml`,
+`sensors.json`). `v1` is the "proposed" robot (j5 pulley 20 mm), built into `models/proposed.xml`. A physical change
+is a new model version (`models/v2/`), never an edit of `v1` once a policy is trained on it.
 
 ## legacy/
 

@@ -154,11 +154,11 @@ The sensors are made realistic too:
 
 ## Where we are now
 
-- [`policies/robust_v1`](../policies/robust_v1/README.md) is the newest policy:
+- [`policies/robust_v1`](../../policies/jovanv123_robust_v1_22_11_2026/README.md) is the newest policy:
   - trained on the real motors, on the fixed knee cable, with every robot randomized;
   - it runs without falling from 1 to 6.5 m/s commanded, with strides up to 2.8 m and a push-off;
   - it tops out at about 3.8 m/s and veers off its heading.
-- [`policies/baseline_v2`](../policies/baseline_v2/README.md) has a similar gait, but was trained on Isaac's
+- [`policies/baseline_v2`](../../policies/jovanv123_baseline_v2_21_11_2026/README.md) has a similar gait, but was trained on Isaac's
   motor limits, without the randomization, and with the old soft knee cable. It pulls the knee cable much
   harder than the real winch could.
 - A small left/right difference in how long each foot stays on the ground remains. A likely cause is a slight

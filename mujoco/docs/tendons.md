@@ -176,8 +176,8 @@ changes. Each profile has a model of the same name in `models/`.
     value the DFT could never become taut anywhere in the joint range.
 
 Changing attachments: edit the profile, run `forrest-derive-rest-lengths --reference configs/legacy/isaac
---profile configs/current --tendons edt1 edt2 --engage dft --write`, then rebuild
-(`forrest-build-model --parameters-file configs/current --out models/proposed.xml`) and run
+--profile ../models/v1 --tendons edt1 edt2 --engage dft --write`, then rebuild
+(`forrest-build-model --parameters-file ../models/v1 --out models/proposed.xml`) and run
 `forrest-check-tendons`.
 
 ---
@@ -252,4 +252,4 @@ Found while building and validating; none of these were changed in the analytic 
   matching left/right stretch (`models/proposed_sym.xml`).
 
 ---
-← [Policies](../policies/README.md) · [README](../README.md) · Next: [Testing](testing.md) →
+← [Policies](../../policies/README.md) · [README](../README.md) · Next: [Testing](testing.md) →

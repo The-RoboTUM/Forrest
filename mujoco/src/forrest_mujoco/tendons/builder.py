@@ -52,6 +52,7 @@ import os
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import forrest_tendons.models.analytic.indices as tids
 import mujoco
@@ -135,8 +136,8 @@ COLORS = {
 
 
 class Analytic:
-    def __init__(self, params_path: str | Path | None = None) -> None:
-        params = load_tendons(params_path)
+    def __init__(self, params_path: str | Path | None = None, *, tendons: Any = None) -> None:
+        params = tendons if tendons is not None else load_tendons(params_path)
         self.tc = params.to_tendon_constants(device="cpu")
         self.damping = params.tendon_damping()
         self.td1 = TendonData(1, randomization_ranges=dummy_randomization, tc=self.tc, device="cpu")
@@ -829,8 +830,11 @@ def build(
     seed: int = 0,
     via56: float = 0.35,
     collision: str = "primitive",
+    *,
+    tendons: Any = None,
+    robot: Any = None,
 ) -> tuple[mujoco.MjModel, dict, dict]:
-    an = Analytic(params_path)
+    an = Analytic(params_path, tendons=tendons)
     rng = np.random.default_rng(seed)
     spec = mujoco.MjSpec.from_file(str(scene_path))
     base_model = spec.compile()
@@ -841,7 +845,11 @@ def build(
         LegBuilder(spec, base_model, an, leg, rng, radii, via56, arc_report).build()
     style_tendons(spec)
     if collision == "primitive":
-        foot_friction = float(load_profile(params_path).training.events.foot_dynamic_friction_range[1])
+        foot_friction = (
+            float(robot.foot_friction)
+            if robot is not None
+            else float(load_profile(params_path).training.events.foot_dynamic_friction_range[1])
+        )
         boxes = simplify_collisions(spec, base_model, foot_friction)
         n_hull = sum(1 for _, v in boxes if isinstance(v, str))
         print(
