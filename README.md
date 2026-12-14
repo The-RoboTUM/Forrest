@@ -68,6 +68,8 @@ TODO: see [isaac/README.md](isaac/README.md)
 
 The Repo consits of five folders that are structured like this:
 
+![architecture diagram](./docs/architecture.svg?raw=true "architecture diagram")
+
 ### models/
 - includes the robot description: URDF (for Isaac), MJCF (for MuJoCo) and meshes
 - TODO: MJCF should be generated here
