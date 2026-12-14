@@ -131,6 +131,6 @@ If you use this software in academic work, please cite it:
  
 ### Contact
  
-RoboTUM, an initiative of NEXT Prototypes e.V.
-Website: https://www.robotum.info/impressum
-Email: outreach@robotum.info
+- RoboTUM, an initiative of NEXT Prototypes e.V.
+- Website: https://www.robotum.info/impressum
+- Email: outreach@robotum.info
