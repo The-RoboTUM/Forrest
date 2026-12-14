@@ -113,8 +113,8 @@ Licensed under the [Apache License, Version 2.0](LICENSE). You may not use this 
  
 <!-- TODO: check this link or list the team members or link to the GitHub contributors page -->
  
-Developed by the RoboTUM Humanoid team. See the [contributors](../../graphs/contributors) page for everyone involved.
- 
+Developed by the RoboTUM Humanoid team. See the [contributors](https://github.com/The-RoboTUM/Forrest/graphs/contributors) page for everyone involved.
+
 ### Citation
  
 If you use this software in academic work, please cite it:
