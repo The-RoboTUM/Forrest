@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Forrest gait playground</title>
+</head>
+<body>
+  <header id="top">
+    <div class="brand">Forrest <span>gait playground</span></div>
+    <div class="setup" role="radiogroup" aria-label="Setup" id="setup">
+      <button role="radio" data-mode="hung" aria-checked="true" title="Torso held in the air. Move motors and watch the cables.">Hanging</button>
+      <button role="radio" data-mode="planar" aria-checked="false" title="Feet on the ground; the robot can move forward and up/down only.">On the ground</button>
+      <button role="radio" data-mode="pitch" aria-checked="false" title="On the ground, and the torso may also tip forward and back.">Ground, torso can tip</button>
+    </div>
+    <label class="robot">Robot
+      <select id="model">
+        <option value="proposed">proposed (20 mm toe pulley)</option>
+        <option value="hardware">as built (40 mm toe pulley)</option>
+        <option value="proposed_sym">proposed, mirrored legs</option>
+      </select>
+    </label>
+    <div class="spacer"></div>
+    <button id="hypo" class="hypo" hidden title="Open the Lab tab to see or undo them">Hypothetical changes active</button>
+    <div class="pop">
+      <button id="viewBtn" aria-expanded="false" aria-controls="viewMenu">View</button>
+      <div id="viewMenu" class="menu" hidden>
+        <div class="mrow"><span>Robot body</span><div class="seg" id="cadSeg"><button data-v="solid">Solid</button><button data-v="ghost" aria-pressed="true">See-through</button><button data-v="off">Hidden</button></div></div>
+        <div class="mrow"><span>Labels</span><div class="seg" id="lblSeg"><button data-v="off">Off</button><button data-v="key" aria-pressed="true">Key</button><button data-v="all">All</button></div></div>
+        <label class="mrow"><span>Skeleton and pulleys</span><input type="checkbox" id="vSchem" checked></label>
+        <label class="mrow"><span>Side view of one leg</span><input type="checkbox" id="vSide" checked></label>
+        <label class="mrow"><span>Camera follows the robot</span><input type="checkbox" id="vFollow" checked></label>
+        <div class="mrow"><span></span><button id="camReset">Reset camera</button></div>
+      </div>
+    </div>
+    <div class="pop">
+      <button id="keyBtn" aria-expanded="false" aria-controls="keyMenu">Colour key</button>
+      <div id="keyMenu" class="menu key" hidden></div>
+    </div>
+  </header>
+
+  <aside id="panel">
+    <nav class="tabs" role="tablist" id="tabs">
+      <button role="tab" data-tab="motors" aria-selected="true">Motors</button>
+      <button role="tab" data-tab="gait" aria-selected="false">Gait</button>
+      <button role="tab" data-tab="lab" aria-selected="false">Lab</button>
+    </nav>
+    <div class="tabbody" id="tab-motors"></div>
+    <div class="tabbody" id="tab-gait" hidden></div>
+    <div class="tabbody" id="tab-lab" hidden></div>
+  </aside>
+
+  <main id="stage">
+    <div id="view3d"></div>
+    <div id="support" class="card" hidden></div>
+    <div id="sidecard" class="card">
+      <div class="cardhead"><span>Side view</span><div class="seg small" id="sideLeg"><button data-leg="l" aria-pressed="true">Left</button><button data-leg="r">Right</button></div></div>
+      <canvas id="side2d"></canvas>
+    </div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="hint"></div>
+    <div id="collapse" class="card alert" hidden></div>
+    <div id="loading">Loading the simulator…</div>
+  </main>
+
+  <div id="transport">
+    <button id="play" class="primary" aria-label="Play">▶ Play</button>
+    <div class="speed" title="Playback speed. The physics always runs in the same 2 ms steps; slow motion only plays them back slower. Keys 1–4.">
+      <span>Speed</span>
+      <div class="seg" id="speedSeg" aria-label="Playback speed">
+        <button data-s="0.1">0.1×</button><button data-s="0.25">0.25×</button><button data-s="0.5">0.5×</button><button data-s="1" aria-pressed="true">1×</button>
+      </div>
+    </div>
+    <button id="stepBack" title="One physics step back (2 ms) · ← key" aria-label="One step back">◂ 2 ms</button>
+    <button id="step" title="One physics step forward (2 ms) · → key" aria-label="One step forward">2 ms ▸</button>
+    <button id="rewind" title="Look back 1 s (the run is kept; press Play to replay it)">Back 1 s</button>
+    <button id="reset" title="Restart from the start pose (R)">Restart</button>
+    <label class="chk" title="Drop to 0.1× for a moment when the release tendon snaps or the toe snaps"><input type="checkbox" id="slowmo"> Slow down at each snap</label>
+    <input type="range" id="scrub" min="0" max="1" step="0.0001" value="1" aria-label="Position in the recorded run (last 20 s)">
+    <button id="branch" class="primary" hidden>Continue from here</button>
+    <div id="readout"></div>
+    <button id="drawerBtn" aria-expanded="false" aria-controls="drawer">Plots <span id="evBadge"></span></button>
+  </div>
+
+  <section id="drawer" hidden>
+    <div class="dhead"><nav class="tabs dark" role="tablist" id="plotTabs"></nav><div class="seg small" id="plotLeg"><button data-leg="l" aria-pressed="true">Left leg</button><button data-leg="r">Right leg</button></div></div>
+    <div id="plots"></div>
+    <div id="timeline" hidden></div>
+    <div id="eventlog"><div class="dsub">Events <button id="clearEv" class="link">Clear</button></div><ol></ol></div>
+  </section>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
