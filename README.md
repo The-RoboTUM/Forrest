@@ -85,7 +85,7 @@ The repo has these folders. Dependencies point one way: `models/` + `tendons/` â
 
 ### core/
 - `forrest_core`: the contract every runtime shares, with no simulator inside
-- `ModelSpec` (loads `models/<version>/`), `PolicyInterface` (obs/action layout), ROS 2 topic mapping from `sensors.json`
+- `ModelSpec` (loads `models/<version>/`), `PolicyInterface` (obs/action layout)
 - `versioning/`: `sim_id`, `params/` + `manifest.json` bundles, config diffs
 - Owner: RL policy team (changes need a heads-up to the Isaac and Embedded teams)
 

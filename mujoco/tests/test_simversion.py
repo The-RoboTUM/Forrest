@@ -59,8 +59,9 @@ def test_diff_configs_reports_exact_field():
     assert diffs == [("tendons.baseline.pulley_radii.gst_5", 0.02, 0.04)]
 
 
-def test_policy_interface_ros2_and_isaac_export(tmp_path: Path):
-    from forrest_mujoco.cfg import PolicyInterface, Ros2Cfg, export_isaac_dict
+def test_policy_interface_and_isaac_export(tmp_path: Path):
+    from forrest_mujoco.cfg import PolicyInterface
+    from forrest_mujoco.cli.sim_version import export_isaac_dict
     from forrest_mujoco.rl.env import ACTION_JOINTS
 
     cfg = ForrestCfg.from_model("v1")
@@ -68,12 +69,6 @@ def test_policy_interface_ros2_and_isaac_export(tmp_path: Path):
     iface = PolicyInterface.from_parts(robot=cfg.robot, actuators=cfg.actuators, env=cfg.env, sim_id=sim_id)
     assert iface.joint_names == ACTION_JOINTS
     assert iface.control_dt == cfg.robot.control_dt
-
-    ros2 = Ros2Cfg.from_model("v1", robot=cfg.robot, interface=iface)
-    assert ros2.joint_map == list(ACTION_JOINTS)
-    assert ros2.control_hz == 50.0
-    params = ros2.to_ros2_parameters(sim_id=sim_id, interface=iface)
-    assert params["forrest_policy_node"]["ros__parameters"]["sim_id"] == sim_id
 
     isaac_dict = export_isaac_dict(cfg)
     reloaded = ForrestCfg.from_profile.__func__  # verify keys match IsaacNext layout

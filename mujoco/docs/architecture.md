@@ -43,7 +43,7 @@ network (`policy.pt`) plus that file.
 | `tendons/validation.py` | the pass/fail tendon checks |
 | `cli/` | thin command-line front ends, installed as `forrest-*` commands |
 
-`forrest_core` (repository `core/`) holds what Isaac and ROS 2 share with this package: model spec, policy interface, ROS 2 mapping, `sim_id` and bundles. It imports no simulator. Dependencies point one way: `cli` → `rl` → `sim` → `config`/`paths` → `forrest_core`. `tendons` uses `sim` and the analytic
+`forrest_core` (repository `core/`) holds what Isaac and ROS 2 share with this package: model spec, policy interface, `sim_id` and bundles. It imports no simulator. Dependencies point one way: `cli` → `rl` → `sim` → `config`/`paths` → `forrest_core`. `tendons` uses `sim` and the analytic
 model (`forrest_tendons`, the repository's `tendons/` folder). Nothing in `sim` or `rl` imports `forrest_tendons`.
 
 ## Conventions

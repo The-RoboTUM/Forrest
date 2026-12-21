@@ -1,17 +1,22 @@
 # core: the shared contract (`forrest_core`)
 
 What every runtime agrees on, with **no simulator inside**: which model version is meant, what the policy sees and
-outputs, which ROS 2 topics carry it, and how a policy is tied to the sim it was trained on. `mujoco/` trains,
+outputs, and how a policy is tied to the sim it was trained on. `mujoco/` trains,
 `isaac/` validates and ROS 2 deploys; none of them imports another, they only share this package and the
 `policies/` folder.
 
-```
-models/ (data)     tendons/ (code)
-       \               /
-        └── core ──────┘
-          ↑      ↑      ↑
-       mujoco  isaac  ros2
-          └── write ──► policies/ ◄── read ──┘
+```mermaid
+flowchart LR
+    models["models/ (data)"] --> core
+    tendons["tendons/ (code)"] --> core
+    core["core/ (shared contract)"]
+    core --> mujoco["mujoco/"]
+    core --> isaac["isaac/"]
+    mujoco -- train --> policies[("policies/")]
+    isaac -- train --> policies
+    policies -- deploy --> sims["Sim2Sim in mujoco / isaac"]
+    policies -- deploy --> ros2["ROS 2 (sim or real robot)"]
+    core -.-> ros2
 ```
 
 `core` depends on PyYAML and `forrest_tendons` only. `tests/test_core.py` fails if a simulator import sneaks in.
@@ -31,7 +36,6 @@ pytest core
 | `spec.py` | `ModelSpec.load("v1")`: robot, tendons, actuators and sim2real parameters of a model version, read from `models/v1/*.yaml`. `sim_dict()` is exactly what the `sim_id` hashes |
 | `cfg/` | the typed dataclasses behind it: `RobotCfg`, `ActuatorsCfg`, `Sim2RealCfg` (tendons: `forrest_tendons.TendonParameters`) |
 | `interface.py` | `PolicyInterface`: joint order, observation terms, action scales, PD gains, control and sim dt. The contract between a trained policy and any runtime |
-| `ros2.py` | `Ros2Cfg`: topics, message types and QoS from `models/<v>/sensors.json` and the `PolicyInterface`; `export_isaac_dict` for IsaacNext's YAML layout |
 | `yamlio.py` | folder-of-YAML merging (`includes`) and strict dataclass (de)serialization: unknown keys raise |
 | `versioning/` | `hashing` (`sim_id`, model hash, git state), `diff` (`diff_configs`), `bundle` (`write_run_bundle`, `check_policy`, `tag_sim_version`) |
 
@@ -54,12 +58,13 @@ params/sim.yaml         physics (robot, tendons, actuators, sim2real): what the 
 params/env.yaml         task settings (training only)
 params/agent.yaml       PPO settings
 params/interface.yaml   PolicyInterface
-params/ros2.yaml        ROS 2 node parameters
 params/model.xml        the exact MuJoCo model it trained on
 params/manifest.json    sim_id, author, date, model version + hash, engine versions, git commit, gait, evaluation
 ```
 
 `check_policy` compares a policy's `sim.yaml` and `sim_id` with the current model and names every field that differs.
+Policies trained before versioning (`forrest-sim-version stamp`) keep only `sim.yaml` and `manifest.json`; their
+`env_cfg.json` stays the record of the task settings and the model.
 
 ## Rules
 
@@ -68,9 +73,10 @@ params/manifest.json    sim_id, author, date, model version + hash, engine versi
 - **No simulator imports** here. Anything that needs MuJoCo, Warp or Isaac belongs in that adapter.
 - **`write_run_bundle` is duck-typed**: it takes the run config of the caller (`mujoco/`'s `ForrestCfg`: a
   `ModelSpec` plus `env` and `ppo`), so `core` never imports the training code.
-- Changing `PolicyInterface`, `Ros2Cfg` or the bundle layout affects the Isaac and Embedded teams: tell them first.
+- Changing `PolicyInterface` or the bundle layout affects the Isaac and Embedded teams: tell them first.
 
 ## Not here yet
 
 `policy.onnx` export with the `sim_id` and interface in its metadata, `evaluation` written back by the Isaac
-validation, a `Manifest` dataclass (the manifest is a plain dict for now), and the ROS 2 node.
+validation, a `Manifest` dataclass (the manifest is a plain dict for now). The ROS 2 topic mapping and node go in
+their own `ros2/` folder, not here.

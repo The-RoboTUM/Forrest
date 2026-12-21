@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "forrest-core"
 version = "0.1.0"
-description = "Forrest shared contract: model spec, policy interface, ROS 2 topic mapping and run/policy versioning. No simulator."
+description = "Forrest shared contract: model spec, policy interface and run/policy versioning. No simulator."
 readme = "README.md"
 requires-python = ">=3.10"
 # No simulator here, ever: tests/test_no_simulator_imports.py fails if one sneaks in.

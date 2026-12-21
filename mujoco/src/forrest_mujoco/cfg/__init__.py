@@ -6,7 +6,6 @@ for training code. `ForrestCfg` and the PPO dataclasses are specific to this pac
 
 from forrest_core.cfg import ActuatorGroupCfg, ActuatorsCfg, RobotCfg, Sim2RealCfg
 from forrest_core.interface import ObsTerm, PolicyInterface
-from forrest_core.ros2 import QosCfg, Ros2Cfg, TopicCfg, export_isaac_dict
 from forrest_core.yamlio import to_yaml
 
 from forrest_mujoco.cfg.forrest import ForrestCfg, from_yaml
@@ -24,12 +23,8 @@ __all__ = [
     "PpoCfg",
     "PpoPolicyCfg",
     "PpoRunnerCfg",
-    "QosCfg",
     "RobotCfg",
-    "Ros2Cfg",
     "Sim2RealCfg",
-    "TopicCfg",
-    "export_isaac_dict",
     "from_yaml",
     "to_yaml",
 ]

@@ -6,9 +6,9 @@ Trained policies, ready to run from the repository: the hand-off between trainin
 ```
 policy.pt        the actor network (policy.onnx follows with the ONNX export)
 README.md        the story of the run
-params/          sim.yaml, env.yaml, agent.yaml, interface.yaml, ros2.yaml, model.xml: the exact sim it was trained on
+params/          sim.yaml, env.yaml, agent.yaml, interface.yaml, model.xml: the exact sim it was trained on
   manifest.json  sim_id, author, date, model version + hash, training and gait settings, evaluation
-env_cfg.json     the old-format settings of legacy policies (params/ is the source of truth)
+env_cfg.json     legacy policies only: their task settings and model; params/ holds just sim.yaml + manifest.json
 ```
 
 ```bash

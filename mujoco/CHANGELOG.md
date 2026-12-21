@@ -8,9 +8,9 @@
   (`forrest-train --tendons.baseline.stiffness.gst ...`).
 - **Ground-truth `models/v1/`:** physical parameters (`tendons.yaml`, `actuators.yaml`, `robot.yaml`, `sim2real.yaml`,
   `sensors.json`) live in `../models/v1/`.
-- **Simulation versioning (`forrest-sim-version`):** training runs and stamped policies store `params/{sim,env,agent,interface,ros2}.yaml`,
+- **Simulation versioning (`forrest-sim-version`):** training runs and stamped policies store `params/{sim,env,agent,interface}.yaml`,
   `params/model.xml`, and `params/manifest.json` with a deterministic `sim_id`. Supports `show`, `check`, `diff`, `stamp`, `tag`, and
-  `export --target ros2|isaac`.
+  `export --target isaac`.
 
 ### Speed curriculum
 - **vmax is raised only when the robots commanded near it keep up.** Only robots commanded in the top

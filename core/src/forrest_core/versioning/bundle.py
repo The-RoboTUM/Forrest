@@ -1,4 +1,4 @@
-"""Run/policy bundles: `params/{sim,env,agent,interface,ros2}.yaml`, `params/model.xml`, `params/manifest.json`.
+"""Run/policy bundles: `params/{sim,env,agent,interface}.yaml`, `params/model.xml`, `params/manifest.json`.
 
 The writers take a full run config (`forrest_mujoco.cfg.ForrestCfg`: a `ModelSpec` plus `env` and `ppo`), duck-typed so
 this package never imports a simulator. Readers and `check_policy` only need the policy folder and a `ModelSpec`.
@@ -18,7 +18,6 @@ import yaml
 
 from forrest_core.interface import PolicyInterface
 from forrest_core.paths import FORREST_ROOT
-from forrest_core.ros2 import Ros2Cfg
 from forrest_core.spec import ModelSpec
 from forrest_core.versioning.diff import diff_configs
 from forrest_core.versioning.hashing import compute_hash, compute_sim_id, docker_image, git_info
@@ -37,7 +36,7 @@ def write_run_bundle(
     evaluation: dict[str, Any] | None = None,
     extra_manifest: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Write `params/{sim,env,agent,interface,ros2}.yaml`, `params/model.xml` and `params/manifest.json`."""
+    """Write `params/{sim,env,agent,interface}.yaml`, `params/model.xml` and `params/manifest.json`."""
     params_dir = run_dir / "params"
     params_dir.mkdir(parents=True, exist_ok=True)
 
@@ -59,12 +58,7 @@ def write_run_bundle(
         env=cfg.env,
         sim_id=sim_id,
     )
-    ros2_cfg = Ros2Cfg.from_model(cfg.robot.model_version, robot=cfg.robot, interface=interface)
     (params_dir / "interface.yaml").write_text(to_yaml(interface), encoding="utf-8")
-    (params_dir / "ros2.yaml").write_text(
-        yaml.safe_dump(ros2_cfg.to_ros2_parameters(sim_id=sim_id, interface=interface), sort_keys=False),
-        encoding="utf-8",
-    )
 
     manifest: dict[str, Any] = {
         "sim_id": sim_id,

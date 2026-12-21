@@ -14,6 +14,9 @@ from forrest_core.versioning import write_run_bundle
 from forrest_mujoco.cfg import ForrestCfg
 from forrest_mujoco.paths import DEFAULT_MODEL, PROFILE_DIRS, PROFILE_MODELS, repo_path
 
+# Bundle files a backfilled policy does not keep (see `stamp_policy`).
+LEGACY_DROP = ("env.yaml", "agent.yaml", "interface.yaml", "model.xml")
+
 
 def stamp_policy(
     policy_dir: Path,
@@ -21,7 +24,7 @@ def stamp_policy(
     author: str | None = None,
     date: str | None = None,
 ) -> dict[str, Any]:
-    """Backfill `params/` and `manifest.json` for a legacy policy that only has `env_cfg.json`."""
+    """Backfill `params/sim.yaml` and `params/manifest.json` for a legacy policy that only has `env_cfg.json`."""
     env_cfg_path = policy_dir / "env_cfg.json"
     if not env_cfg_path.is_file():
         raise FileNotFoundError(f"No env_cfg.json found in {policy_dir}")
@@ -46,7 +49,7 @@ def stamp_policy(
             setattr(cfg.env, k, tuple(v) if isinstance(old, tuple) and isinstance(v, list) else v)
     cfg.actuators.motor_model = cfg.env.motor_model
 
-    return write_run_bundle(
+    manifest = write_run_bundle(
         policy_dir,
         cfg,
         model_xml=model_path if model_path.is_file() else None,
@@ -55,3 +58,8 @@ def stamp_policy(
         date=date,
         extra_manifest={"stamped_from": "env_cfg.json"},
     )
+    # Keep only the record: env_cfg.json stays the source for the task settings and the model, so the policy still
+    # replays exactly as trained. The other files would be today's reconstruction presented as the training input.
+    for name in LEGACY_DROP:
+        (policy_dir / "params" / name).unlink(missing_ok=True)
+    return manifest

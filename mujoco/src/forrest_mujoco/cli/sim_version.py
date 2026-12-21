@@ -6,11 +6,10 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import yaml
-from forrest_core.interface import PolicyInterface
 from forrest_core.paths import find_policy
-from forrest_core.ros2 import Ros2Cfg, export_isaac_dict
 from forrest_core.spec import ModelSpec
 from forrest_core.versioning import (
     check_policy,
@@ -19,11 +18,27 @@ from forrest_core.versioning import (
     load_bundle_sim,
     tag_sim_version,
 )
-from forrest_core.yamlio import from_dict
+from forrest_core.yamlio import from_dict, to_plain
 
 from forrest_mujoco.cfg import ForrestCfg
 from forrest_mujoco.legacy import stamp_policy
 from forrest_mujoco.paths import DEFAULT_MODEL, DEFAULT_MODEL_VERSION, MODEL_DIRS, PROFILE_DIRS, repo_path
+
+
+def export_isaac_dict(cfg: ForrestCfg) -> dict[str, Any]:
+    """Export `ForrestCfg` simulation parameters into IsaacNext's YAML layout."""
+    sim = cfg.sim_dict()
+    act = dict(sim["actuators"])
+    act.pop("motor_model", None)
+    friction = float(cfg.robot.foot_friction)
+    return to_plain(
+        {
+            "tendons": sim["tendons"],
+            "actuation": act,
+            "training": {"events": {"foot_dynamic_friction_range": [friction, friction]}},
+            "sim2real": sim["sim2real"],
+        }
+    )
 
 
 def _resolve_dir(p: Path) -> Path:
@@ -80,9 +95,9 @@ def main(argv: list[str] | None = None) -> None:
     p_tag.add_argument("--model", default=DEFAULT_MODEL_VERSION)
     p_tag.add_argument("--xml", type=Path, default=DEFAULT_MODEL)
 
-    p_exp = sub.add_parser("export", help="Export policy/model config for ros2 or isaac")
+    p_exp = sub.add_parser("export", help="Export policy/model config for isaac")
     p_exp.add_argument("target_src", help="policy dir or model version (e.g. v1)")
-    p_exp.add_argument("--target", choices=("ros2", "isaac"), required=True)
+    p_exp.add_argument("--target", choices=("isaac",), required=True)
     p_exp.add_argument("--out", type=Path, required=True)
 
     args = ap.parse_args(argv)
@@ -125,16 +140,7 @@ def main(argv: list[str] | None = None) -> None:
         cfg, xml = _load_target(args.target_src)
         sim_id, _ = compute_sim_id(cfg, xml)
         args.out.mkdir(parents=True, exist_ok=True)
-        if args.target == "ros2":
-            iface = PolicyInterface.from_parts(robot=cfg.robot, actuators=cfg.actuators, env=cfg.env, sim_id=sim_id)
-            ros2 = Ros2Cfg.from_model(cfg.robot.model_version, robot=cfg.robot, interface=iface)
-            out_file = args.out / "forrest_policy_node.yaml"
-            out_file.write_text(
-                yaml.safe_dump(ros2.to_ros2_parameters(sim_id=sim_id, interface=iface), sort_keys=False),
-                encoding="utf-8",
-            )
-            print(f"Exported ROS 2 params -> {out_file}")
-        elif args.target == "isaac":
+        if args.target == "isaac":
             out_file = args.out / "isaac_params.yaml"
             out_file.write_text(yaml.safe_dump(export_isaac_dict(cfg), sort_keys=False), encoding="utf-8")
             print(f"Exported Isaac params -> {out_file}")
