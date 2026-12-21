@@ -1,4 +1,4 @@
-[README](../../README.md) › [Policies](../README.md) › robust_v1
+[README](../../mujoco/README.md) › [Policies](../README.md) › robust_v1
 
 # robust_v1
 
@@ -60,7 +60,7 @@ then:
 - hip roll modelled as the HEJ 90;
 - the parameter distributions in place of the older `rand_*` randomization.
 
-This run tests whether the gait from [`baseline_v2`](../baseline_v2/README.md) survives on the real motors
+This run tests whether the gait from [`baseline_v2`](../jovanv123_baseline_v2_21_11_2026/README.md) survives on the real motors
 and a randomized robot.
 
 ## Stage 1: robust1 (fresh, iterations 0 → 1200)
@@ -165,8 +165,8 @@ At checkpoint 2200. The weights didn't change during the run; only the speed cap
 | `termination_penalty` | −100 |  | falling |
 | speed cap `lin_vel_x` | 0–7 m/s | 0–5 → 0–7 | (task setting) |
 
-Reward definitions: [docs/training.md](../../docs/training.md#rewards). The reward hacks across all runs:
-[docs/history.md](../../docs/history.md).
+Reward definitions: [docs/training.md](../../mujoco/docs/training.md#rewards). The reward hacks across all runs:
+[docs/history.md](../../mujoco/docs/history.md).
 
 ---
-← Previous: [baseline_v2](../baseline_v2/README.md) · [All policies](../README.md)
+← Previous: [baseline_v2](../jovanv123_baseline_v2_21_11_2026/README.md) · [All policies](../README.md)

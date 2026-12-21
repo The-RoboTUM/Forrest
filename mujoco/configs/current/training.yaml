@@ -6,7 +6,7 @@
 # Command-line overrides: forrest-train --weight push_off=4 --env lin_vel_x=0,3
 
 model: models/proposed.xml
-profile: configs/current
+profile: ../models/v1
 num_envs: 16384
 max_iterations: 3000
 symmetry: true

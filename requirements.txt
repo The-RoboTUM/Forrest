@@ -1,3 +1,5 @@
 torch>=2.8
+tyro
 -e ./tendons[viz,dev]
+-e ./core[dev]
 -e ./mujoco[mesh,dev,train]

@@ -1,4 +1,4 @@
-[README](../../README.md) › [Policies](../README.md) › baseline_v2
+[README](../../mujoco/README.md) › [Policies](../README.md) › baseline_v2
 
 # baseline_v2
 
@@ -44,7 +44,7 @@ v2 started fresh (iteration 0) from `baseline_v1`'s final weights, with stronger
 
 ## Starting point
 
-[`baseline_v1`](../baseline_v1/README.md)'s final settings, which already had:
+[`baseline_v1`](../jovanv123_baseline_v1_21_11_2026/README.md)'s final settings, which already had:
 - motor speed limits, centre-of-mass randomization;
 - the crouch-proof leg fold, foot height under the hip only;
 - clock 0.8 + 0.15·v Hz, speeds 0–5 m/s.
@@ -144,8 +144,8 @@ At checkpoint 1750. These are the weights in `configs/legacy/training/baseline.y
 | `dof_torques_l2` | 0 |  | joint torques |
 | `termination_penalty` | −100 |  | falling |
 
-Reward definitions: [docs/training.md](../../docs/training.md#rewards). The reward hacks across all runs:
-[docs/history.md](../../docs/history.md).
+Reward definitions: [docs/training.md](../../mujoco/docs/training.md#rewards). The reward hacks across all runs:
+[docs/history.md](../../mujoco/docs/history.md).
 
 ---
-← Previous: [baseline_v1](../baseline_v1/README.md) · [All policies](../README.md) · Next: [robust_v1](../robust_v1/README.md) →
+← Previous: [baseline_v1](../jovanv123_baseline_v1_21_11_2026/README.md) · [All policies](../README.md) · Next: [robust_v1](../jovanv123_robust_v1_22_11_2026/README.md) →

@@ -2,7 +2,7 @@
 
 ![Forrest running with the baseline policy](assets/walk.gif)
 
-*[`baseline_v2`](policies/baseline_v2/README.md) commanded to 2.0 m/s (left) and 4.0 m/s (right).*
+*[`baseline_v2`](../policies/jovanv123_baseline_v2_21_11_2026/README.md) commanded to 2.0 m/s (left) and 4.0 m/s (right).*
 
 ## What this repository does
 
@@ -20,7 +20,7 @@ robot.
 - **The real actuators.** Datasheet models of the maxon HEJ 90 and HEJ 70 and the CubeMars AK10-9, all at 48 V, with torque–speed curves, heating,
   the hip differential, rotor inertia and friction.
 - **Robust sim-to-real training.** Motor, joint, tendon, friction, mass and sensor parameters are drawn from
-  distributions (`configs/current/sim2real.yaml`) for every robot at every episode, so a policy can't rely on
+  distributions (`../models/v1/sim2real.yaml`) for every robot at every episode, so a policy can't rely on
   one exact robot. The system identification team's measured distributions go into that file.
 - **Tools** to rebuild the model from parameters, and to check the native tendons against the analytic model.
 
@@ -53,7 +53,7 @@ New here? Read it in this order; each page links to the next one at the bottom.
 | [Getting started](docs/getting-started.md) | workspace layout, installation, first runs |
 | [Architecture](docs/architecture.md) | package structure, data flow, conventions |
 | [Training](docs/training.md) | the task, rewards, parameter distributions, training your own policy |
-| [Policies](policies/README.md) | the trained policies, and how each run got there, reward by reward |
+| [Policies](../policies/README.md) | the trained policies, and how each run got there, reward by reward |
 | [Tendons](docs/tendons.md) | how the native tendon model is built and validated |
 | [Testing](docs/testing.md) | test suite and tendon validation |
 | [Hardware parameters](docs/hardware-parameters.md) | simulation parameters vs Isaac Sim, open questions for the hardware team |
@@ -79,8 +79,8 @@ below the knee follows from the tendons.
 
 | | |
 |---|---|
-| [`baseline_v2`](policies/baseline_v2/README.md) | runs 1.4–3.7 m/s without falling, about 2 m per step at 2.5 m/s, with a tucked swing leg and a push-off. Trained with Isaac's motor limits |
-| [`robust_v1`](policies/robust_v1/README.md) | the real actuators and randomized robots, KFT spool fixed: 0 falls from 1 to 6.5 m/s commanded, tops out at about 3.8 m/s, strides up to 2.8 m with a push-off |
+| [`baseline_v2`](../policies/jovanv123_baseline_v2_21_11_2026/README.md) | runs 1.4–3.7 m/s without falling, about 2 m per step at 2.5 m/s, with a tucked swing leg and a push-off. Trained with Isaac's motor limits |
+| [`robust_v1`](../policies/jovanv123_robust_v1_22_11_2026/README.md) | the real actuators and randomized robots, KFT spool fixed: 0 falls from 1 to 6.5 m/s commanded, tops out at about 3.8 m/s, strides up to 2.8 m with a push-off |
 | tendon validation | 66 checks on the training model pass: geometry, three dynamic scenarios and a walking policy |
 
 ## Status and open issues

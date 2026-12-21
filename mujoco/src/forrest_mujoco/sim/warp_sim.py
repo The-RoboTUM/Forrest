@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import mujoco
 import mujoco_warp as mjw
@@ -23,13 +23,15 @@ from forrest_mujoco.sim.tendon_switch import SIDES, SWITCHED
 if TYPE_CHECKING:
     import torch
 
-    from forrest_mujoco.config import Section
-
 __all__ = ["DEFAULT_MODEL", "DEFAULT_PROFILE", "WarpSim", "apply_isaac_actuation"]
 
 
-def apply_isaac_actuation(m: mujoco.MjModel, params: Section) -> dict:
-    act = params.actuation
+def _actuation(params: Any) -> Any:
+    return params.actuation if hasattr(params, "actuation") else params
+
+
+def apply_isaac_actuation(m: mujoco.MjModel, params: Any) -> dict:
+    act = _actuation(params)
     groups = {name: getattr(act, name) for name in ("pantograph", "hip_swing", "hip_roll", "hip_lateral", "knee_flex")}
     applied = {}
     for a in range(m.nu):
@@ -109,10 +111,11 @@ VEL_LIMIT_GROUPS = ("hip_swing", "hip_roll", "hip_lateral", "knee_flex")
 MOTOR_SAT_RATIO = 4.0  # full torque up to 75 % of v_lim
 
 
-def motor_velocity_limits(m: mujoco.MjModel, params: Section) -> dict:
+def motor_velocity_limits(m: mujoco.MjModel, params: Any) -> dict:
+    act = _actuation(params)
     out = {}
     for gname in VEL_LIMIT_GROUPS:
-        g = getattr(params.actuation, gname)
+        g = getattr(act, gname)
         for j in g.joint_names_expr:
             out[j] = float(g.velocity_limit_sim)
     return out
@@ -249,12 +252,24 @@ class WarpSim:
         com_offsets: dict | None = None,
         motor_model: str = "isaac",
         per_world: bool = False,
+        actuators: Any = None,
+        robot: Any = None,
     ) -> None:
         wp.config.quiet = True
         wp.init()
         self.device = device
+        if robot is not None:
+            substeps = robot.substeps
+            if timestep is None:
+                timestep = robot.timestep
+            if integrator is None:
+                integrator = robot.integrator
+            if njmax is None:
+                njmax = robot.njmax
+            if nconmax is None:
+                nconmax = robot.nconmax
         self.nworld, self.substeps = nworld, substeps
-        self.params = load_profile(profile)
+        self.params = actuators if actuators is not None else load_profile(profile)
 
         m = mujoco.MjModel.from_xml_path(str(model_path))
         self.actuation = apply_isaac_actuation(m, self.params)

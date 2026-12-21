@@ -34,7 +34,7 @@ import mujoco
 import mujoco.viewer
 import torch
 
-from forrest_mujoco.rl.checkpoint import find_checkpoint, load_actor, load_env_cfg
+from forrest_mujoco.rl.checkpoint import find_checkpoint, load_actor, load_run_bundle
 from forrest_mujoco.rl.env import ForrestEnv, _yaw
 
 GLFW_UP, GLFW_DOWN, GLFW_LEFT, GLFW_RIGHT = 265, 264, 263, 262
@@ -53,7 +53,10 @@ def main() -> None:
     args = ap.parse_args()
 
     ckpt = find_checkpoint(args.checkpoint)
-    cfg, _ = load_env_cfg(ckpt.parent)
+    cfg, bundle = load_run_bundle(ckpt.parent)
+    if bundle["sim_status"] is not None:
+        sid, matches, diffs = bundle["sim_status"]
+        print(f"sim_id: {sid} ({'matches current' if matches else f'differs in {len(diffs)} field(s)'})")
     cfg.num_envs, cfg.obs_noise, cfg.curriculum = 1, False, False
     cfg.base_com_range = (0.0, 0.0, 0.0)
     cfg.sim2real_spread = 0.0  # the expected robot: means of the sim2real distributions
@@ -65,7 +68,9 @@ def main() -> None:
         f"model {cfg.model}\nprofile {cfg.profile}\nmotor speed limits {'on' if cfg.motor_velocity_limits else 'off'}"
     )
 
-    env = ForrestEnv(cfg, device="cpu")
+    env = ForrestEnv(
+        cfg, device="cpu", actuators=bundle["actuators"], robot=bundle["robot"], sim2real=bundle["sim2real"]
+    )
     obs = env.get_observations()
     obs_t = obs["policy"] if hasattr(obs, "keys") else obs
     net = load_actor(ckpt, obs_t.shape[-1], len(env.act_ids))

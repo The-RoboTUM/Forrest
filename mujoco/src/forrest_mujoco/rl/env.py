@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict, dataclass, field
+from typing import Any
 
 import numpy as np
 import torch
 import warp as wp
+from forrest_core.interface import ACTION_JOINTS
 from tensordict import TensorDict
 
 from forrest_mujoco.config import load_profile
@@ -20,16 +22,6 @@ from forrest_mujoco.sim.sim2real import SENSOR_KEYS, Sim2Real
 from forrest_mujoco.sim.tendon_switch import SIDES, SWITCHED
 from forrest_mujoco.sim.warp_sim import DEFAULT_MODEL, DEFAULT_PROFILE, WarpSim
 
-ACTION_JOINTS = (  # Isaac's actuated_joint_names order
-    "l0_acetabulofemoral_roll",
-    "l1_acetabulofemoral_lateral",
-    "l2_pseudo_acetabulofemoral_flexion",
-    "r0_acetabulofemoral_roll",
-    "r1_acetabulofemoral_lateral",
-    "r2_pseudo_acetabulofemoral_flexion",
-    "l8_knee_flexor",
-    "r8_knee_flexor",
-)
 EXCLUDED_OBS_JOINTS = ("r4p_intertarsal_pulley", "l4p_intertarsal_pulley")  # free GST pulleys, decorative here
 BASE_BODY = "base_assy_v2_1"
 LEGS = ("l", "r")
@@ -152,9 +144,17 @@ def _yaw(q: torch.Tensor) -> torch.Tensor:
 
 
 class ForrestEnv:
-    def __init__(self, cfg: EnvCfg, device: str = "cuda:0") -> None:
+    def __init__(
+        self,
+        cfg: EnvCfg,
+        device: str = "cuda:0",
+        *,
+        actuators: Any = None,
+        robot: Any = None,
+        sim2real: Any = None,
+    ) -> None:
         self.c, self.device = cfg, device
-        s2r_spec = self._sim2real_spec(cfg)
+        s2r_spec = self._sim2real_spec(cfg, sim2real=sim2real)
         self.cfg = asdict(cfg)  # RSL-RL's logger saves env.cfg with the run
         com = None
         if any(r > 0 for r in cfg.base_com_range):
@@ -172,6 +172,8 @@ class ForrestEnv:
             com_offsets=com,
             motor_model=cfg.motor_model,
             per_world=s2r_spec is not None,
+            actuators=actuators,
+            robot=robot,
         )
         m = self.sim.mjm
         self.s2r = None
@@ -274,7 +276,7 @@ class ForrestEnv:
         self.obs = self._observations()
 
     @staticmethod
-    def _sim2real_spec(cfg: EnvCfg) -> dict | None:
+    def _sim2real_spec(cfg: EnvCfg, *, sim2real: Any = None) -> dict | None:
         """The profile's sim2real section, with its sensor values written into ``cfg``; None when off."""
         if not cfg.sim2real:
             return None
@@ -282,7 +284,10 @@ class ForrestEnv:
             raise ValueError("sim2real replaces base_com_range (use body.torso_com in sim2real.yaml); set it to 0")
         if cfg.sim2real_resample not in ("episode", "once"):
             raise ValueError(f"sim2real_resample must be 'episode' or 'once', not {cfg.sim2real_resample!r}")
-        spec = load_profile(cfg.profile).get("sim2real")
+        if sim2real is not None:
+            spec = asdict(sim2real) if hasattr(sim2real, "__dataclass_fields__") else dict(sim2real)
+        else:
+            spec = load_profile(cfg.profile).get("sim2real")
         if spec is None:
             raise ValueError(f"sim2real is on but {cfg.profile} has no sim2real.yaml (or it lacks 'sim2real:')")
         for k in SENSOR_KEYS:

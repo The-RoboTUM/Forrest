@@ -34,7 +34,7 @@ def test_baseline_policy_walks():
     from forrest_mujoco.rl.checkpoint import find_checkpoint, load_actor, load_env_cfg
     from forrest_mujoco.rl.env import ForrestEnv
 
-    ckpt = find_checkpoint("policies/baseline_v2")
+    ckpt = find_checkpoint("baseline_v2")
     cfg, _ = load_env_cfg(ckpt.parent)
     cfg.num_envs, cfg.obs_noise, cfg.curriculum = 1, False, False
     cfg.base_com_range = (0.0, 0.0, 0.0)

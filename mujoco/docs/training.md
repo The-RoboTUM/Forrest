@@ -76,7 +76,7 @@ Every term is multiplied by the control period, as in Isaac Lab.
 
 ### Robustness: parameter distributions (`sim2real`)
 
-The system identification team's parameter distributions go into `configs/current/sim2real.yaml`. With
+The system identification team's parameter distributions go into `../models/v1/sim2real.yaml`. With
 `sim2real: true` (on in `configs/current/training.yaml`), every simulated robot gets its own draw of every parameter, and a new
 draw at every episode reset (`sim2real_resample: once` keeps one draw per robot instead).
 
@@ -124,7 +124,7 @@ A training run is described by a YAML preset. The current one is `configs/curren
 | preset | what it is |
 |---|---|
 | `current/training.yaml` | the current setup: real motors, randomized from `current/sim2real.yaml`, redrawn every episode |
-| `legacy/training/baseline.yaml` | the recipe of [`policies/baseline_v2`](../policies/baseline_v2/README.md): Isaac's motor limits, gait shaping, torso mass randomization |
+| `legacy/training/baseline.yaml` | the recipe of [`policies/baseline_v2`](../../policies/jovanv123_baseline_v2_21_11_2026/README.md): Isaac's motor limits, gait shaping, torso mass randomization |
 
 ```yaml
 num_envs: 16384
@@ -177,7 +177,7 @@ To share a policy, copy it into `policies/<name>/`:
 - `policy.pt`: just the actor, `{"actor_state_dict": ...}` from the checkpoint
 - the run's `env_cfg.json`
 
-Then add a line to [`policies/README.md`](../policies/README.md) and a `README.md` in the folder telling how the run went (rewards at the start, the stages, rewards at the end), like the existing ones.
+Then add a line to [`policies/README.md`](../../policies/README.md) and a `README.md` in the folder telling how the run went (rewards at the start, the stages, rewards at the end), like the existing ones.
 
 ## Training your own policy
 
@@ -196,13 +196,13 @@ Then add a line to [`policies/README.md`](../policies/README.md) and a `README.m
    before the full one.
 5. Watch for reward hacks: the robot will find any loophole. [history.md](history.md) lists the ones found so far
    (kicking, tapping, crouching) and how they were closed, and the policy READMEs
-   ([baseline_v1](../policies/baseline_v1/README.md), [baseline_v2](../policies/baseline_v2/README.md)) show
+   ([baseline_v1](../../policies/jovanv123_baseline_v1_21_11_2026/README.md), [baseline_v2](../../policies/jovanv123_baseline_v2_21_11_2026/README.md)) show
    when each appeared during a run and which reward change fixed it.
 
 ## Known issues
 
 - **Heading:** `baseline_v2` drifts off course at about 2 m/s.
-- **Speed curriculum (fixed in 0.2.0):** in [`robust_v1`](../policies/robust_v1/README.md) the curriculum reached
+- **Speed curriculum (fixed in 0.2.0):** in [`robust_v1`](../../policies/jovanv123_robust_v1_22_11_2026/README.md) the curriculum reached
   6.5 m/s while the robot tops out at 3.8 m/s. The old check averaged the tracking reward over every command in
   [0, vmax] with a 1 m/s kernel, so easy low commands carried it. Re-scored on `robust_v1` (deterministic, 512
   robots): the old check passes at every level up to 6.5 m/s, where the robots commanded near the top reach only
@@ -217,4 +217,4 @@ Then add a line to [`policies/README.md`](../policies/README.md) and a `README.m
   peaks at 53 N·m. A tendon-force penalty would keep gaits within what the hardware can take.
 
 ---
-← [Architecture](architecture.md) · [README](../README.md) · Next: [Policies](../policies/README.md) →
+← [Architecture](architecture.md) · [README](../README.md) · Next: [Policies](../../policies/README.md) →

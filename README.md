@@ -57,7 +57,7 @@ forrest-play logs/rsl_rl/forrest_mujoco/<run> --speed 2.0
 
 a policy that already works, in the viewer
 ```bash
-forrest-view policies/robust_v1 --speed 2.0
+forrest-view robust_v1 --speed 2.0          # short name, folder name or path of a folder in policies/
 ```
 
 ### Validation
@@ -66,15 +66,15 @@ TODO: see [isaac/README.md](isaac/README.md)
 
 # Repo structure and Ownership
 
-The Repo consits of five folders that are structured like this:
+The repo has these folders. Dependencies point one way: `models/` + `tendons/` → `core/` → `mujoco/`, `isaac/` (and later ROS 2); they only meet in `policies/`.
 
 ![architecture diagram](./docs/architecture.svg?raw=true "architecture diagram")
 
 ### models/
 - includes the robot description: URDF (for Isaac), MJCF (for MuJoCo) and meshes
 - TODO: MJCF should be generated here
+- `models/v1/` holds the physical parameters (`tendons.yaml`, `actuators.yaml`, `robot.yaml`, `sim2real.yaml`, `sensors.json`); a model version is frozen once a policy is trained on it
 - TODO: add system parameters from IsaacNext's `configs/forrest/` here
-- TODO: add system parameters from `mujoco/configs/` here
 - Owner: System Identification team
 
 ### tendons/
@@ -85,10 +85,20 @@ The Repo consits of five folders that are structured like this:
 - Isaac can apply its torques every simulation step
 - Owner: System Identification team
 
+### core/
+- `forrest_core`: the contract every runtime shares, with no simulator inside
+- `ModelSpec` (loads `models/<version>/`), `PolicyInterface` (obs/action layout)
+- `versioning/`: `sim_id`, `params/` + `manifest.json` bundles, config diffs
+- Owner: RL policy team (changes need a heads-up to the Isaac and Embedded teams)
+
 ### mujoco/
 - `forrest-build-model` takes the MJCF scene from models/ and adds native MuJoCo tendons fitted to the tendon model
-- the resulting model (mujoco/models/) is used to train walking policies (mujoco/policies/)
+- the resulting model (mujoco/models/) is used to train walking policies, which are written to policies/
 - Owner: RL policy team
+
+### policies/
+- the hand-off between training and validation: `<author>_<name>_<dd_mm_yyyy>/` with `policy.pt` (`policy.onnx` follows), `README.md` and `params/` (`manifest.json`, `sim.yaml`, `env.yaml`, `model.xml`, ...)
+- see [policies/README.md](policies/README.md)
 
 ### isaac/
 - Isaac loads a USD generated from the robot description and applies tendon torques every simulation step (currently the Identix model by default)

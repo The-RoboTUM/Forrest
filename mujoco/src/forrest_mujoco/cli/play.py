@@ -23,7 +23,7 @@ import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
-from forrest_mujoco.rl.checkpoint import find_checkpoint, load_actor, load_env_cfg  # noqa: E402
+from forrest_mujoco.rl.checkpoint import find_checkpoint, load_actor, load_run_bundle  # noqa: E402
 from forrest_mujoco.rl.env import LEGS, ForrestEnv, _yaw  # noqa: E402
 
 
@@ -39,14 +39,19 @@ def main() -> None:
 
     ckpt = find_checkpoint(args.checkpoint)
     run_dir = ckpt.parent
-    cfg, _ = load_env_cfg(run_dir)
+    cfg, bundle = load_run_bundle(run_dir)
+    if bundle["sim_status"] is not None:
+        sid, matches, diffs = bundle["sim_status"]
+        print(f"sim_id: {sid} ({'matches current' if matches else f'differs in {len(diffs)} field(s)'})")
     cfg.num_envs, cfg.obs_noise, cfg.curriculum = 1, False, False
     cfg.base_com_range = (0.0, 0.0, 0.0)
     cfg.sim2real_spread = 0.0  # the expected robot: means of the sim2real distributions
     cfg.lin_vel_x, cfg.lin_vel_y, cfg.rel_standing_envs = (args.speed, args.speed), (0.0, 0.0), 0.0
     cfg.episode_length_s = max(cfg.episode_length_s, args.seconds + 1)
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
-    env = ForrestEnv(cfg, device=device)
+    env = ForrestEnv(
+        cfg, device=device, actuators=bundle["actuators"], robot=bundle["robot"], sim2real=bundle["sim2real"]
+    )
     env.sim.qpos[:, 0:2] = 0.0
     env.sim.qpos[:, 3:7] = torch.tensor([1.0, 0.0, 0.0, 0.0], device=env.device)
     env.sim.forward()

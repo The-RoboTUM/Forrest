@@ -13,10 +13,12 @@ dependencies = [
     "mujoco==4.0.1",
     "mujoco-warp==4.0.1",
     "warp-lang==1.19.0",
-    "forrest-tendons[viz]",  # ../tendons; install both via the root requirements.txt
+    "forrest-core",  # ../core; install via the root requirements.txt
+    "forrest-tendons[viz]",  # ../tendons
     "torch>=2.7",
     "numpy",
     "pyyaml",
+    "tyro",
     "tensordict",
     "matplotlib",
     "imageio[ffmpeg]",
@@ -33,6 +35,7 @@ forrest-sim = "forrest_mujoco.cli.simulate:main"
 forrest-train = "forrest_mujoco.cli.train:main"
 forrest-play = "forrest_mujoco.cli.play:main"
 forrest-view = "forrest_mujoco.cli.view:main"
+forrest-sim-version = "forrest_mujoco.cli.sim_version:main"
 # tendon model tools (see docs/tendons.md)
 forrest-build-model = "forrest_mujoco.tendons.builder:main"
 forrest-compare-tendons = "forrest_mujoco.tendons.comparison:main"

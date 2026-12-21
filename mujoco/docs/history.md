@@ -42,7 +42,7 @@ one RTX 5090, with left/right symmetry augmentation, a mirror loss and a speed c
 **7. Motor speed limits.** The port had no motor speed limits, and the knee winch spun at 169 rad/s against a
 13 rad/s limit. Clamping joint speeds directly blows the simulation up: the joints are coupled through the mass
 matrix, so a clamp injects energy. Instead the motors produce torque along a DC-motor torque–speed curve.
-Result: [`baseline_v1`](../policies/baseline_v1/README.md), then [`baseline_v2`](../policies/baseline_v2/README.md) with long strides, a tucked swing leg and a push-off. Their READMEs follow each run stage by stage, with the reward weights before and after.
+Result: [`baseline_v1`](../../policies/jovanv123_baseline_v1_21_11_2026/README.md), then [`baseline_v2`](../../policies/jovanv123_baseline_v2_21_11_2026/README.md) with long strides, a tucked swing leg and a push-off. Their READMEs follow each run stage by stage, with the reward weights before and after.
 
 **8. The real actuators.** Datasheet models of the actual motors:
 - maxon HEJ 90 on hip roll (first modelled as an AK10-9, corrected once the hardware team confirmed it);
@@ -68,8 +68,8 @@ All policies before this fix were trained with the soft knee.
 
 **11. Robust training.** The first randomization options (`rand_*`, per-setting uniform ranges) were replaced
 by parameter distributions
-(`configs/current/sim2real.yaml`), redrawn for every robot at every episode. On the real motors and the fixed
-KFT spool, [`robust_v1`](../policies/robust_v1/README.md) runs without falls from 1 to 6.5 m/s commanded, tops
+(`../models/v1/sim2real.yaml`), redrawn for every robot at every episode. On the real motors and the fixed
+KFT spool, [`robust_v1`](../../policies/jovanv123_robust_v1_22_11_2026/README.md) runs without falls from 1 to 6.5 m/s commanded, tops
 out at 3.8 m/s and takes strides up to 2.8 m.
 
 ---

@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /forrest
 COPY requirements.txt ./
 COPY tendons ./tendons
+COPY core ./core
 COPY mujoco ./mujoco
 # torch: CUDA wheels on hosts with an NVIDIA GPU, CPU wheels otherwise (container.bash / container.ps1 pick one).
 # It is pinned in the same call: on its own, an unpinned dependency (torchvision via rsl-rl-lib) upgrades it to the newest
