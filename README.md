@@ -68,6 +68,8 @@ TODO: see [isaac/README.md](isaac/README.md)
 
 The repo has these folders. Dependencies point one way: `models/` + `tendons/` → `core/` → `mujoco/`, `isaac/` (and later ROS 2); they only meet in `policies/`.
 
+![architecture diagram](./docs/architecture.svg?raw=true "architecture diagram")
+
 ### models/
 - includes the robot description: URDF (for Isaac), MJCF (for MuJoCo) and meshes
 - TODO: MJCF should be generated here
@@ -105,3 +107,40 @@ The repo has these folders. Dependencies point one way: `models/` + `tendons/` �
 
 ### docs/
 - [Tendon_modeling_notes.pdf](docs/Tendon_modeling_notes.pdf) 
+
+
+# Legal
+
+### License
+ 
+Copyright 2026 NEXT Prototypes e.V. and the RoboTUM Humanoid contributors
+ 
+Licensed under the [Apache License, Version 2.0](LICENSE). You may not use this project except in compliance with the License. Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
+ 
+"RoboTUM" and "NEXT Prototypes" are names of NEXT Prototypes e.V. The license does not grant permission to use these names or logos (see Section 6 of the license).
+ 
+### Contributors
+ 
+<!-- TODO: check this link or list the team members or link to the GitHub contributors page -->
+ 
+Developed by the RoboTUM Humanoid team. See the [contributors](https://github.com/The-RoboTUM/Forrest/graphs/contributors) page for everyone involved.
+
+### Citation
+ 
+If you use this software in academic work, please cite it:
+ 
+```bibtex
+@software{robotum_humanoid,
+  author       = {RoboTUM Humanoid Team},
+  title        = {RoboTUM Humanoid},
+  organization = {NEXT Prototypes e.V.},
+  year         = {2026},
+  url          = {https://github.com/The-RoboTUM/Forrest}
+}
+```
+ 
+### Contact
+ 
+- RoboTUM, an initiative of NEXT Prototypes e.V.
+- Website: https://www.robotum.info/impressum
+- Email: outreach@robotum.info
