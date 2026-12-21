@@ -1,8 +1,7 @@
 """Keyframe gait player and playground gait conventions.
 
-Self-contained Python implementation matching `web/src/core/gait.js` (and originally derived from
-`experiments/hwv1_motion_prior/keyframes.py`). Used by `build_bundle.py`, `reference.py`, and
-`run_on_warpsim.py` so `playground/` has no dependency on external research repositories.
+Self-contained Python implementation matching `web/src/core/gait.js`. Used by `build_bundle.py`,
+`reference.py`, and `run_on_warpsim.py` so `playground/` has no dependency on external research repos.
 """
 
 from __future__ import annotations
@@ -38,8 +37,24 @@ FALL_CRITERIA = {
     "min_base_height_m": 0.6,
     "max_pitch_rad": 1.0,
     "nonfoot_contact_N": 2.0,
-    "source": "playground/adapter/warpsim_rig.py and playground/adapter/run_on_warpsim.py",
+    "source": "playground/adapter/gait_player.py (enforced in warpsim_rig.py and run_on_warpsim.py)",
 }
+
+
+def validate_gait(gait: dict, label: str = "gait") -> None:
+    """Validate that a gait dict has the required periodic keyframe structure."""
+    for key in ("T", "hip", "winch"):
+        if key not in gait:
+            raise ValueError(f"{label}: missing required field {key!r}")
+    if float(gait["T"]) <= 0:
+        raise ValueError(f"{label}: T must be positive, got {gait['T']!r}")
+    for key in ("hip", "winch"):
+        pts = gait[key]
+        if not isinstance(pts, list) or len(pts) < 2:
+            raise ValueError(f"{label}: {key!r} must be a list of at least 2 [phase, angle] pairs")
+        for pt in pts:
+            if not isinstance(pt, (list, tuple)) or len(pt) != 2:
+                raise ValueError(f"{label}: invalid keyframe point {pt!r} in {key!r}")
 
 
 def curve(keys, smooth: float = 0.025):
@@ -64,16 +79,13 @@ class KeyframeGait:
     def __init__(self, plant, gait: dict):
         self.p, self.G = plant, {**GAIT_DEFAULTS, **gait}
         self.w = 0
-        n = plant.nworld
         self.phase = 0.0
         self.t_prev = 0.0
-        self.cycle = 0
         s = plant.sim
+        sm = self.G.get("smooth", 0.025)
+        self.c_hip, self.c_winch = curve(self.G["hip"], sm), curve(self.G["winch"], sm)
         if not s.hw_units:  # isaac motor model: no hw kd scaling / gains from the profile PD rows
             self.kp_hip, self.kd_hip = 400.0, 2.0
-            self.n = n
-            sm = self.G.get("smooth", 0.025)
-            self.c_hip, self.c_winch = curve(self.G["hip"], sm), curve(self.G["winch"], sm)
             return
         v = s.hw_kd.numpy()
         for jn in ("l2_pseudo_acetabulofemoral_flexion", "r2_pseudo_acetabulofemoral_flexion"):
@@ -82,9 +94,6 @@ class KeyframeGait:
         j = s.hw_joint_names.index("l2_pseudo_acetabulofemoral_flexion")
         self.kp_hip = float(s.hw_jprm.numpy()[j, 0])
         self.kd_hip = float(s.hw_jprm.numpy()[j, 1]) * self.G.get("hip_kd_scale", 1.0)
-        self.n = n
-        sm = self.G.get("smooth", 0.025)
-        self.c_hip, self.c_winch = curve(self.G["hip"], sm), curve(self.G["winch"], sm)
 
     launched = False
     loaded = (False, False)
@@ -139,20 +148,22 @@ class KeyframeGait:
 
     def period(self, t):
         G = self.G
-        if self.launched:
+        if self.launched or G["ramp_cycles"] <= 0:
             return G["T"]
         if t < G["t_hold"]:
             return G["T_start"]
-        k = min(1.0, (t - G["t_hold"]) / (G["ramp_cycles"] * 0.5 * (G["T_start"] + G["T"])))
+        denom = G["ramp_cycles"] * 0.5 * (G["T_start"] + G["T"])
+        k = min(1.0, (t - G["t_hold"]) / denom) if denom > 0 else 1.0
         return G["T_start"] + k * (G["T"] - G["T_start"])
 
     def blend(self, t):
         G = self.G
-        if self.launched:
+        if self.launched or G["ramp_cycles"] <= 0:
             return 1.0
         if t < G["t_hold"]:
             return 0.0
-        x = min(1.0, (t - G["t_hold"]) / (G["ramp_cycles"] * 0.5 * (G["T_start"] + G["T"])))
+        denom = G["ramp_cycles"] * 0.5 * (G["T_start"] + G["T"])
+        x = min(1.0, (t - G["t_hold"]) / denom) if denom > 0 else 1.0
         return x * x * (3 - 2 * x)
 
     def targets(self, t):
@@ -178,5 +189,4 @@ class KeyframeGait:
             out[WINCH[leg]] = G["stand"]["winch"] + b * (win - G["stand"]["winch"])
             ff[HIP[leg]] = b * dhip / T
         out[list(HIP)] += self.kd_hip / self.kp_hip * ff[list(HIP)]
-        self.ff = ff
         return out

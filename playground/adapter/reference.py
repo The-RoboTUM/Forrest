@@ -10,7 +10,9 @@ parity test until the port follows.
 from __future__ import annotations
 
 import json
+import tempfile
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import numpy as np
 from sources import BUNDLE
@@ -23,30 +25,40 @@ TOLERANCE = {
 }
 
 
-def write_reference(src, gait: dict, gait_name: str, mode: str, seconds: float, model_name: str | None = None) -> None:
+def write_reference(
+    src,
+    gait: dict,
+    gait_name: str,
+    mode: str,
+    seconds: float,
+    model_name: str | None = None,
+    *,
+    bundle_dir: Path = BUNDLE,
+) -> None:
     import torch
-    from forrest_mujoco.rl.env import EnvCfg
-    from forrest_mujoco.sim.warp_sim import WarpSim
     from gait_player import KeyframeGait, sample
 
-    robot = json.loads((BUNDLE / "robot.json").read_text())
+    from forrest_mujoco.rl.env import EnvCfg
+    from forrest_mujoco.sim.warp_sim import WarpSim
+
+    robot = json.loads((bundle_dir / "robot.json").read_text())
     model_name = model_name or robot.get("default_model") or next(iter(robot["models"]))
     plant, conv = robot["models"][model_name], robot["conventions"]
-    root = ET.parse(BUNDLE / "models" / f"{model_name}_{mode}.xml").getroot()
-    root.find("compiler").set("meshdir", str(BUNDLE / "meshes"))
-    tmp = BUNDLE / "models" / f"_ref_{mode}.xml"
-    tmp.write_text(ET.tostring(root, encoding="unicode"))
-    sim = WarpSim(
-        1,
-        model_path=tmp,
-        profile=src.profile(model_name),
-        substeps=1,
-        device="cpu",
-        use_graph=False,
-        motor_model="hardware_v1",
-        njmax=EnvCfg().njmax,
-    )
-    tmp.unlink()
+    root = ET.parse(bundle_dir / "models" / f"{model_name}_{mode}.xml").getroot()
+    root.find("compiler").set("meshdir", str(bundle_dir / "meshes"))
+    with tempfile.TemporaryDirectory(prefix="forrest_ref_") as tmp_dir:
+        tmp = Path(tmp_dir) / f"{model_name}_{mode}.xml"
+        tmp.write_text(ET.tostring(root, encoding="unicode"))
+        sim = WarpSim(
+            1,
+            model_path=tmp,
+            profile=src.profile(model_name),
+            substeps=1,
+            device="cpu",
+            use_graph=False,
+            motor_model=plant.get("motor_model", "hardware_v1"),
+            njmax=EnvCfg().njmax,
+        )
     m = sim.mjm
     jn = [m.joint(j).name for j in range(m.njnt)]
 
@@ -66,14 +78,12 @@ def write_reference(src, gait: dict, gait_name: str, mode: str, seconds: float, 
             self.sim = s
 
         def vx(self):
+            if mode == "hung":
+                return np.array([0.0])
             return np.array([float(self.sim.qvel.numpy()[0, m.joint("base_tx").dofadr[0]])])
 
     g = gait
-    kg = KeyframeGait(Shim(sim), g)
-    v = sim.hw_kd.numpy()
-    for n in (plant["roles"]["l"]["hip"], plant["roles"]["r"]["hip"]):
-        v[0, sim.hw_joint_names.index(n)] = g.get("hip_kd_scale", 1.0)
-    sim.hw_kd.assign(v)
+    kg = KeyframeGait(Shim(sim), g)  # sets hip_kd_scale on sim.hw_kd
     names = conv["gait_motor_order"]
     ctrl_ids = [next(i for i in range(m.nu) if m.actuator_trnid[i, 0] == m.joint(n).id) for n in names]
     vel = np.zeros(m.nv)
@@ -127,6 +137,6 @@ def write_reference(src, gait: dict, gait_name: str, mode: str, seconds: float, 
         "switch_names": sim.switch_names,
         **rec,
     }
-    (BUNDLE / "reference").mkdir(exist_ok=True)
-    (BUNDLE / "reference" / f"{gait_name}_{mode}.json").write_text(json.dumps(out))
-    print(f"reference: {gait_name} {mode} {seconds:g} s ({len(rec['time'])} samples)")
+    (bundle_dir / "reference").mkdir(exist_ok=True)
+    (bundle_dir / "reference" / f"{gait_name}_{mode}.json").write_text(json.dumps(out))
+    print(f"reference: {model_name}/{gait_name} {mode} {seconds:g} s ({len(rec['time'])} samples)")

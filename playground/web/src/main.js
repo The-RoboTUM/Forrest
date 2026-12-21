@@ -11,7 +11,7 @@ import './style.css';
 import loadMujoco from '@mujoco/mujoco';
 import { ForrestSim, J, NAMES, SIDES, TENDONS, CONV, configureRobot } from './core/forrest.js';
 import { Runner } from './core/runner.js';
-import { gaitDefaults, KeyframeGait } from './core/gait.js';
+import { gaitDefaults } from './core/gait.js';
 import { Recording, RecordingSource, applyRecordedState, strideToGait } from './core/recording.js';
 import { EVENT_STYLE } from './core/events.js';
 import { FrameGeom, TENDON_STYLE, PAL } from './view/geom.js';
@@ -38,12 +38,15 @@ const MOTOR_TEXT = {
   lat: { name: 'Hip sideways', desc: '', range: [-30, 30] },
 };
 
+const defaultShape = () => ({ hipScale: 1, hipOffset: 0, winchDepth: 1, winchShift: 0 });
+const ctrlSub = () => Math.max(1, Math.round(CONV.ctrl_dt / (app.sim?.dt || 0.002)));
+
 const app = {
   model: 'proposed', mode: 'hung', gaitRunning: false, playing: true, speed: 1, slowmo: false, slowUntil: 0,
-  autoPause: true, checkpoints: [], frozen: false, touched: false, gaitName: 'v5e',
-  shape: { hipScale: 1, hipOffset: 0, winchDepth: 1, winchShift: 0 }, snaps: 0, source: 'table', watch: null,
+  autoPause: true, frozen: false, touched: false, gaitName: 'v5e', building: false, gaitStatusKey: null,
+  shape: defaultShape(), snaps: 0, source: 'table', watch: null,
 };
-let A;
+let A, buildSeq = 0;
 
 // ---------------------------------------------------------------- assets + sim lifecycle
 async function fetchJson(url) { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }
@@ -56,33 +59,61 @@ async function loadAssets() {
 }
 
 async function buildSim() {
+  const seq = ++buildSeq;
+  app.building = true;
+  if (app.watch) stopWatch({ reset: false });
+  if (app.runner && !app.runner.isKeyframe) stopGait();
   $('#loading').hidden = false;
-  await new Promise(r => setTimeout(r, 20));
-  const key = `${app.model}_${app.mode}`;
-  A.xml[key] ||= await (await fetch(ASSETS + `models/${key}.xml`)).text();
-  const prev = app.sim;
-  app.sim?.dispose();
-  configureRobot(A.robot, app.model);
-  app.sim = new ForrestSim(app.mj, { xml: A.xml[key], meshes: A.meshes, plant: A.robot.models[app.model], mode: app.mode, model: app.model });
-  if (prev && prev.mode !== 'hung' && app.mode !== 'hung') Object.assign(app.sim.gantry, { fade: prev.gantry.fade, z: prev.gantry.z });
-  if (prev) for (const [k, v] of Object.entries(prev.overrides)) app.sim.setOverride(k, v);
-  app.runner = new Runner(app.sim, effectiveGait());
-  app.geom = new FrameGeom(app.sim);
-  app.scene.build(app.sim, app.geom, A.visual);
-  buildMotorsTab();
-  buildSupport();
-  resetSim();
-  $('#loading').hidden = true;
+  try {
+    await new Promise(r => setTimeout(r, 20));
+    if (seq !== buildSeq) return;
+    const key = `${app.model}_${app.mode}`;
+    if (!A.xml[key]) {
+      const resp = await fetch(ASSETS + `models/${key}.xml`);
+      if (!resp.ok) throw new Error(`models/${key}.xml: ${resp.status}`);
+      A.xml[key] = await resp.text();
+    }
+    if (seq !== buildSeq) return;
+    const prev = app.sim;
+    const prevTendons = TENDONS.join(',');
+    configureRobot(A.robot, app.model);
+    const nextSim = new ForrestSim(app.mj, { xml: A.xml[key], meshes: A.meshes, plant: A.robot.models[app.model], mode: app.mode, model: app.model });
+    prev?.dispose();
+    app.sim = nextSim;
+    if (prev && prev.mode !== 'hung' && app.mode !== 'hung') Object.assign(app.sim.gantry, { fade: prev.gantry.fade, z: prev.gantry.z });
+    if (prev) for (const [k, v] of Object.entries(prev.overrides)) if (k in app.sim.ten) app.sim.setOverride(k, v);
+    app.runner = new Runner(app.sim, effectiveGait());
+    app.geom = new FrameGeom(app.sim);
+    app.scene.build(app.sim, app.geom, A.visual);
+    if (TENDONS.join(',') !== prevTendons) {
+      legend();
+      if ($('#tab-lab').children.length) buildLabTab();
+      const leg = app.plots.leg;
+      app.plots.destroy();
+      app.plots = new Plots($('#plots'), $('#plotTabs'), [{ title: 'Gait timeline', el: $('#timeline') }]);
+      app.plots.setLeg(leg);
+    }
+    buildMotorsTab();
+    buildSupport();
+    app.building = false;
+    resetSim();
+    app.scene.render();
+  } finally {
+    if (seq === buildSeq) {
+      app.building = false;
+      $('#loading').hidden = true;
+    }
+  }
 }
 
 function resetSim({ keepSource = false } = {}) {
   const r = app.runner;
   if (app.watch && !keepSource) { app.watch.t = 0; app.watch.dirty = true; app.plots.clear(); r.events.reset(); $('#eventlog ol').innerHTML = ''; return; }
   r.gaitOn = app.gaitRunning;
-  const replayingNow = app.gaitRunning && !(r.gait instanceof KeyframeGait); // Restart keeps a running replay
+  const replayingNow = app.gaitRunning && !r.isKeyframe; // Restart keeps a running replay
   if (!keepSource && !replayingNow) r.setGait(effectiveGait(), { restart: true });
   for (const mo of r.manual) mo.on = false;
-  const replaying = !(r.gait instanceof KeyframeGait);
+  const replaying = !r.isKeyframe;
   r.reset({ launch: app.gaitRunning && (replaying || (app.mode !== 'hung' && !!app.gait.launch && app.launchOn !== false)) });
   app.viewT = app.sim.time;
   app.plots.clear();
@@ -99,7 +130,7 @@ function resetSim({ keepSource = false } = {}) {
 function setGaitFromPreset(name) {
   app.gaitName = name;
   app.gait = { ...gaitDefaults(), ...structuredClone(A.gaits[name]) };
-  app.shape = { hipScale: 1, hipOffset: 0, winchDepth: 1, winchShift: 0 };
+  app.shape = defaultShape();
   app.launchOn = !!app.gait.launch;
   app.gateOn = !!app.gait.gate;
 }
@@ -120,14 +151,22 @@ function unshapeHip(k) {
 }
 function unshapeWinch(k) {
   const s = app.shape, slack = Math.max(...app.gait.winch.map(x => x[1]));
-  return k.map(([p, v]) => [((p - s.winchShift) % 1 + 1) % 1, v < slack ? slack + (v - slack) / (s.winchDepth || 1) : v]).sort((a, b) => a[0] - b[0]);
+  if (!s.winchDepth) return app.gait.winch.map(x => [...x]);
+  return k.map(([p, v]) => [((p - s.winchShift) % 1 + 1) % 1, v < slack ? slack + (v - slack) / s.winchDepth : v]).sort((a, b) => a[0] - b[0]);
 }
 function gaitChanged() { branchHere(); app.runner.setGait(effectiveGait()); updateEditors(); }
 
 function startGait() { app.gaitRunning = true; app.playing = true; resetSim(); syncGaitButtons(); }
 function stopGait() {
   app.gaitRunning = false; app.runner.gaitOn = false;
-  if (!(app.runner.gait instanceof KeyframeGait)) app.runner.setGait(effectiveGait(), { restart: true });
+  if (!app.runner.isKeyframe) {
+    app.runner.setGait(effectiveGait(), { restart: true });
+    // Clear RecordingSource snapshots so rewinding after stopping a replay never mixes source snapshot formats.
+    app.runner.history.clear();
+    app.runner._record();
+    app.viewT = app.sim.time;
+    app.plots.clear();
+  }
   syncGaitButtons();
 }
 
@@ -160,6 +199,7 @@ function segmented(root, attr, onPick) {
 function buildMotorsTab() {
   const box = $('#tab-motors');
   box.innerHTML = '';
+  app.gaitStatusKey = null;
   box.appendChild(el(`<p class="lead">Four motors move the legs. Everything below the knee is moved only by cables and springs: drag a motor and watch which cables tighten.</p>`));
   box.appendChild(el(`<div class="status" id="gaitStatus"></div>`));
   app.motorUI = [];
@@ -223,20 +263,18 @@ function motorCard(box, m, full) {
 }
 
 function updateMotorUI() {
-  const sim = app.sim, hw = sim.hw, r = app.runner;
+  const sim = app.sim, r = app.runner;
   for (const u of app.motorUI || []) {
-    const n = NAMES[u.m.i], mo = r.manual[u.m.i], hi = sim.hwIndex[n];
-    const unit = hw.units.find(x => x[1] === hi || x[2] === hi);
-    const mis = unit[0] === 0 ? [unit[3]] : [unit[3], unit[4]];
-    const tq = hw.jtau[hi];
-    const peak = unit[0] === 0 ? hw.motors[unit[3]].peak : 2 * hw.motors[unit[3]].peak;
-    const lim = mis.reduce((a, mi) => a + hw.lim[mi], 0);
-    const sat = mis.some(mi => Math.abs(hw.want[mi]) > hw.lim[mi] + 1);
+    const n = NAMES[u.m.i], mo = r.manual[u.m.i];
+    const tq = sim.jointTorque(n);
+    const peak = sim.jointPeak(n);
+    const lim = sim.jointLimit(n);
+    const sat = sim.jointSaturated(n);
     const actual = sim.q(n) * DEG, cmd = r.commanded[u.m.i] * DEG;
     if (document.activeElement !== u.inp) u.inp.value = mo.on ? mo.target * DEG : cmd;
     const tgt = mo.on ? mo.target * DEG : cmd;
     u.val.textContent = Math.abs(tgt - actual) > 3 ? `${actual.toFixed(0)}° → ${tgt.toFixed(0)}°` : `${actual.toFixed(0)}°`;
-    const replay = app.gaitRunning && !(r.gait instanceof KeyframeGait);
+    const replay = app.gaitRunning && !r.isKeyframe;
     const state = app.watch ? 'rec' : mo.on ? 'manual' : replay ? 'replay' : app.gaitRunning ? 'gait' : 'hold';
     u.chip.textContent = { manual: 'you control it', gait: 'follows the gait', hold: 'holding', rec: 'recorded', replay: 'replays the recording' }[state];
     u.inp.disabled = !!app.watch;
@@ -255,17 +293,23 @@ function updateMotorUI() {
   const st = $('#gaitStatus');
   if (st) {
     const anyManual = r.manual.some(x => x.on);
-    st.className = 'status' + (app.gaitRunning ? ' on' : '');
-    st.innerHTML = app.gaitRunning
-      ? `<span>The gait drives the motors. Drag any slider to take that motor over.</span>${anyManual ? '<button id="allBack">All back</button>' : ''}`
-      : `<span>No gait running: motors hold where you put them.</span><button id="goGait">Start gait</button>`;
-    $('#allBack')?.addEventListener('click', () => r.manual.forEach(x => { x.on = false; }));
-    $('#goGait')?.addEventListener('click', () => { selectTab('gait'); });
+    const key = `${app.gaitRunning ? 1 : 0}:${anyManual ? 1 : 0}`;
+    if (app.gaitStatusKey !== key) {
+      app.gaitStatusKey = key;
+      st.className = 'status' + (app.gaitRunning ? ' on' : '');
+      st.innerHTML = app.gaitRunning
+        ? `<span>The gait drives the motors. Drag any slider to take that motor over.</span>${anyManual ? '<button id="allBack">All back</button>' : ''}`
+        : `<span>No gait running: motors hold where you put them.</span><button id="goGait">Start gait</button>`;
+      $('#allBack')?.addEventListener('click', () => r.manual.forEach(x => { x.on = false; }));
+      $('#goGait')?.addEventListener('click', () => { selectTab('gait'); });
+    }
   }
 }
 
 // ---------------------------------------------------------------- Gait tab
 function buildGaitTab() {
+  app.editors?.forEach(e => e.destroy());
+  app.editors = [];
   const box = $('#tab-gait');
   box.innerHTML = '';
   const groups = {};
@@ -302,7 +346,7 @@ function buildGaitTab() {
   shs('Winch fold depth', 'winchDepth', { min: 0, max: 1.6, step: 0.01 }, v => `${v.toFixed(2)}×`);
   shs('Winch timing', 'winchShift', { min: -0.2, max: 0.2, step: 0.005 }, v => `${v >= 0 ? '+' : ''}${v.toFixed(3)}`);
   const bake = el('<div class="btns"><button>Write into the curves</button></div>');
-  bake.querySelector('button').onclick = () => { const g = effectiveGait(); app.gait.hip = g.hip; app.gait.winch = g.winch; app.shape = { hipScale: 1, hipOffset: 0, winchDepth: 1, winchShift: 0 }; buildGaitTab(); gaitChanged(); };
+  bake.querySelector('button').onclick = () => { const g = effectiveGait(); app.gait.hip = g.hip; app.gait.winch = g.winch; app.shape = defaultShape(); buildGaitTab(); gaitChanged(); };
   sh.appendChild(bake);
 
   const tm = section(box, 'Start-up and timing', 'ramp, running start, damping');
@@ -327,9 +371,31 @@ function buildGaitTab() {
   ex.appendChild(eb);
   ex.appendChild(el('<p class="lead">Radians, ready for <span class="num">playground/adapter/run_on_warpsim.py</span> and <span class="num">motion_priors/</span>. Hypothetical changes are listed separately.</p>'));
   $('#exportGait').onclick = exportGait;
-  $('#copyPy').onclick = async () => { await navigator.clipboard.writeText(pyDict(effectiveGait())); toastText('Copied the gaits.py line.'); };
+  $('#copyPy').onclick = async () => { await navigator.clipboard.writeText(pyDict(effectiveGait())); toastText('Copied the Python gait dict.'); };
   $('#impBtn').onclick = () => $('#importGait').click();
-  $('#importGait').onchange = async e => { const f = e.target.files[0]; if (!f) return; const j = JSON.parse(await f.text()); app.gait = { ...gaitDefaults(), ...(j.gait || j) }; app.gaitName = f.name.replace(/\.json$/, ''); buildGaitTab(); resetSim(); };
+  $('#importGait').onchange = async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      const raw = j && typeof j === 'object' ? (j.gait || j) : null;
+      if (!raw || typeof raw.T !== 'number' || !(raw.T > 0) || !Array.isArray(raw.hip) || raw.hip.length < 2 || !Array.isArray(raw.winch) || raw.winch.length < 2) {
+        throw new Error('missing positive T, hip, or winch keyframes');
+      }
+      app.gait = { ...gaitDefaults(), ...raw };
+      app.gaitName = f.name.replace(/\.json$/, '');
+      app.shape = defaultShape();
+      app.launchOn = !!app.gait.launch;
+      app.gateOn = !!app.gait.gate;
+      buildGaitTab();
+      resetSim();
+      if (j.HYPOTHETICAL_overrides) toastText('Imported gait curves (file also had hypothetical tendon overrides, which were not applied).');
+    } catch (err) {
+      toastText(`Could not import gait JSON: ${err.message}`);
+    } finally {
+      e.target.value = '';
+    }
+  };
   updateEditors();
   syncGaitButtons();
 }
@@ -367,7 +433,7 @@ function buildRecordingPanel(box) {
   box.appendChild(wb);
   wb.onclick = () => (app.watch ? stopWatch() : startWatch());
   if (app.watch) {
-    const row = el('<div class="sl" style="grid-template-columns:auto 1fr 74px"><label>Position</label><input type="range" id="scrub" min="0" max="1" step="0.001" value="0" aria-label="Position in the recording"><span class="v" id="scrubV"></span></div>');
+    const row = el('<div class="sl" style="grid-template-columns:auto 1fr 74px"><label>Position</label><input type="range" id="watchScrub" min="0" max="1" step="0.001" value="0" aria-label="Position in the recording"><span class="v" id="watchScrubV"></span></div>');
     box.appendChild(row);
     row.querySelector('input').oninput = e => { app.watch.t = +e.target.value * app.watch.rec.duration; app.watch.dirty = true; };
   }
@@ -375,7 +441,7 @@ function buildRecordingPanel(box) {
     // dev server only: frames go to captures/ through the vite plugin, tools/capture_to_mp4.py joins them
     const cb = el('<button>Save 0.1× video</button>');
     box.appendChild(cb);
-    cb.onclick = async () => { cb.disabled = true; try { const r = await captureWatch(); toastText(`Saved ${r.frames} frames to captures/${r.id}/`); } finally { cb.disabled = false; } };
+    cb.onclick = async () => { cb.disabled = true; try { const r = await captureWatch(); toastText(`Saved ${r.frames} frames to captures/${r.id}/`); } catch (err) { toastText(`Capture failed: ${err.message}`); } finally { cb.disabled = false; } };
   }
 
   box.appendChild(el('<h3>Replay its motor commands here</h3>'));
@@ -386,7 +452,7 @@ function buildRecordingPanel(box) {
   const showFrom = async () => { const rec = await getRecording(app.recFile); fromV.textContent = `${(+fromIn.value * rec.duration).toFixed(1)} s`; };
   showFrom();
   fromIn.oninput = () => { app.repFrom = +fromIn.value; showFrom(); };
-  const replaying = app.gaitRunning && !(app.runner.gait instanceof KeyframeGait);
+  const replaying = app.gaitRunning && !app.runner.isKeyframe;
   const rb = el(`<button class="bigtoggle">${replaying ? 'Stop replay' : 'Replay commands'}</button>`);
   box.appendChild(rb);
   rb.onclick = async () => {
@@ -413,7 +479,7 @@ function buildRecordingPanel(box) {
     if (app.gaitRunning) stopGait();
     app.gait = { ...gaitDefaults(), ...g };
     app.gaitName = `stride of ${rec.provenance?.policy || 'recording'}`;
-    app.shape = { hipScale: 1, hipOffset: 0, winchDepth: 1, winchShift: 0 };
+    app.shape = defaultShape();
     app.launchOn = true; app.gateOn = false;
     app.source = 'table';
     app.runner.setGait(effectiveGait(), { restart: true });
@@ -441,12 +507,12 @@ async function startWatch() {
   if (app.source === 'recording') buildGaitTab();
 }
 
-function stopWatch() {
-  if (app.watch) app.sim.gantry.on = app.watch.gantryOn;
+function stopWatch({ reset = true } = {}) {
+  if (app.watch && app.sim) app.sim.gantry.on = app.watch.gantryOn;
   app.watch = null;
-  app.sim.rigHelpers = null;
+  if (app.sim) app.sim.rigHelpers = null;
   $('#support').hidden = app.mode === 'hung';
-  resetSim();
+  if (reset) resetSim();
   if (app.source === 'recording') buildGaitTab();
 }
 
@@ -464,8 +530,8 @@ function watchFrame(wall) {
   const ev = app.runner.events.take();
   if (ev.length) onEvents(ev);
   if (w.t - w.lastSample >= 0.01 || w.t < w.lastSample) { app.plots.sample(sim); w.lastSample = w.t; }
-  const sc = $('#scrub');
-  if (sc && document.activeElement !== sc) { sc.value = w.t / w.rec.duration; $('#scrubV').textContent = `${w.t.toFixed(2)} s`; }
+  const sc = $('#watchScrub');
+  if (sc && document.activeElement !== sc) { sc.value = w.rec.duration > 0 ? w.t / w.rec.duration : 0; $('#watchScrubV').textContent = `${w.t.toFixed(2)} s`; }
 }
 
 function updateEditors() {
@@ -580,26 +646,37 @@ function exportGait() {
   a.href = URL.createObjectURL(new Blob([JSON.stringify(exportPayload(), null, 1)], { type: 'application/json' }));
   a.download = `forrest_gait_${app.gaitName}_edit.json`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function toPy(v, { tuples = false } = {}) {
+  if (v === null || v === undefined) return 'None';
+  if (typeof v === 'boolean') return v ? 'True' : 'False';
+  if (typeof v === 'number') return String(v);
+  if (typeof v === 'string') return JSON.stringify(v).replace(/'/g, "\\'").replace(/^"|"$/g, "'");
+  if (Array.isArray(v)) {
+    const inner = v.map(x => toPy(x, { tuples })).join(', ');
+    return tuples ? `(${inner}${v.length === 1 ? ',' : ''})` : `[${inner}]`;
+  }
+  return '{' + Object.entries(v).map(([k, val]) => `${toPy(k)}: ${toPy(val, { tuples })}`).join(', ') + '}';
 }
 function pyDict(g) {
   const keys = k => '[' + k.map(([p, v]) => `(${p.toFixed(3)}, ${v.toFixed(3)})`).join(', ') + ']';
-  const py = o => JSON.stringify(o).replace(/"/g, "'").replace(/true/g, 'True').replace(/false/g, 'False');
   const parts = [`T_start=${g.T_start}`, `T=${g.T}`, `t_hold=${g.t_hold}`, `ramp_cycles=${g.ramp_cycles}`, `hip_kd_scale=${g.hip_kd_scale}`, `smooth=${g.smooth}`,
-    `stand=${py(g.stand)}`, `hip=${keys(g.hip)}`, `winch=${keys(g.winch)}`];
-  if (g.launch) parts.push(`launch=${py(g.launch)}`);
-  if (g.gate) parts.push(`gate=${py(g.gate).replace(/\[/g, '(').replace(/\]/g, ')')}`);
+    `stand=${toPy(g.stand)}`, `hip=${keys(g.hip)}`, `winch=${keys(g.winch)}`];
+  if (g.launch) parts.push(`launch=${toPy(g.launch)}`);
+  if (g.gate) parts.push(`gate=${toPy(g.gate, { tuples: true })}`);
   const hyp = app.sim.hypothetical ? `  # HYPOTHETICAL tendon overrides were active: ${JSON.stringify(app.sim.overrides)}` : '';
   return `"playground_${app.gaitName}": dict(${parts.join(', ')}),${hyp}`;
 }
 
 // ---------------------------------------------------------------- stepping
 function stepN(n) {
-  const r = app.runner;
+  const r = app.runner, sub = ctrlSub();
   for (let i = 0; i < n; i++) {
     r.step();
     app.plots.sample(app.sim);
-    if (r.k % 5 === 0) {
-      if (app.gaitRunning && app.editors) for (let leg = 0; leg < 2; leg++) {
+    if (r.k % sub === 0) {
+      if (app.gaitRunning && app.editors?.length) for (let leg = 0; leg < 2; leg++) {
         const s = SIDES[leg], ph = r.gait.legPhase(leg), loaded = app.sim.footF[leg][2] > 10;
         app.editors[0].pushTrace(leg, ph, app.sim.q(J.hip(s)), loaded);
         app.editors[1].pushTrace(leg, ph, app.sim.q(J.winch(s)), loaded);
@@ -613,21 +690,26 @@ function stepN(n) {
   return true;
 }
 
+function renderEventItem(ol, e) {
+  const st = EVENT_STYLE[e.type];
+  const li = document.createElement('li');
+  li.style.borderLeftColor = st.color;
+  if (!st.headline) li.className = 'minor';
+  li.innerHTML = `<span class="num">${e.t.toFixed(3)} s</span>`;
+  li.append(e.text.trim());
+  ol.prepend(li);
+  if (ol.children.length > 250) ol.lastChild.remove();
+}
+
 function onEvents(evs) {
   app.plots.addEvents(evs);
   const ol = $('#eventlog ol');
   for (const e of evs) {
     const st = EVENT_STYLE[e.type];
-    const li = document.createElement('li');
-    li.style.borderLeftColor = st.color;
-    if (!st.headline) li.className = 'minor';
-    li.innerHTML = `<span class="num">${e.t.toFixed(3)} s</span>`;
-    li.append(e.text.trim());
-    ol.prepend(li);
-    if (ol.children.length > 250) ol.lastChild.remove();
+    renderEventItem(ol, e);
     if (st.headline || ['touchdown', 'saturation', 'gst_release'].includes(e.type)) app.scene.flash(e, st);
-    if (app.gaitRunning && app.runner.gait instanceof KeyframeGait && (st.headline || e.type === 'touchdown')) {
-      app.tlEvents.push({ ph: app.runner.gait.legPhase(0), color: st.color });
+    if (app.gaitRunning && app.runner.isKeyframe && (st.headline || e.type === 'touchdown')) {
+      app.tlEvents.push({ ph: app.runner.gait.legPhase(0), color: st.color, t: e.t });
       if (app.tlEvents.length > 30) app.tlEvents.shift();
     }
     if (st.headline) {
@@ -667,7 +749,7 @@ function showCollapse(why) {
   c.hidden = false;
   c.innerHTML = `<span>The robot fell at ${app.sim.time.toFixed(2)} s: ${humanWhy(why)}.</span><button id="cRew">Back 1 s</button><button id="cReset">Restart</button><button id="cGo">Keep going</button>`;
   $('#cRew').onclick = () => rewind(1.0);
-  $('#cReset').onclick = resetSim;
+  $('#cReset').onclick = () => resetSim();
   $('#cGo').onclick = () => { $('#collapse').hidden = true; app.playing = true; updatePlay(); };
 }
 function hideCollapse() { $('#collapse').hidden = true; app.collapseShown = false; }
@@ -693,6 +775,11 @@ function branchHere() {
   app.viewT = app.sim.time;
   app.plots.truncate(app.viewT);
   app.runner.events.list = app.runner.events.list.filter(e => e.t <= app.viewT + 1e-9);
+  app.tlEvents = app.tlEvents.filter(e => e.t <= app.viewT + 1e-9);
+  app.snaps = app.runner.events.list.filter(e => EVENT_STYLE[e.type]?.headline).length;
+  const ol = $('#eventlog ol');
+  ol.innerHTML = '';
+  for (const e of app.runner.events.list) renderEventItem(ol, e);
   hideCollapse();
 }
 
@@ -723,6 +810,7 @@ function updatePlay() { const b = $('#play'); b.textContent = app.playing ? '❚
 
 // ---------------------------------------------------------------- frame
 function refreshFrame(force = false) {
+  if (app.building || !app.sim) return;
   if (!app.watch && app.runner.history.n && app.viewT < app.sim.time - 1e-9) {
     app.sim.withView(app.runner.history.at(app.viewT), () => drawFrame(force));
   } else drawFrame(force);
@@ -758,7 +846,7 @@ function updateReadout() {
   $('#branch').hidden = !(rev && !app.playing);
   $('#branch').title = `Discard the ${behind.toFixed(2)} s after this moment and continue the physics from here`;
   $('#transport').classList.toggle('reviewing', rev);
-  const sc = $('#scrub'), h = app.runner.history;
+  const sc = $('#transport #scrub'), h = app.runner.history;
   if (!app.watch && h.n > 1 && document.activeElement !== sc) { sc.min = h.first; sc.max = h.last; sc.step = app.sim.dt; sc.value = app.viewT; }
   sc.disabled = !!app.watch;
   const T = app.watch ? s.time : app.viewT, dig = app.speed < 1 || !app.playing ? 3 : 2;
@@ -792,7 +880,12 @@ async function captureWatch({ slow = 10, fps = 30, id } = {}) {
   app.plots.clear(); app.runner.events.reset(); $('#eventlog ol').innerHTML = ''; w.lastSample = -1;
   const dt = 1 / (fps * slow), n = Math.floor(rec.duration / dt) + 1;
   app.captureWin = Math.min(6, Math.max(1, rec.duration));
-  await fetch(`/__capture?id=${id}&meta=1`, { method: 'POST', body: JSON.stringify({ title: rec.title, slow, fps, frames: n, duration_s: rec.duration }) });
+  const qid = encodeURIComponent(id);
+  const post = async (url, body) => {
+    const res = await fetch(url, { method: 'POST', body });
+    if (!res.ok) throw new Error(`capture POST ${res.status}`);
+  };
+  await post(`/__capture?id=${qid}&meta=1`, JSON.stringify({ title: rec.title, slow, fps, frames: n, duration_s: rec.duration }));
   for (let k = 0; k < n; k++) {
     w.t = Math.min(k * dt, rec.duration); w.dirty = true;
     watchFrame(0);
@@ -801,7 +894,7 @@ async function captureWatch({ slow = 10, fps = 30, id } = {}) {
     await new Promise(r => setTimeout(r, 0)); // let the chart commit its redraw
     app.scene.render();
     const blob = await captureComposite(slow);
-    await fetch(`/__capture?id=${id}&k=${k}`, { method: 'POST', body: blob });
+    await post(`/__capture?id=${qid}&k=${k}`, blob);
   }
   app.captureWin = null;
   return { id, frames: n };
@@ -810,7 +903,7 @@ async function captureWatch({ slow = 10, fps = 30, id } = {}) {
 function captureComposite(slow) {
   const view = app.scene.el, vr = view.getBoundingClientRect();
   const gl = app.scene.renderer.domElement, sx = gl.width / vr.width;
-  const plotC = !$('#drawer').hidden ? $('#drawer').querySelector('.u-wrap canvas') : null;
+  const plotC = !$('#drawer').hidden && !$('#plots').hidden ? $('#plots .u-wrap canvas') : null;
   const pr = plotC?.getBoundingClientRect();
   const hh = Math.round(26 * sx), W = gl.width, Hv = gl.height, Hp = plotC ? Math.round((pr.height + 18) * sx) : 0;
   const c = document.createElement('canvas');
@@ -850,7 +943,7 @@ function captureComposite(slow) {
 if (import.meta.env.DEV) window.__captureWatch = captureWatch;
 
 // ---------------------------------------------------------------- main loop
-let lastWall = performance.now(), acc = 0, rtWin = { sim: 0, wall: 0 };
+let lastWall = performance.now(), rtWin = { sim: 0, wall: 0 };
 function frame() {
   const now = performance.now();
   const wall = Math.min(0.1, (now - lastWall) / 1000);
@@ -863,15 +956,16 @@ function frame() {
 
 /** Move the displayed time forward by `wall` seconds of real time at the chosen playback speed. */
 function advance(wall, now = performance.now()) {
+  if (app.building || !app.sim) return;
   if (app.watch) watchFrame(wall);
   else if (app.playing && !app.frozen) {
-    const rate = app.speed * (now < app.slowUntil ? 0.1 : 1), sim = app.sim, dt = sim.dt;
+    const rate = app.speed * (now < app.slowUntil ? 0.1 : 1), sim = app.sim, dt = sim.dt, sub = ctrlSub();
     const v0 = app.viewT, wasReviewing = reviewing();
     let target = v0 + wall * rate;
     const t0 = performance.now();
-    // advance the physics (fixed 2 ms steps) only as far as the view needs it
+    // advance the physics (fixed dt steps) only as far as the view needs it
     while (sim.time < target - 1e-12 && performance.now() - t0 < 14) {
-      if (!stepN(Math.min(5, Math.ceil((target - sim.time) / dt - 1e-9)))) break;
+      if (!stepN(Math.min(sub, Math.ceil((target - sim.time) / dt - 1e-9)))) break;
     }
     if (sim.time < target) target = sim.time; // could not keep up (or the robot fell): never show a guess
     app.viewT = Math.max(app.viewT, target);
@@ -899,8 +993,16 @@ function legend() {
     <p>Point at any joint or cable in the 3D view to see its label.</p>`;
 }
 
+const popovers = [];
 function popover(btn, menu) {
-  btn.addEventListener('click', e => { e.stopPropagation(); const open = menu.hidden; document.querySelectorAll('.menu').forEach(m => { m.hidden = true; }); menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); });
+  popovers.push({ btn, menu });
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    for (const p of popovers) { p.menu.hidden = true; p.btn.setAttribute('aria-expanded', 'false'); }
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+  });
   menu.addEventListener('click', e => e.stopPropagation());
   document.addEventListener('click', () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); });
 }
@@ -927,16 +1029,16 @@ function chrome() {
   $('#hypo').onclick = () => selectTab('lab');
   $('#play').onclick = togglePlay;
   $('#step').onclick = () => {
-    if (app.watch) { app.playing = false; updatePlay(); app.watch.t += 0.002; app.watch.dirty = true; return; }
+    if (app.watch) { app.playing = false; updatePlay(); app.watch.t = Math.min(app.watch.rec.duration, app.watch.t + app.sim.dt); app.watch.dirty = true; return; }
     stepView(1);
   };
   $('#stepBack').onclick = () => {
-    if (app.watch) { app.playing = false; updatePlay(); app.watch.t = Math.max(0, app.watch.t - 0.002); app.watch.dirty = true; return; }
+    if (app.watch) { app.playing = false; updatePlay(); app.watch.t = Math.max(0, app.watch.t - app.sim.dt); app.watch.dirty = true; return; }
     stepView(-1);
   };
   $('#branch').onclick = branchHere;
-  $('#scrub').oninput = e => { if (app.watch) return; app.playing = false; updatePlay(); app.viewT = +e.target.value; };
-  $('#reset').onclick = resetSim;
+  $('#transport #scrub').oninput = e => { if (app.watch) return; app.playing = false; updatePlay(); app.viewT = +e.target.value; };
+  $('#reset').onclick = () => resetSim();
   $('#rewind').onclick = () => { if (app.watch) { app.watch.t = Math.max(0, app.watch.t - 1); app.watch.dirty = true; } else rewind(1.0); };
   segmented($('#speedSeg'), 's', v => { app.speed = +v; });
   $('#slowmo').onchange = e => { app.slowmo = e.target.checked; };
@@ -955,7 +1057,7 @@ function chrome() {
     if (sp) document.querySelector(`#speedSeg [data-s="${sp}"]`).click();
     if (e.key === 'ArrowLeft') { e.preventDefault(); $('#stepBack').click(); }
     if (e.key === 'ArrowRight') { e.preventDefault(); $('#step').click(); }
-    if (e.key === 'r') resetSim();
+    if (e.key === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) resetSim();
   });
 }
 
@@ -978,7 +1080,7 @@ function chrome() {
       getKeys: kind => effectiveGait()[kind],
       getT: () => app.gait.T,
       onChange: (kind, keys) => { app.gait[kind] = kind === 'hip' ? unshapeHip(keys) : unshapeWinch(keys); gaitChanged(); },
-      getCursor: () => (app.gaitRunning && app.runner.gait instanceof KeyframeGait ? app.runner.gait.legPhase(0) : -1),
+      getCursor: () => (app.gaitRunning && app.runner.isKeyframe ? app.runner.gait.legPhase(0) : -1),
       getFeet: () => app.editors?.[0]?.trace || [[], []],
       getEvents: () => app.tlEvents,
       getMaxSpeed: kind => app.sim.noLoadSpeed(J[kind](SIDES[0])),
@@ -998,6 +1100,6 @@ function chrome() {
   } catch (err) {
     console.error(err);
     $('#loading').hidden = false;
-    $('#loading').textContent = `Could not start: ${err.message}. The website needs the generated bundle/ (see README, "Updating the data").`;
+    $('#loading').textContent = `Could not start: ${err.message}. The website needs the generated bundle/ (see README, "Setup and Run").`;
   }
 })();

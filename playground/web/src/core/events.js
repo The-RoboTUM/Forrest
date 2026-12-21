@@ -27,9 +27,10 @@ export class Events {
     this.quietUntil = null;
     this.list = [];
     this.fresh = [];
-    const leg = () => ({ loaded: false, count: 0, gst: false, dft: false, dftPeak: 0, kft: false, snap: false, snapPeak: 0 });
+    const leg = () => ({ loaded: false, count: 0, gst: false, dft: false, dftPeak: 0, kft: false, snap: false, snapPeak: 0, snapPos: null, snapT: null });
     this.st = [leg(), leg()];
-    this.sat = new Map();
+    this.satCount = new Map();
+    this.satLastT = new Map();
   }
 
   /** Start the detectors from the current state so a reset doesn't report phantom transitions. */
@@ -39,19 +40,29 @@ export class Events {
     SIDES.forEach((s, leg) => {
       const S = this.st[leg];
       S.loaded = sim.footF[leg][2] >= 10;
-      S.gst = sim.ten[`${s}_gst`].force > 30;
-      S.dft = sim.ten[`${s}_dft`].force > 60;
-      S.dftPeak = S.dft ? sim.ten[`${s}_dft`].force : 0;
-      S.kft = sim.ten[`${s}_kft`].force > 20;
-      S.snap = sim.qd(J.toe(s)) > 15;
+      S.gst = (sim.ten[`${s}_gst`]?.force ?? 0) > 30;
+      S.dft = (sim.ten[`${s}_dft`]?.force ?? 0) > 60;
+      S.dftPeak = S.dft ? (sim.ten[`${s}_dft`]?.force ?? 0) : 0;
+      S.kft = (sim.ten[`${s}_kft`]?.force ?? 0) > 20;
+      const w6 = sim.qd(J.toe(s));
+      S.snap = w6 > 15;
+      S.snapPeak = S.snap ? w6 : 0;
+      S.snapPos = S.snap ? this.anchor(J.toe(s)) : null;
+      S.snapT = S.snap ? sim.time : null;
     });
   }
 
-  _emit(type, side, pos, value, extra = '') {
-    const e = { t: this.sim.time, type, side, pos, value, text: `${side === 'l' ? 'Left' : side === 'r' ? 'Right' : ''} ${EVENT_STYLE[type].label}${extra}` };
+  _push(e) {
     this.list.push(e);
     this.fresh.push(e);
     if (this.list.length > 400) this.list.shift();
+  }
+
+  _emit(type, side, pos, value, extra = '') {
+    this._push({
+      t: this.sim.time, type, side, pos, value,
+      text: `${side === 'l' ? 'Left' : side === 'r' ? 'Right' : ''} ${EVENT_STYLE[type].label}${extra}`,
+    });
   }
 
   anchor(jname) {
@@ -64,7 +75,7 @@ export class Events {
     if (sim.time < (this.quietUntil ?? 0)) { this.prime(); return; }
     SIDES.forEach((s, leg) => {
       const S = this.st[leg];
-      // touchdown / lift-off: 10 N on, 4 N off, 10 ms debounce (run_kf.contacts)
+      // touchdown / lift-off: 10 N on, 4 N off, 10 ms debounce
       const fz = sim.footF[leg][2];
       const want = S.loaded ? fz > 4 : fz >= 10;
       S.count = want !== S.loaded ? S.count + 1 : 0;
@@ -74,11 +85,11 @@ export class Events {
         this._emit(want ? 'touchdown' : 'liftoff', s, [Number.isFinite(sim.footX[leg]) ? sim.footX[leg] : p[0], p[1], sim.floorZ], fz);
       }
       // GST clutch: carries > 30 N = engaged, < 3 N = released
-      const gst = sim.ten[`${s}_gst`].force;
+      const gst = sim.ten[`${s}_gst`]?.force ?? 0;
       if (!S.gst && gst > 30) { S.gst = true; this._emit('gst_engage', s, this.anchor(J.pulley(s)), gst); }
       else if (S.gst && gst < 3) { S.gst = false; this._emit('gst_release', s, this.anchor(J.pulley(s)), gst); }
-      // DFT: charged above 30 N, released when it drops below 3 N (reports the peak it held)
-      const dft = sim.ten[`${s}_dft`].force;
+      // DFT: charged above 60 N, released when it drops below 3 N (reports the peak it held)
+      const dft = sim.ten[`${s}_dft`]?.force ?? 0;
       if (dft > 60) { S.dft = true; S.dftPeak = Math.max(S.dftPeak, dft); }
       else if (S.dft && dft < 3) {
         this._emit('dft_release', s, this.anchor(J.mtp(s)), S.dftPeak, ` (held ${S.dftPeak.toFixed(0)} N)`);
@@ -91,13 +102,17 @@ export class Events {
         S.snapPeak = Math.max(S.snapPeak, w6);
         if (w6 < 5) {
           S.snap = false;
-          const e = { t: S.snapT, type: 'toe_snap', side: s, pos: S.snapPos, value: S.snapPeak,
-            text: `${s === 'l' ? 'Left' : 'Right'} toe snaps (${S.snapPeak.toFixed(0)} rad/s)` };
-          this.list.push(e); this.fresh.push(e);
+          if (S.snapT != null && S.snapPos != null) {
+            this._push({
+              t: S.snapT, type: 'toe_snap', side: s, pos: S.snapPos, value: S.snapPeak,
+              text: `${s === 'l' ? 'Left' : 'Right'} toe snaps (${S.snapPeak.toFixed(0)} rad/s)`,
+            });
+          }
+          S.snapT = null; S.snapPos = null;
         }
       }
       // KFT: winch actually pulling (> 20 N) / slack (< 2 N)
-      const kft = sim.ten[`${s}_kft`].force;
+      const kft = sim.ten[`${s}_kft`]?.force ?? 0;
       if (!S.kft && kft > 20) { S.kft = true; this._emit('kft_taut', s, this.anchor(J.knee(s)), kft); }
       else if (S.kft && kft < 2) { S.kft = false; this._emit('kft_slack', s, this.anchor(J.knee(s)), kft); }
     });
@@ -105,13 +120,14 @@ export class Events {
     const hw = sim.hw;
     for (let i = 0; i < hw.motors.length; i++) {
       const over = Math.abs(hw.want[i]) > hw.lim[i] + 1;
-      const c = over ? (this.sat.get(i) || 0) + 1 : 0;
-      this.sat.set(i, c);
+      const c = over ? (this.satCount.get(i) || 0) + 1 : 0;
+      this.satCount.set(i, c);
       if (c * dt >= 0.02 && c * dt < 0.02 + dt / 2) {
-        const last = this.sat.get('t' + i) ?? -1;
+        const last = this.satLastT.get(i) ?? -1;
         if (sim.time - last > 0.5) {
-          this.sat.set('t' + i, sim.time);
+          this.satLastT.set(i, sim.time);
           const unit = hw.units.find(u => u[3] === i || u[4] === i);
+          if (!unit) continue;
           const jn = hw.joints[unit[1]];
           this._emit('saturation', jn[0], this.anchor(jn), hw.lim[i], `: ${hw.motors[i].name} (${motorLabel(jn, unit, i)})`);
         }
@@ -123,6 +139,6 @@ export class Events {
 }
 
 function motorLabel(jn, unit, i) {
-  if (unit[0] === 0) return jn.includes('knee') ? 'winch' : 'hip roll';
+  if (unit[0] === 0) return SIDES.some(s => J.winch(s) === jn) ? 'winch' : 'hip roll';
   return i === unit[3] ? 'diff. motor A' : 'diff. motor B';
 }

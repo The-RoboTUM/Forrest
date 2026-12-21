@@ -10,7 +10,7 @@ the free-body model and on the planar model load into any playground setup.
      "contact": [[left, right], ...] (0/1, optional), "vx": [...] (optional),
      "helpers": {"speed_force_N": [...], "pitch_torque_Nm": [...], "body_weight_N": float, "settings": {...}} (optional)}
 
-CLI usage (record any trained policy from `mujoco/policies/` or `mujoco/logs/` into `bundle/recordings/`):
+CLI usage (record any trained policy from `policies/` or `mujoco/policies/` into `bundle/recordings/`):
 
     python playground/adapter/recordings.py mujoco/policies/robust_v1 --speed 2.5 --seconds 8
 """
@@ -25,30 +25,55 @@ _sys.path.insert(0, str(_Path(__file__).resolve().parent))  # adapter modules, a
 import argparse
 import json
 import math
+import re
 from pathlib import Path
 
 import numpy as np
 from gait_player import NAMES
-from sources import BUNDLE, Sources, locate, use_imports
+from sources import BUNDLE, DEFAULT_ROLLOUTS, Sources, locate, repo_rel, use_imports
 
-OUT = BUNDLE / "recordings"
 FORMAT = "forrest-playground-recording/1"
-
-# Default policies rolled out by `build_bundle.py` directly from `mujoco/policies/`.
-DEFAULT_ROLLOUTS: list[tuple[str, float, float]] = [
-    ("robust_v1", 2.5, 6.0),
-    ("robust_v1", 4.0, 6.0),
-    ("baseline_v2", 2.5, 6.0),
-]
+INDEX_FORMAT = "forrest-playground-recording-index/1"
 
 
-def _r(a, nd=4):
+def _round_list(a, nd: int = 4) -> list[float]:
     return [round(float(x), nd) for x in np.asarray(a).reshape(-1)]
 
 
-def pitch_from_quat(q):
+def pitch_from_quat(q) -> float:
     w, x, y, z = q
     return math.asin(max(-1.0, min(1.0, 2 * (w * y - z * x))))
+
+
+def sanitize_stem(name: str) -> str:
+    clean = re.sub(r"[^\w.-]+", "_", name).strip("._")
+    if not clean:
+        raise ValueError(f"invalid recording name: {name!r}")
+    return clean
+
+
+def validate_recording(rec: dict, label: str = "recording") -> None:
+    """Validate required fields and matching frame lengths for `forrest-playground-recording/1`."""
+    if rec.get("format") != FORMAT:
+        raise ValueError(f"{label}: expected format {FORMAT!r}, got {rec.get('format')!r}")
+    for key in ("title", "kind", "time", "base", "joints"):
+        if key not in rec:
+            raise ValueError(f"{label}: missing required field {key!r}")
+    time_arr = rec["time"]
+    if not isinstance(time_arr, list) or not time_arr:
+        raise ValueError(f"{label}: 'time' must be a non-empty list")
+    n = len(time_arr)
+    base = rec["base"]
+    if not isinstance(base, dict) or not all(k in base for k in ("x", "z", "pitch")):
+        raise ValueError(f"{label}: 'base' must contain x, z, pitch")
+    for k in ("x", "z", "pitch"):
+        if len(base[k]) != n:
+            raise ValueError(f"{label}: base.{k} length {len(base[k])} != time length {n}")
+    if not isinstance(rec["joints"], dict):
+        raise ValueError(f"{label}: 'joints' must be a dict")
+    for jn, vals in rec["joints"].items():
+        if len(vals) != n:
+            raise ValueError(f"{label}: joints[{jn!r}] length {len(vals)} != time length {n}")
 
 
 def write_recording(
@@ -66,8 +91,11 @@ def write_recording(
     contact=None,
     vx=None,
     helpers: dict | None = None,
+    bundle_dir: Path = BUNDLE,
 ) -> Path:
-    OUT.mkdir(parents=True, exist_ok=True)
+    stem = sanitize_stem(stem)
+    out_dir = bundle_dir / "recordings"
+    out_dir.mkdir(parents=True, exist_ok=True)
     time = np.asarray(time, float)
     rec = {
         "format": FORMAT,
@@ -75,28 +103,31 @@ def write_recording(
         "kind": kind,
         "provenance": provenance,
         "dt": float(np.median(np.diff(time))) if len(time) > 1 else 0.0,
-        "time": _r(time, 4),
-        "base": {"x": _r(base_x), "z": _r(base_z), "pitch": _r(pitch)},
-        "joints": {n: _r(v) for n, v in joints.items()},
+        "time": _round_list(time, 4),
+        "base": {"x": _round_list(base_x), "z": _round_list(base_z), "pitch": _round_list(pitch)},
+        "joints": {n: _round_list(v) for n, v in joints.items()},
     }
     if targets:
-        rec["targets"] = {n: _r(v) for n, v in targets.items()}
+        rec["targets"] = {n: _round_list(v) for n, v in targets.items()}
     if contact is not None:
         rec["contact"] = np.asarray(contact).astype(int).tolist()
     if vx is not None:
-        rec["vx"] = _r(vx, 3)
+        rec["vx"] = _round_list(vx, 3)
     if helpers:
         # rig helpers (run_on_warpsim.py --helpers): soft speed / pitch links whose force the gait should not need
-        rec["helpers"] = {k: (_r(v, 2) if isinstance(v, (list, np.ndarray)) else v) for k, v in helpers.items()}
-    path = OUT / f"{stem}.json"
+        rec["helpers"] = {k: (_round_list(v, 2) if isinstance(v, (list, np.ndarray)) else v) for k, v in helpers.items()}
+    path = out_dir / f"{stem}.json"
     path.write_text(json.dumps(rec, separators=(",", ":")))
-    _index_add(stem, rec)
+    index_add(stem, rec, bundle_dir=bundle_dir)
     return path
 
 
-def _index_add(stem: str, rec: dict) -> None:
-    idx_path = OUT / "index.json"
-    idx = json.loads(idx_path.read_text()) if idx_path.exists() else {"format": FORMAT, "recordings": []}
+def index_add(stem: str, rec: dict, *, bundle_dir: Path = BUNDLE) -> Path:
+    out_dir = bundle_dir / "recordings"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    idx_path = out_dir / "index.json"
+    idx = json.loads(idx_path.read_text()) if idx_path.exists() else {"format": INDEX_FORMAT, "recordings": []}
+    idx["format"] = INDEX_FORMAT
     idx["recordings"] = [r for r in idx["recordings"] if r["file"] != f"{stem}.json"]
     t = rec["time"]
     idx["recordings"].append(
@@ -106,14 +137,15 @@ def _index_add(stem: str, rec: dict) -> None:
             "kind": rec["kind"],
             "seconds": t[-1] - t[0] if t else 0,
             "has_targets": "targets" in rec,
-            "note": rec["provenance"].get("note", ""),
+            "note": rec.get("provenance", {}).get("note", ""),
         }
     )
     idx["recordings"].sort(key=lambda r: (r["kind"], r["title"]))
     idx_path.write_text(json.dumps(idx, indent=1))
+    return idx_path
 
 
-# ---------------------------------------------------------------- live policy rollouts from mujoco/policies/
+# ---------------------------------------------------------------- live policy rollouts from policies/ or mujoco/policies/
 
 
 def record_policy(
@@ -122,13 +154,15 @@ def record_policy(
     speed: float = 2.5,
     seconds: float = 6.0,
     stem: str | None = None,
-) -> Path:
+    bundle_dir: Path = BUNDLE,
+    src: Sources | None = None,
+) -> Path | None:
     """Roll out a trained policy deterministically on CPU ForrestEnv and save a playground recording."""
     import torch
-    from forrest_mujoco.rl.checkpoint import find_checkpoint, load_actor, load_env_cfg
-    from forrest_mujoco.rl.env import ForrestEnv, _yaw
 
     import mujoco
+    from forrest_mujoco.rl.checkpoint import find_checkpoint, load_actor, load_env_cfg
+    from forrest_mujoco.rl.env import ForrestEnv, _yaw
 
     ckpt = find_checkpoint(str(policy_path))
     run_dir = ckpt.parent
@@ -181,6 +215,10 @@ def record_policy(
             contacts.append(feet[0].cpu().numpy().astype(int).copy())
             speeds.append(math.cos(yaw) * float(v[0]) + math.sin(yaw) * float(v[1]))
 
+    if not qs:
+        print(f"skip {run_dir.name}: terminated on step 0 at speed {speed:g} m/s")
+        return None
+
     q_arr = np.asarray(qs, float)
     tgt_arr = np.asarray(tgts, float)
     t_arr = np.asarray(times, float)
@@ -206,21 +244,18 @@ def record_policy(
             pass
     rec_stem = stem or f"{pol_name}_v{speed:g}_{motor}"
     after2 = vx_arr[t_arr >= 2.0]
-    mean_v = float(np.mean(after2)) if len(after2) else float(np.mean(vx_arr)) if len(vx_arr) else 0.0
+    mean_v = float(np.mean(after2)) if len(after2) else float(np.mean(vx_arr))
     ended = "fell at" if terminated else "ran"
-    src_root = locate().monorepo
-    try:
-        source_rel = run_dir.resolve().relative_to(src_root.resolve()).as_posix()
-    except ValueError:
-        source_rel = str(run_dir)
+    src_root = (src or locate()).monorepo
     prov = {
-        "source": source_rel,
+        "source": repo_rel(run_dir, src_root),
         "policy": pol_name,
         "checkpoint": ckpt.name,
+        "model": str(cfg.model),
         "speed_cmd": speed,
         "motor_model": motor,
         "note": (
-            f"free body, {ended} {t_arr[-1] if len(t_arr) else 0.0:.1f} s; mean speed after 2 s "
+            f"free body, {ended} {t_arr[-1]:.1f} s; mean speed after 2 s "
             f"{mean_v:.2f} m/s along its heading. Lateral, roll and yaw are not shown in the playground."
         ),
     }
@@ -237,23 +272,29 @@ def record_policy(
         targets={n: tgt_arr[:, i] for i, n in enumerate(NAMES)},
         contact=contacts,
         vx=vx_arr,
+        bundle_dir=bundle_dir,
     )
     print(f"wrote {path.name} ({len(t_arr)} frames, {path.stat().st_size / 1e3:.0f} kB, mean {mean_v:.2f} m/s)")
     return path
 
 
-def export_rollouts(src: Sources, specs: list[tuple[str, float, float]] = DEFAULT_ROLLOUTS) -> None:
+def export_rollouts(
+    src: Sources,
+    specs: list[tuple[str, float, float]] = DEFAULT_ROLLOUTS,
+    *,
+    bundle_dir: Path = BUNDLE,
+) -> None:
     """Roll out committed monorepo policies (`policies/*` or `mujoco/policies/*`) into `bundle/recordings/`."""
     for pol_name, speed, seconds in specs:
         pdir = src.find_policy(pol_name)
         if pdir is None:
-            print(f"skip {pol_name}: not found in {src.policies}")
+            print(f"skip {pol_name}: not found in {src.policy_dirs}")
             continue
-        record_policy(pdir, speed=speed, seconds=seconds)
+        record_policy(pdir, speed=speed, seconds=seconds, bundle_dir=bundle_dir, src=src)
 
 
 def main() -> None:
-    from manifest import stamp
+    from manifest import update_manifest_files
 
     ap = argparse.ArgumentParser(description="Record a trained Forrest policy into bundle/recordings/.")
     ap.add_argument("policy", type=Path, help="policy folder (e.g. mujoco/policies/robust_v1) or checkpoint file")
@@ -264,9 +305,13 @@ def main() -> None:
 
     src = locate()
     use_imports(src)
-    path = record_policy(args.policy.resolve(), speed=args.speed, seconds=args.seconds, stem=args.name)
-    old = json.loads((BUNDLE / "manifest.json").read_text()).get("notes", {}) if (BUNDLE / "manifest.json").exists() else {}
-    stamp(BUNDLE, src, notes={**old, f"recordings/{path.name}": f"recorded from {args.policy}"})
+    path = record_policy(args.policy.resolve(), speed=args.speed, seconds=args.seconds, stem=args.name, src=src)
+    if path is not None:
+        update_manifest_files(
+            BUNDLE,
+            [path, BUNDLE / "recordings" / "index.json"],
+            notes={f"recordings/{path.name}": f"recorded from {repo_rel(args.policy, src.monorepo)}"},
+        )
 
 
 if __name__ == "__main__":

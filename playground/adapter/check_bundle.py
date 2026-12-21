@@ -3,8 +3,8 @@
     python playground/adapter/check_bundle.py [--strict]
 
 Fails (exit 1) when a file was added, removed or changed after the build, or when the bundle was built from a
-different commit than HEAD. Pass `--strict` to also fail if upstream folders (`models/`, `mujoco/`, `tendons/`)
-had uncommitted changes when the bundle was built. Needs only the Python standard library.
+different commit than HEAD. Pass `--strict` to also fail if upstream folders had uncommitted changes when the
+bundle was built. Needs only the Python standard library.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import json
 import sys
 
 from manifest import SCHEMA, file_hashes
-from sources import BUNDLE, pinned
+from sources import BUNDLE, UPSTREAM_DIRS, pinned
 
 
 def main() -> int:
@@ -52,7 +52,7 @@ def main() -> int:
     elif built != pins["monorepo"]:
         errors.append(f"monorepo: built from {str(built)[:7]}, but checkout is at {pins['monorepo'][:7]}")
     if mono.get("dirty"):
-        msg = "monorepo: built with uncommitted changes in models/, mujoco/, or tendons/"
+        msg = f"monorepo: built with uncommitted changes in upstream folders ({', '.join(UPSTREAM_DIRS)})"
         (errors if args.strict else notes).append(msg)
     if src.get("mode", "").startswith("override"):
         msg = "built from a FORREST_SOURCE override rather than this monorepo checkout"

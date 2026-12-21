@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
-import { SIDES, TENDONS } from '../core/forrest.js';
+import { SIDES, TENDONS, J as ROLE } from '../core/forrest.js';
 import { TENDON_STYLE, OTHER_STYLE, JOINT_LIST, PAL, tensionColor, rgbCss, add, scale, norm, cross, sub } from './geom.js';
 
 const SIDE_NAME = { l: 'Left', r: 'Right' };
@@ -146,7 +146,17 @@ export class Scene3D {
   }
 
   build(sim, geom, visual) {
-    if (this.root) { this.scene.remove(this.root); this.root.traverse(o => { o.geometry?.dispose?.(); }); }
+    if (this.root) {
+      this.scene.remove(this.root);
+      const mats = new Set();
+      this.root.traverse(o => {
+        o.geometry?.dispose?.();
+        if (Array.isArray(o.material)) o.material.forEach(m => m && mats.add(m));
+        else if (o.material) mats.add(o.material);
+      });
+      if (this.cadMats) { mats.add(this.cadMats.solid); mats.add(this.cadMats.ghost); }
+      mats.forEach(m => m.dispose?.());
+    }
     this.lineMats = [];
     this.labelList = [];
     this.flashes = [];
@@ -222,7 +232,8 @@ export class Scene3D {
     this.cadMats = { solid, ghost };
     if (!visual) return;
     const geoCache = {};
-    for (const gspec of visual.json.geoms) {
+    const geoms = visual.json.geoms_by_model?.[sim.modelName] || visual.json.geoms;
+    for (const gspec of geoms) {
       const mi = visual.json.meshes[gspec.mesh];
       if (!geoCache[gspec.mesh]) {
         const g = new THREE.BufferGeometry();
@@ -319,12 +330,13 @@ export class Scene3D {
       this.setLine(coil.coil, helix(sp.a, sp.dir, len, 0.016, 9));
       coil.coil.material.color.setRGB(...tensionColor(sp.force, TENDON_STYLE.gst.scale));
       coil.coil.material.linewidth = sp.force > 0.5 ? 4 : 2;
+      coil.label.on = true;
       coil.label.position.set(...add(sp.a, scale(sp.dir, len + 0.03)));
       coil.label.color = rgbCss(tensionColor(sp.force, TENDON_STYLE.gst.scale));
       coil.label.show = sp.force > 100 ? 'key' : 'all';
       coil.label.strong = sp.force > 100;
       coil.label.text = sp.force > 0.5 ? `${side} spring ${sp.energy.toFixed(1)} J stored` : `${side} spring relaxed`;
-    } else coil.coil.visible = false;
+    } else { coil.coil.visible = false; coil.label.on = false; }
     for (const jd of JOINT_LIST) {
       const mk = this.markers[s][jd.key], J = j[jd.key], dr = L.drivers[jd.key];
       mk.grp.position.set(...J.p);
@@ -332,11 +344,10 @@ export class Scene3D {
       mk.spin.rotation.z = (jd.key === 'winch' ? -1 : 1) * J.q;
       mk.label.position.set(...J.p);
       if (jd.motor) {
-        const i = sim.hwIndex[sim.hw.joints.find(n => n.startsWith(s) && n.includes(jd.key === 'hip' ? '2_pseudo' : '8_knee'))];
-        const tq = sim.hw.jtau[i];
-        const unit = sim.hw.units.find(u => u[1] === i || u[2] === i);
-        const sat = [unit[3], unit[4]].some(mi => mi >= 0 && Math.abs(sim.hw.want[mi]) > sim.hw.lim[mi] + 1);
-        const x = Math.min(1, Math.abs(tq) / sim.jointPeak(sim.hw.joints[i]));
+        const jname = ROLE[jd.key](s);
+        const tq = sim.jointTorque(jname);
+        const sat = sim.jointSaturated(jname);
+        const x = Math.min(1, Math.abs(tq) / sim.jointPeak(jname));
         const col = sat ? PAL.sat : PAL.drive;
         mk.disc.material.color.set(col); mk.ring.material.color.set(col);
         mk.disc.material.opacity = 0.35 + 0.65 * x;
@@ -380,8 +391,9 @@ export class Scene3D {
     this.flashes = this.flashes.filter(f => {
       const a = (now - f.t0) / (f.big ? 1500 : 700);
       if (a >= 1) {
-        this.root.remove(f.ring); f.ring.geometry.dispose();
-        if (f.lab) this.labelList.splice(this.labelList.indexOf(f.lab), 1);
+        this.root.remove(f.ring); f.ring.geometry.dispose(); f.ring.material.dispose();
+        const idx = f.lab ? this.labelList.indexOf(f.lab) : -1;
+        if (idx >= 0) this.labelList.splice(idx, 1);
         return false;
       }
       f.ring.scale.setScalar(reduce ? 3 : 1 + a * (f.big ? 8 : 4));

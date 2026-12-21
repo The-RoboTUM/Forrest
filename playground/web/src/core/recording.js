@@ -1,7 +1,7 @@
-// Recorded motions (scripts/recordings.py format): watch them exactly, replay their motor commands on the
-// playground physics, or turn one recorded stride into an editable keyframe table.
+// Recorded motions (`playground/adapter/recordings.py` format): watch them exactly, replay their motor commands on
+// the playground physics, or turn one recorded stride into an editable keyframe table.
 
-import { NAMES, SIDES, J } from './forrest.js';
+import { NAMES, J } from './forrest.js';
 import { gaitDefaults } from './gait.js';
 
 export class Recording {
@@ -26,18 +26,23 @@ export class Recording {
 /** Put the recorded pose (and finite-difference joint speeds) into the sim at time t, without stepping. */
 export function applyRecordedState(sim, rec, t) {
   const d = sim.d, h = 0.01;
+  const t1 = Math.max(0, t - h), t2 = Math.min(rec.duration, t + h), dt = t2 - t1;
+  const vel = arr => (dt > 1e-6 ? (rec.lerp(arr, t2) - rec.lerp(arr, t1)) / dt : 0);
   for (const [name, arr] of Object.entries(rec.joints)) {
     const j = sim.jid(name);
     if (j < 0) continue;
     d.qpos[sim.qadr(name)] = rec.lerp(arr, t);
-    d.qvel[sim.dadr(name)] = (rec.lerp(arr, t + h) - rec.lerp(arr, t - h)) / (2 * h);
+    d.qvel[sim.dadr(name)] = vel(arr);
   }
   if (sim.mode !== 'hung') {
     d.qpos[sim.qadr('base_tx')] = rec.lerp(rec.base.x, t);
     d.qpos[sim.qadr('base_tz')] = sim.floorZ + rec.lerp(rec.base.z, t);
-    d.qvel[sim.dadr('base_tx')] = (rec.lerp(rec.base.x, t + h) - rec.lerp(rec.base.x, t - h)) / (2 * h);
-    d.qvel[sim.dadr('base_tz')] = (rec.lerp(rec.base.z, t + h) - rec.lerp(rec.base.z, t - h)) / (2 * h);
-    if (sim.jid('base_ry') >= 0) d.qpos[sim.qadr('base_ry')] = rec.lerp(rec.base.pitch, t);
+    d.qvel[sim.dadr('base_tx')] = vel(rec.base.x);
+    d.qvel[sim.dadr('base_tz')] = vel(rec.base.z);
+    if (sim.jid('base_ry') >= 0) {
+      d.qpos[sim.qadr('base_ry')] = rec.lerp(rec.base.pitch, t);
+      d.qvel[sim.dadr('base_ry')] = vel(rec.base.pitch);
+    }
   }
   sim.mj.mj_forward(sim.m, d);
   sim.switchTendons();
@@ -65,8 +70,8 @@ export class RecordingSource {
   }
   contact() {}
   legPhase(leg) { return (((this.sim.time - (this.start ?? 0)) / this.G.T + 0.5 * leg) % 1 + 1) % 1; }
-  snapshot() { return { start: this.start }; }
-  restore(s) { this.start = s.start; }
+  snapshot() { return { kind: 'recording', start: this.start }; }
+  restore(s) { if (s?.kind === 'recording') this.start = s.start; }
   update() {}
 }
 
@@ -109,5 +114,3 @@ export function strideToGait(rec, n = 14) {
     source_note: `one stride (${T.toFixed(2)} s) of ${rec.title}, left leg; the right leg runs half a stride later`,
   };
 }
-
-export { SIDES };

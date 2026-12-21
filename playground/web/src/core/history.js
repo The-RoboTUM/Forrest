@@ -72,11 +72,13 @@ export class History {
    * (joint angles, speeds, forces). Exact at step times; between them it is only used for display.
    */
   at(t) {
+    if (!this.n) return null;
     const i = this.index(t);
     const A = this.frame(i);
     if (i >= this.n - 1 || t <= A.time) return A;
     const B = this.frame(i + 1);
-    const f = (t - A.time) / (B.time - A.time);
+    const dt = B.time - A.time;
+    const f = dt > 1e-12 ? (t - A.time) / dt : 0;
     const mix = (a, b) => { const o = new Float64Array(a.length); for (let k = 0; k < a.length; k++) o[k] = a[k] + (b[k] - a[k]) * f; return o; };
     return {
       time: t, qpos: mix(A.qpos, B.qpos), qvel: mix(A.qvel, B.qvel), footF: mix(A.footF, B.footF), footX: mix(A.footX, B.footX),

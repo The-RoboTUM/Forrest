@@ -1,4 +1,4 @@
-// One chart at a time (tabs), sampled every 10 ms of sim time, with snap / touchdown markers.
+// One chart at a time (tabs), sampled every 2 ms physics step, with snap / touchdown markers.
 
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
@@ -26,9 +26,9 @@ export class Plots {
           { label: 'hip', stroke: SERIES[0] }, { label: 'hip limit', stroke: '#5b8cff80', dash: [4, 3] },
           { label: 'winch', stroke: SERIES[1] }, { label: 'winch limit', stroke: '#ffc83880', dash: [4, 3] }],
         get: (sim, s) => {
-          const hw = sim.hw, ih = sim.hwIndex[J.hip(s)], iw = sim.hwIndex[J.winch(s)];
-          const uh = hw.units.find(u => u[1] === ih), uw = hw.units.find(u => u[1] === iw);
-          return [hw.jtau[ih], Math.sign(hw.jtau[ih] || 1) * (hw.lim[uh[3]] + hw.lim[uh[4]]), hw.jtau[iw], Math.sign(hw.jtau[iw] || 1) * hw.lim[uw[3]]];
+          const jh = J.hip(s), jw = J.winch(s);
+          const th = sim.jointTorque(jh), tw = sim.jointTorque(jw);
+          return [th, Math.sign(th || 1) * sim.jointLimit(jh), tw, Math.sign(tw || 1) * sim.jointLimit(jw)];
         } },
       { id: 'ang', title: 'Joint angles', unit: '°', series: ['hip', 'winch', 'knee', 'ankle', 'toe base', 'toe'].map((l, i) => ({ label: l, stroke: SERIES[i] })),
         get: (sim, s) => ['hip', 'winch', 'knee', 'ankle', 'mtp', 'toe'].map(k => sim.q(J[k](s)) * 57.2958) },
@@ -47,7 +47,14 @@ export class Plots {
     this.n = 0;
     this._tabs();
     this.build();
-    new ResizeObserver(() => this.resize()).observe(el);
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(el);
+  }
+
+  destroy() {
+    this.ro?.disconnect();
+    this.plot?.destroy();
+    this.plot = null;
   }
 
   _tabs() {
@@ -60,16 +67,18 @@ export class Plots {
     const ex = i >= this.defs.length;
     this.el.hidden = ex;
     this.extra.forEach((x, k) => { x.el.hidden = !(ex && k === i - this.defs.length); });
-    this._tabs2();
+    this._syncTabs();
     if (!ex) { this.build(); this.redraw(); }
   }
 
-  _tabs2() {
+  _syncTabs() {
     this.tabsEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(+b.dataset.i === this.active)));
   }
 
   build() {
     if (this.active >= this.defs.length) return;
+    this.plot?.destroy();
+    this.plot = null;
     this.el.innerHTML = '';
     const def = this.defs[this.active];
     const scales = { x: { time: false }, y: {} };

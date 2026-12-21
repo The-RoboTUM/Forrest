@@ -93,17 +93,19 @@ export class KeyframeGait {
 
   period(t) {
     const G = this.G;
-    if (this.launched) return G.T;
+    if (this.launched || G.ramp_cycles <= 0) return G.T;
     if (t < G.t_hold) return G.T_start;
-    const k = Math.min(1, (t - G.t_hold) / (G.ramp_cycles * 0.5 * (G.T_start + G.T)));
+    const denom = G.ramp_cycles * 0.5 * (G.T_start + G.T);
+    const k = denom > 0 ? Math.min(1, (t - G.t_hold) / denom) : 1;
     return G.T_start + k * (G.T - G.T_start);
   }
 
   blend(t) {
     const G = this.G;
-    if (this.launched) return 1;
+    if (this.launched || G.ramp_cycles <= 0) return 1;
     if (t < G.t_hold) return 0;
-    const x = Math.min(1, (t - G.t_hold) / (G.ramp_cycles * 0.5 * (G.T_start + G.T)));
+    const denom = G.ramp_cycles * 0.5 * (G.T_start + G.T);
+    const x = denom > 0 ? Math.min(1, (t - G.t_hold) / denom) : 1;
     return x * x * (3 - 2 * x);
   }
 
@@ -198,8 +200,11 @@ export class KeyframeGait {
     return out;
   }
 
-  snapshot() { return { phase: this.phase, t_prev: this.t_prev, launched: this.launched, frozen: this.frozen, loaded: [...this.loaded], count: [...this.count] }; }
-  restore(s) { Object.assign(this, { ...s, loaded: [...s.loaded], count: [...s.count] }); }
+  snapshot() { return { kind: 'keyframe', phase: this.phase, t_prev: this.t_prev, launched: this.launched, frozen: this.frozen, loaded: [...this.loaded], count: [...this.count] }; }
+  restore(s) {
+    if (!s || s.kind !== 'keyframe' || !Array.isArray(s.loaded) || !Array.isArray(s.count)) return;
+    Object.assign(this, { phase: s.phase, t_prev: s.t_prev, launched: s.launched, frozen: s.frozen, loaded: [...s.loaded], count: [...s.count] });
+  }
 }
 
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b);

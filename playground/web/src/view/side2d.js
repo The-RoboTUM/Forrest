@@ -18,7 +18,8 @@ export class Side2D {
     const dpr = window.devicePixelRatio || 1;
     const W = c.clientWidth, H = c.clientHeight;
     if (!W) return;
-    if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const L = F.legs[this.leg], j = L.joints, hip = j.hip.p;

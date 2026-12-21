@@ -23,11 +23,18 @@ export class CurveEditor {
     this.cv = this.el.querySelector('canvas');
     this.table = this.el.querySelector('table');
     this.drag = -1;
-    this.cv.addEventListener('mousedown', e => this._down(e));
-    window.addEventListener('mousemove', e => this._move(e));
-    window.addEventListener('mouseup', () => { if (this.drag >= 0) { this.drag = -1; this._commit(); } });
-    this.cv.addEventListener('dblclick', e => this._add(e));
-    this.cv.addEventListener('contextmenu', e => { e.preventDefault(); this._del(e); });
+    this._ac = new AbortController();
+    const { signal } = this._ac;
+    this.cv.addEventListener('mousedown', e => this._down(e), { signal });
+    window.addEventListener('mousemove', e => this._move(e), { signal });
+    window.addEventListener('mouseup', () => { if (this.drag >= 0) { this.drag = -1; this._commit(); } }, { signal });
+    this.cv.addEventListener('dblclick', e => this._add(e), { signal });
+    this.cv.addEventListener('contextmenu', e => { e.preventDefault(); this._del(e); }, { signal });
+  }
+
+  destroy() {
+    this._ac.abort();
+    this.el.remove();
   }
 
   set(keys, smooth) {
@@ -82,8 +89,9 @@ export class CurveEditor {
       `<td><button data-del="${i}" title="delete">×</button></td></tr>`).join('') +
       '<tr><td colspan="3"><button data-add="1">Add keyframe</button></td></tr>';
     this.table.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
-      const i = +inp.dataset.i, f = +inp.dataset.f;
-      this.keys[i][f] = f === 0 ? Math.min(0.999, Math.max(0, +inp.value)) : +inp.value / DEG;
+      const i = +inp.dataset.i, f = +inp.dataset.f, val = Number(inp.value);
+      if (!Number.isFinite(val)) { this._table(); return; }
+      this.keys[i][f] = f === 0 ? Math.min(0.999, Math.max(0, val)) : val / DEG;
       this.keys.sort((a, b) => a[0] - b[0]);
       this._commit();
     }));
@@ -92,7 +100,8 @@ export class CurveEditor {
       const k = this.keys; let gi = 0, gap = 0;
       for (let i = 0; i < k.length; i++) { const n = i < k.length - 1 ? k[i + 1][0] : k[0][0] + 1; if (n - k[i][0] > gap) { gap = n - k[i][0]; gi = i; } }
       const ph = (k[gi][0] + gap / 2) % 1;
-      k.push([ph, this.c[0][Math.floor(ph * 2000)]]);
+      const n = this.c[0].length;
+      k.push([ph, this.c[0][Math.min(n - 1, Math.floor(ph * n))]]);
       k.sort((a, b) => a[0] - b[0]);
       this._commit();
     });
@@ -108,7 +117,8 @@ export class CurveEditor {
     const cv = this.cv, dpr = window.devicePixelRatio || 1;
     const W = cv.clientWidth, H = cv.clientHeight;
     if (!W) return;
-    if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
     this.W = W; this.H = H;
     const ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -125,7 +135,7 @@ export class CurveEditor {
       ctx.fillStyle = col;
       for (const s of this.trace[leg]) if (s.loaded) ctx.fillRect(s.ph * W - 1, y - 2, 2, 3);
     });
-    // actual traces (L solid cyan, R pink), right leg shown in its own phase
+    // actual traces (left solid blue, right dashed blue), right leg shown in its own phase
     [['rgba(33,86,217,0.55)', 0, []], ['rgba(33,86,217,0.55)', 1, [3, 3]]].forEach(([col, leg, dash]) => {
       ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.setLineDash(dash); ctx.beginPath();
       let prev = null;
@@ -138,8 +148,9 @@ export class CurveEditor {
     });
     ctx.setLineDash([]);
     // command curve
+    const cn = this.c[0].length;
     ctx.strokeStyle = '#1b1f24'; ctx.lineWidth = 2; ctx.beginPath();
-    for (let i = 0; i <= 200; i++) { const ph = i / 200, v = this.c[0][Math.min(1999, Math.floor(ph * 2000))] * DEG; i ? ctx.lineTo(ph * W, Y(v)) : ctx.moveTo(ph * W, Y(v)); }
+    for (let i = 0; i <= 200; i++) { const ph = i / 200, v = this.c[0][Math.min(cn - 1, Math.floor(ph * cn))] * DEG; i ? ctx.lineTo(ph * W, Y(v)) : ctx.moveTo(ph * W, Y(v)); }
     ctx.stroke();
     // keyframes
     this.keys.forEach((k, i) => {

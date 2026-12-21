@@ -1,12 +1,11 @@
-// Control loop: gait table + manual motor overrides + one-shot actions, at the run_kf.py rates
-// (targets every CTRL_SUB = 5 physics steps = 100 Hz, contact reflexes every 2 ms step).
+// Control loop: gait table + manual motor overrides + one-shot actions
+// (targets every CONV.control_substeps physics steps = 100 Hz, contact reflexes every 2 ms step).
 
-import { NAMES, SIDES, J, CONV } from './forrest.js';
+import { NAMES, CONV } from './forrest.js';
 import { KeyframeGait } from './gait.js';
 import { Events } from './events.js';
 import { History } from './history.js';
 
-// targets every CONV.control_substeps physics steps (run_kf.CTRL_SUB), contact reflexes every step
 export const ctrlSub = () => CONV.control_substeps;
 
 export class Runner {
@@ -34,10 +33,12 @@ export class Runner {
       sw: this.sim.groups.map(g => g.active) });
   }
 
+  get isKeyframe() { return this.gait instanceof KeyframeGait; }
+
   /** Continue the physics exactly from recorded step i (everything after it is discarded). */
   resumeAt(i) {
     const h = this.history, F = h.frame(i), x = F.extra, sim = this.sim;
-    sim.restore({ qpos: F.qpos, qvel: F.qvel, act: new Float64Array(0), warm: F.warm, time: F.time, heat: F.hw.heat, targets: x.targets });
+    sim.restore({ qpos: F.qpos, qvel: F.qvel, act: new Float64Array(sim.m.na), warm: F.warm, time: F.time, heat: F.hw.heat, targets: x.targets });
     // exactly as the live run had it after this step: tendon versions chosen from that step's wrap result
     // (one step behind, like WarpSim) and that step's foot forces
     sim.setSwitch(x.sw);
@@ -69,6 +70,7 @@ export class Runner {
   reset({ launch = true } = {}) {
     this.sim.reset();
     this.gait = this.makeSource();
+    if (!this.gaitOn) this.sim.hw.kdScale.fill(1); // manual Motors tab uses nominal PD damping
     if (launch && this.gaitOn) this.gait.launch();
     this.k = 0;
     this.actions = [];
@@ -85,7 +87,7 @@ export class Runner {
 
   _controlTick() {
     const sim = this.sim, t = sim.time;
-    const g = this.gaitOn ? this.gait.targets(t) : this._holdTargets();
+    const g = this.gaitOn ? this.gait.targets(t) : this.lastTargets;
     this.gaitTargets.set(g);
     const dtc = sim.dt * ctrlSub();
     for (let i = 0; i < 8; i++) {
@@ -99,7 +101,7 @@ export class Runner {
       for (const a of this.actions) {
         if (a.motor !== i) continue;
         if (t < a.start) continue;
-        if (a.state === 'wait') { a.state = 'go'; a.cmd = this.lastTargets[i]; a.from = a.cmd; }
+        if (a.state === 'wait') { a.state = 'go'; a.cmd = this.lastTargets[i]; }
         const end = a.start + a.duration;
         if (t <= end || a.release === 'hold') {
           a.cmd += clamp(a.target - a.cmd, -a.speed * dtc, a.speed * dtc);
@@ -118,12 +120,6 @@ export class Runner {
     NAMES.forEach((n, i) => { sim.targets[sim.hwIndex[n]] = this.commanded[i]; });
   }
 
-  _holdTargets() {
-    const out = new Float64Array(8);
-    out.set(this.lastTargets);
-    return out;
-  }
-
   /** One 2 ms physics step (control tick every CTRL_SUB steps). */
   step() {
     if (this.k % ctrlSub() === 0) this._controlTick();
@@ -131,23 +127,15 @@ export class Runner {
     this.gait.contact([this.sim.footF[0][2], this.sim.footF[1][2]], this.sim.dt);
     this.k++;
     this.sim.measure();
-    this.events.update(this.k);
+    this.events.update();
     this._record();
   }
 
-  addAction(a) { this.actions.push({ release: 'back', ...a, state: 'wait' }); }
-
-  snapshot() {
-    return { sim: this.sim.snapshot(), gait: this.gait.snapshot(), k: this.k, last: Float64Array.from(this.lastTargets) };
-  }
-
-  restore(s) {
-    this.sim.restore(s.sim); this.gait.restore(s.gait); this.k = s.k; this.lastTargets.set(s.last);
-    this.actions = [];
-    this.events.reset();
-    this.events.prime();
+  addAction(a) {
+    // Replace any previous 'hold' action on the same motor so hold actions never accumulate unboundedly.
+    if (a.release === 'hold') this.actions = this.actions.filter(x => !(x.motor === a.motor && x.release === 'hold'));
+    this.actions.push({ release: 'back', ...a, state: 'wait' });
   }
 }
 
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
-export { NAMES, SIDES, J };

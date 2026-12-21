@@ -34,12 +34,22 @@ LEGACY_LABELS = {
     "proposed_sym": "proposed, mirrored legs",
 }
 
+# Default committed policies rolled out by `build_bundle.py` (resolved via `Sources.find_policy`).
+DEFAULT_ROLLOUTS: list[tuple[str, float, float]] = [
+    ("robust_v1", 2.5, 6.0),
+    ("robust_v1", 4.0, 6.0),
+    ("baseline_v2", 2.5, 6.0),
+]
+
+UPSTREAM_DIRS = ("models", "tendons", "core", "mujoco", "policies", "motion_priors")
+
 
 @dataclass(frozen=True)
 class ModelEntry:
     id: str
     xml: Path
     profile: Path
+    meshes: Path
     label: str
 
 
@@ -51,6 +61,14 @@ def _readme_title(folder: Path, fallback: str) -> str:
             if line.startswith("#"):
                 return line.lstrip("#").strip().replace("`", "")
     return fallback
+
+
+def _meshes_for(monorepo: Path, profile_dir: Path) -> Path:
+    """Resolve decimated meshes for a model version (falls back to `models/complex/meshes_decimated`)."""
+    candidate = profile_dir / "meshes_decimated"
+    if candidate.is_dir() and any(candidate.glob("*.stl")):
+        return candidate
+    return monorepo / "models" / "complex" / "meshes_decimated"
 
 
 @dataclass(frozen=True)
@@ -70,9 +88,14 @@ class Sources:
         return self.monorepo / "mujoco"
 
     @property
+    def policy_dirs(self) -> list[Path]:
+        """Policy search directories in priority order (root `policies/` first, then legacy `mujoco/policies/`)."""
+        return [d for d in (self.monorepo / "policies", self.sim / "policies") if d.is_dir()]
+
+    @property
     def policies(self) -> Path:
-        root_policies = self.monorepo / "policies"
-        return root_policies if root_policies.is_dir() else self.sim / "policies"
+        dirs = self.policy_dirs
+        return dirs[0] if dirs else self.sim / "policies"
 
     @property
     def gaits(self) -> Path:
@@ -87,7 +110,8 @@ class Sources:
         """Auto-discover available MuJoCo models: versioned `models/v<N>/` + `mujoco/models/v<N>.xml` first
         (newest version first), followed by existing legacy models (`proposed`, `hardware`, `proposed_sym`)."""
         entries: list[ModelEntry] = []
-        seen: set[str] = set()
+        seen_ids: set[str] = set()
+        seen_profiles: set[Path] = set()
 
         # 1. Versioned ground-truth models (`models/v1`, `models/v2`, ...) that have a built `mujoco/models/v<N>.xml`
         models_root = self.monorepo / "models"
@@ -100,22 +124,28 @@ class Sources:
             for _, vdir in sorted(version_dirs, key=lambda x: x[0], reverse=True):
                 xml = self.sim / "models" / f"{vdir.name}.xml"
                 if xml.is_file():
-                    entries.append(ModelEntry(vdir.name, xml, vdir, _readme_title(vdir, vdir.name)))
-                    seen.add(vdir.name)
+                    entries.append(
+                        ModelEntry(vdir.name, xml, vdir, _meshes_for(self.monorepo, vdir), _readme_title(vdir, vdir.name))
+                    )
+                    seen_ids.add(vdir.name)
+                    seen_profiles.add(vdir.resolve())
 
         # 2. Existing built models in `mujoco/models/` (`proposed`, `hardware`, `proposed_sym`)
         for name in PROFILES:
-            if name in seen:
+            if name in seen_ids:
                 continue
             xml = self.sim / "models" / f"{name}.xml"
             if not xml.is_file():
                 continue
             prof = self.profile(name)
+            # Avoid listing both `v1` and legacy `proposed` when both resolve to the same `models/v1/` profile.
+            if name == "proposed" and prof.resolve() in seen_profiles:
+                continue
             label = LEGACY_LABELS.get(name, name)
             if name == "proposed" and prof.parent.name == "models" and re.fullmatch(r"v\d+", prof.name):
                 label = _readme_title(prof, f"{prof.name} ({label})")
-            entries.append(ModelEntry(name, xml, prof, label))
-            seen.add(name)
+            entries.append(ModelEntry(name, xml, prof, _meshes_for(self.monorepo, prof), label))
+            seen_ids.add(name)
 
         return entries
 
@@ -123,9 +153,10 @@ class Sources:
         return self.sim / "models" / f"{name}.xml"
 
     def profile(self, name: str) -> Path:
-        # Direct versioned model (`v1`, `v2`, ...)
-        if re.fullmatch(r"v\d+", name):
-            vdir = self.monorepo / "models" / name
+        # Direct versioned model (`v1`, `v2`, ...) or `<vN>_sym`
+        m = re.fullmatch(r"(v\d+)(?:_.*)?", name)
+        if m:
+            vdir = self.monorepo / "models" / m.group(1)
             if vdir.is_dir():
                 return vdir
         # Support both current main (`mujoco/configs/current`) and `feature/config-versioning` (`models/v1/`).
@@ -133,28 +164,38 @@ class Sources:
             v1 = self.monorepo / "models" / "v1"
             if (v1 / "tendons.yaml").is_file() and (v1 / "actuators.yaml").is_file():
                 return v1
-        return self.sim / "configs" / PROFILES[name]
+        if name in PROFILES:
+            return self.sim / "configs" / PROFILES[name]
+        raise KeyError(f"unknown model profile {name!r}")
 
     def find_policy(self, name: str) -> Path | None:
-        """Resolve a policy folder by short name (`robust_v1`) or full folder name (`jovanv123_robust_v1_...`)."""
-        pdir = self.policies
-        if not pdir.is_dir():
-            return None
-        direct = pdir / name
-        if (direct / "policy.pt").is_file():
-            return direct
-        for d in sorted(pdir.iterdir()):
-            if not d.is_dir() or not (d / "policy.pt").is_file():
-                continue
-            manifest = d / "params" / "manifest.json"
-            if manifest.is_file():
-                try:
-                    if json.loads(manifest.read_text(encoding="utf-8")).get("name") == name:
-                        return d
-                except (OSError, json.JSONDecodeError):
-                    pass
-            if f"_{name}_" in d.name:
-                return d
+        """Resolve a policy folder across `policies/` and `mujoco/policies/` by short name or full folder name."""
+        for pdir in self.policy_dirs:
+            direct = pdir / name
+            if (direct / "policy.pt").is_file():
+                return direct
+            matches: list[tuple[str, Path]] = []
+            for d in pdir.iterdir():
+                if not d.is_dir() or not (d / "policy.pt").is_file():
+                    continue
+                manifest = d / "params" / "manifest.json"
+                date_key = ""
+                matched = False
+                if manifest.is_file():
+                    try:
+                        mdata = json.loads(manifest.read_text(encoding="utf-8"))
+                        date_key = str(mdata.get("date") or "")
+                        if mdata.get("name") == name:
+                            matched = True
+                    except (OSError, json.JSONDecodeError):
+                        pass
+                if not matched and re.search(rf"(^|_){re.escape(name)}(_|$)", d.name):
+                    matched = True
+                if matched:
+                    matches.append((date_key or f"{d.stat().st_mtime:020.3f}", d))
+            if matches:
+                matches.sort(key=lambda item: item[0], reverse=True)
+                return matches[0][1]
         return None
 
 
@@ -181,19 +222,25 @@ def use_imports(src: Sources) -> None:
     os.environ.setdefault("FORREST_ROBOT_MODELS", str(src.models_dir))
 
 
-def _git(path: Path, *args: str) -> str:
+def git(path: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(path), *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def repo_rel(path: Path, root: Path = REPO) -> str:
+    """Repo-relative POSIX path if `path` is inside `root`, else filename only (avoids leaking local machine paths)."""
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return path.name
 
 
 def describe(src: Sources) -> dict:
     """Git commit and clean status of the monorepo checkout."""
     try:
-        commit = _git(src.monorepo, "rev-parse", "HEAD")
-        watch_dirs = [d for d in ("models", "tendons", "core", "mujoco", "policies") if (src.monorepo / d).exists()]
-        upstream_dirty = bool(
-            _git(src.monorepo, "status", "--porcelain", "--untracked-files=no", "--", *watch_dirs)
-        )
-        url = _git(src.monorepo, "remote", "get-url", "origin")
+        commit = git(src.monorepo, "rev-parse", "HEAD")
+        watch_dirs = [d for d in UPSTREAM_DIRS if (src.monorepo / d).exists()]
+        upstream_dirty = bool(git(src.monorepo, "status", "--porcelain", "--", *watch_dirs)) if watch_dirs else False
+        url = git(src.monorepo, "remote", "get-url", "origin")
     except (subprocess.CalledProcessError, FileNotFoundError):
         commit, upstream_dirty, url = None, None, None
     return {
@@ -205,7 +252,7 @@ def describe(src: Sources) -> dict:
 def pinned() -> dict:
     """Current monorepo HEAD commit that a fresh bundle should match."""
     try:
-        commit = _git(REPO, "rev-parse", "HEAD")
+        commit = git(REPO, "rev-parse", "HEAD")
     except (subprocess.CalledProcessError, FileNotFoundError):
         commit = None
     return {"monorepo": commit}

@@ -1,12 +1,12 @@
-// Forrest plant in MuJoCo WASM: the native-tendon MJCF plus JS ports of Jovan's WarpSim pieces.
+// Forrest plant in MuJoCo WASM: the native-tendon MJCF plus JS ports of `forrest_mujoco`'s WarpSim kernels.
 //
-// Ported 1:1 from forrest-mujoco (pinned submodule):
+// Ported 1:1 from `mujoco/src/forrest_mujoco`:
 //   * sim/warp_sim.py  switch_tendons kernel  -> switchTendons()   (A-D tendon versions, after each mj_step)
 //   * sim/warp_sim.py  hw_motors kernel       -> motors()          (hardware_v1: PD -> datasheet envelope,
 //                                                                    1:1 differential, heating), before mj_step
 //   * WarpSim.__init__ model edits (profile gains, armature, friction, damping) come precomputed in robot.json
 //     (written by adapter/build_bundle.py from a real WarpSim instance), applied here by name.
-// Robot facts (joint roles, feet, spool, motor data, research conventions) all come from bundle/robot.json via
+// Robot facts (joint roles, feet, spool, motor data, conventions) all come from bundle/robot.json via
 // configureRobot(); this file holds none. Parity with WarpSim: web/tests/parity.mjs against bundle/reference/.
 // Additions for the playground, all reported as assistance or HYPOTHETICAL by the UI:
 //   * vertical gantry force on base_tz (fadeable), what-if tendon overrides, virtual tendon pulls.
@@ -14,7 +14,7 @@
 // Filled once from robot.json by configureRobot() before anything else runs (see main.js / tests).
 export const SIDES = [];        // leg 0 = left, leg 1 = right
 export const J = {};            // role -> (side -> joint name), e.g. J.hip('l')
-export const NAMES = [];        // gait motor order of gaits.py / keyframes.py (plant.NAMES)
+export const NAMES = [];        // gait motor order (adapter/gait_player.py NAMES)
 export const TENDONS = [];      // logical tendons, display order
 export const CONV = {};         // research conventions (control rate, gait defaults, fall criteria), with sources
 const DISPLAY_ORDER = ['kft', 'gst', 'dft', 'edt1', 'edt2'];
@@ -89,7 +89,11 @@ export class ForrestSim {
     const dv = this.dv;
     dv.qpos.set(frame.qpos); dv.qvel.set(frame.qvel); dv.time = frame.time;
     mj.mj_forward(this.m, dv);
-    const keep = { footF: this.footF.map(a => Float64Array.from(a)), footX: [...this.footX], gantry: this.gantry.force, heat: Float64Array.from(this.hw.heat) };
+    const keep = {
+      footF: this.footF.map(a => Float64Array.from(a)), footX: [...this.footX], gantry: this.gantry.force,
+      heat: Float64Array.from(this.hw.heat), jtau: Float64Array.from(this.hw.jtau),
+      want: Float64Array.from(this.hw.want), lim: Float64Array.from(this.hw.lim),
+    };
     this.d = dv;
     try {
       this.footF[0].set(frame.footF.subarray(0, 3)); this.footF[1].set(frame.footF.subarray(3, 6));
@@ -104,6 +108,7 @@ export class ForrestSim {
       this.footF[0].set(keep.footF[0]); this.footF[1].set(keep.footF[1]);
       this.footX[0] = keep.footX[0]; this.footX[1] = keep.footX[1]; this.gantry.force = keep.gantry;
       this.hw.heat.set(keep.heat); // heat feeds the motor model: never leave a displayed value in the physics
+      this.hw.jtau.set(keep.jtau); this.hw.want.set(keep.want); this.hw.lim.set(keep.lim);
       this.switchTendons(); // the switch writes the shared model: put the live selection back
       this.measure();
     }
@@ -140,7 +145,6 @@ export class ForrestSim {
     }
     this.baseSpring = Float64Array.from(m.tendon_lengthspring);
     this.baseStiff = Float64Array.from(m.tendon_stiffness);
-    this.baseDamp = Float64Array.from(m.tendon_damping);
   }
 
   _initHw() {
@@ -151,7 +155,7 @@ export class ForrestSim {
       jprm: hw.jprm,
       units: hw.units,
       motors: hw.motors.map(t => ({ ...t, s: t.curve.map(c => c[0]), tq: t.curve.map(c => c[1]) })),
-      act: [], qa: [], da: [],
+      qa: [], da: [],
       kpScale: new Float64Array(hw.joints.length).fill(1),
       kdScale: new Float64Array(hw.joints.length).fill(1),
       strength: new Float64Array(hw.motors.length).fill(1),
@@ -164,18 +168,10 @@ export class ForrestSim {
     };
     for (const jn of hw.joints) {
       const j = this.jid(jn);
-      let a = -1;
-      for (let i = 0; i < m.nu; i++) if (m.actuator_trnid[2 * i] === j) a = i;
-      this.hw.act.push(a);
       this.hw.qa.push(m.jnt_qposadr[j]);
       this.hw.da.push(m.jnt_dofadr[j]);
     }
     this.hwIndex = Object.fromEntries(hw.joints.map((n, i) => [n, i]));
-    this.panto = [];
-    for (let i = 0; i < m.nu; i++) {
-      const jn = this.idName('mjOBJ_JOINT', m.actuator_trnid[2 * i]);
-      if (jn.includes('pantograph')) this.panto.push(i);
-    }
   }
 
   _initSwitch() {
@@ -226,10 +222,11 @@ export class ForrestSim {
       else if (n in P.init_qpos) d.qpos[a] = P.init_qpos[n];
     }
     if (this.mode !== 'hung') d.qvel[this.dadr('base_tx')] = vx;
-    // neutral targets = start pose (plant.py reset), pantograph target 0
+    // neutral targets = start pose, pantograph target 0; restore nominal PD gain scales so stale gait kdScale never leaks
     this.hw.joints.forEach((jn, i) => { this.targets[i] = d.qpos[this.hw.qa[i]]; });
     for (let i = 0; i < m.nu; i++) d.ctrl[i] = 0;
-    this.hw.heat.fill(0); this.hw.tau.fill(0);
+    this.hw.kpScale.fill(1); this.hw.kdScale.fill(1);
+    this.hw.heat.fill(0); this.hw.tau.fill(0); this.hw.want.fill(0); this.hw.lim.fill(0); this.hw.jtau.fill(0);
     if (this.gantry && this.gantry.z == null) this.gantry.z = P.base_z0;
     this.hit = null;
     mj.mj_forward(m, d);
@@ -260,6 +257,16 @@ export class ForrestSim {
   _unitOf(joint) { const i = this.hwIndex[joint]; return this.hw.units.find(u => u[1] === i || u[2] === i); }
   /** Largest torque the motor(s) can put on this joint (a differential pair: both motors together). */
   jointPeak(joint) { const u = this._unitOf(joint); return u[0] === 0 ? this.hw.motors[u[3]].peak : this.hw.motors[u[3]].peak + this.hw.motors[u[4]].peak; }
+  /** Live joint torque applied to this motor joint, N·m. */
+  jointTorque(joint) { return this.hw.jtau[this.hwIndex[joint]]; }
+  /** Current speed-dependent torque limit on this joint (differential pair: sum of both motors' limits), N·m. */
+  jointLimit(joint) { const u = this._unitOf(joint); return u[0] === 0 ? this.hw.lim[u[3]] : this.hw.lim[u[3]] + this.hw.lim[u[4]]; }
+  /** True when any motor driving this joint is asking above its live torque-speed/thermal envelope. */
+  jointSaturated(joint) {
+    const u = this._unitOf(joint);
+    const ids = u[0] === 0 ? [u[3]] : [u[3], u[4]];
+    return ids.some(mi => mi >= 0 && Math.abs(this.hw.want[mi]) > this.hw.lim[mi] + 1);
+  }
   /** Speed at which the motor envelope reaches zero torque (no-load speed), rad/s. */
   noLoadSpeed(joint) { const u = this._unitOf(joint), c = this.hw.motors[u[3]].curve; return c[c.length - 1][0]; }
 
@@ -272,6 +279,7 @@ export class ForrestSim {
       const adr = m.tendon_adr[t], num = m.tendon_num[t];
       let eq = -1;
       for (let e = 0; e < m.neq; e++) if (m.eq_type[e] === this.mj.mjtEq.mjEQ_TENDON.value && m.eq_obj1id[e] === t) eq = e;
+      if (eq < 0) continue;
       const NE = m.eq_data.length / m.neq;
       const target = m.tendon_length0[t] + m.eq_data[eq * NE];
       let rest = 0;
@@ -280,16 +288,11 @@ export class ForrestSim {
     }
   }
 
-  snapshot() {
-    const d = this.d;
-    return { qpos: Float64Array.from(d.qpos), qvel: Float64Array.from(d.qvel), act: Float64Array.from(d.act),
-      warm: Float64Array.from(d.qacc_warmstart), time: d.time, heat: Float64Array.from(this.hw.heat),
-      targets: Float64Array.from(this.targets) };
-  }
-
   restore(s) {
     const { d, m, mj } = this;
-    d.qpos.set(s.qpos); d.qvel.set(s.qvel); d.act.set(s.act); d.qacc_warmstart.set(s.warm); d.time = s.time;
+    d.qpos.set(s.qpos); d.qvel.set(s.qvel);
+    if (s.act?.length) d.act.set(s.act);
+    d.qacc_warmstart.set(s.warm); d.time = s.time;
     this.hw.heat.set(s.heat); this.targets.set(s.targets);
     this.hit = null;
     mj.mj_forward(m, d);
@@ -303,7 +306,7 @@ export class ForrestSim {
     const s = Math.abs(speed);
     let out = 0;
     if (s <= mt.s[0]) out = mt.tq[0];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < mt.s.length - 1; i++) {
       const a = mt.s[i], b = mt.s[i + 1];
       if (s > a && s <= b) out = mt.tq[i] + (mt.tq[i + 1] - mt.tq[i]) * (s - a) / (b - a);
     }
@@ -407,6 +410,7 @@ export class ForrestSim {
     for (const g of this.groups) g.k = g.kNom;
     for (const [key, ov] of Object.entries(this.overrides)) {
       const T = this.ten[key];
+      if (!T) continue;
       const ids = T.group ? T.group.ids : [T.id];
       for (const i of ids) {
         const lo = this.baseSpring[2 * i], hi = this.baseSpring[2 * i + 1];
