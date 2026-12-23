@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forrest-playground"
+version = "0.1.0"
+description = "Browser-based MuJoCo WASM workbench for inspecting Forrest models, RL policies, and keyframe gaits"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "RoboTUM Humanoid / Locomotion Cluster" }]
+dependencies = [
+    "forrest-mujoco",  # ../mujoco; install alongside tendons and mujoco
+    "numpy",
+    "pyyaml",
+    "pillow",
+    "imageio-ffmpeg",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+forrest-playground-build = "forrest_playground.build_bundle:main"
+forrest-playground-check = "forrest_playground.check_bundle:main"
+forrest-playground-record = "forrest_playground.recordings:main"
+forrest-playground-run = "forrest_playground.run_on_warpsim:main"
+forrest-playground-import = "forrest_playground.import_recording:main"
+forrest-playground-video = "forrest_playground.capture_to_mp4:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["forrest_playground*"]
+
+[tool.setuptools.package-data]
+forrest_playground = ["gaits/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501", "B905", "E741"]  # E741: l/r are the leg names throughout
+
+[tool.ruff.lint.isort]
+known-first-party = ["forrest_playground"]

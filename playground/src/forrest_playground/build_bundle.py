@@ -1,46 +1,36 @@
-"""Builds playground/bundle/ (everything the website loads) from the Forrest monorepo.
+"""Builds `playground/bundle/` (everything the website loads) from the Forrest monorepo.
 
-    python playground/adapter/build_bundle.py
-
-Builds into a staging directory first and syncs cleanly into `playground/bundle/` on success (preserving
-the `bundle/` directory inode so a running Vite dev server doesn't lose its `publicDir` watcher, and never
-leaving a half-wiped bundle on error).
-
-Steps:
-  1. models/<model>_<setup>.xml + meshes/hull_*.stl   browser physics models (model_export.py)
-  2. robot.json                                       every robot fact the website uses, read from mujoco/
-  3. visual.bin / visual.json                         CAD meshes per model (deduplicated by source file & scale)
-  4. gaits.json                                       built-in gait fixtures + optional motion_priors/gaits/*.json
-  5. recordings/                                      live policy rollouts from policies/ or mujoco/policies/
-  6. reference/                                       WarpSim traces the web parity tests compare JS against
-  7. manifest.json                                    monorepo commit + file hashes (manifest.py)
+forrest-playground-build [--skip-reference] [--skip-recordings] [--gaits-dir DIR]
 """
 
 from __future__ import annotations
 
-import sys as _sys
-from pathlib import Path as _Path
-
-_sys.path.insert(0, str(_Path(__file__).resolve().parent))  # adapter modules, also under python -I
-
 import argparse
 import hashlib
 import json
-import re
 import shutil
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+from importlib import metadata
 from pathlib import Path
 
 import numpy as np
-from gait_player import CTRL_SUB, FALL_CRITERIA, GAIT_DEFAULTS, NAMES, N, validate_gait
-from manifest import stamp
-from model_export import HUNG_Z, MODES, cluster, read_stl, strip_and_root, write_hulls
-from sources import BUNDLE, PLAYGROUND, ModelEntry, Sources, locate, repo_rel, use_imports
 
-# Naming map from the model's joint names to the roles the website talks about. Validated against every model:
-# a missing joint stops the build. Motor joints come from forrest_mujoco.sim.motors (SINGLE / DIFFERENTIAL).
+from forrest_playground.gait_player import (
+    CTRL_SUB,
+    FALL_CRITERIA,
+    GAIT_DEFAULTS,
+    GANTRY_C,
+    GANTRY_K,
+    NAMES,
+    N,
+    validate_gait,
+)
+from forrest_playground.manifest import stamp
+from forrest_playground.model_export import HUNG_Z, MODES, cluster, read_stl, side_of_body, strip_and_root, write_hulls
+from forrest_playground.sources import BUNDLE, PLAYGROUND, ModelEntry, Sources, locate, repo_rel
+
 PASSIVE_ROLES = {
     "knee": "3f_femorotibial_front",
     "kneeb": "3b_femorotibial_back",
@@ -52,24 +42,41 @@ PASSIVE_ROLES = {
     "spool": "_kft_spool_slide",
 }
 REFERENCE_GAIT = "v5e"
-REFERENCE_RUNS = {"hung": 3.0, "planar": 0.5}  # planar contact dynamics diverge chaotically after ~0.5-1 s
+REFERENCE_RUNS: tuple[tuple[str | None, str, float], ...] = (
+    (None, "hung", 3.0),
+    (None, "planar", 0.5),
+    ("hardware", "hung", 3.0),
+)
 MOTOR_MODEL = "hardware_v1"
 
 
-def robot_description(src: Sources, entry: ModelEntry, leg_order: list) -> dict:
-    """leg_order: sides in gait leg order (leg 0, leg 1), from gait_player.NAMES (left first)."""
+def _check_mujoco_version_sync() -> None:
+    pkg_json = PLAYGROUND / "web" / "package.json"
+    if not pkg_json.is_file():
+        return
+    try:
+        py_ver = metadata.version("mujoco")
+        web_ver = json.loads(pkg_json.read_text(encoding="utf-8")).get("dependencies", {}).get("@mujoco/mujoco", "")
+    except (metadata.PackageNotFoundError, OSError, json.JSONDecodeError):
+        return
+    clean_web = web_ver.lstrip("^~=")
+    if clean_web and clean_web != py_ver:
+        print(f"warning: Python mujoco=={py_ver} differs from web @mujoco/mujoco=={web_ver}")
+
+
+def robot_description(src: Sources, entry: ModelEntry, leg_order: list[str]) -> dict:
+    """Extract every numerical robot fact from WarpSim/MuJoCo for `bundle/robot.json`."""
     import mujoco
     from forrest_mujoco.sim import motors as M
     from forrest_mujoco.sim.start_pose import isaac_init_qpos
     from forrest_mujoco.sim.tendon_switch import SIDES
     from forrest_mujoco.sim.warp_sim import WarpSim
 
-    # WarpSim on the free model with the real meshes: exactly what training and simulations run.
     root = ET.parse(entry.xml).getroot()
     root.find("compiler").set("meshdir", str(entry.meshes))
     with tempfile.TemporaryDirectory(prefix="forrest_desc_") as tmp_dir:
         tmp = Path(tmp_dir) / f"{entry.id}.xml"
-        tmp.write_text(ET.tostring(root, encoding="unicode"))
+        tmp.write_text(ET.tostring(root, encoding="unicode"), encoding="utf-8")
         sim = WarpSim(
             1,
             model_path=tmp,
@@ -80,15 +87,18 @@ def robot_description(src: Sources, entry: ModelEntry, leg_order: list) -> dict:
             motor_model=MOTOR_MODEL,
         )
     m = sim.mjm
-    name = lambda kind, i: mujoco.mj_id2name(m, kind, i)  # noqa: E731
-    JO, AO, TO, GO, BO = (
+
+    def obj_name(kind, idx):
+        return mujoco.mj_id2name(m, kind, idx)
+
+    jo, ao, to, go, bo = (
         mujoco.mjtObj.mjOBJ_JOINT,
         mujoco.mjtObj.mjOBJ_ACTUATOR,
         mujoco.mjtObj.mjOBJ_TENDON,
         mujoco.mjtObj.mjOBJ_GEOM,
         mujoco.mjtObj.mjOBJ_BODY,
     )
-    jnames = {name(JO, j) for j in range(m.njnt)}
+    jnames = {obj_name(jo, j) for j in range(m.njnt)}
 
     (swing, lateral), _ = M.DIFFERENTIAL
     motor_roles = {"roll": "0_acetabulofemoral_roll", "lat": lateral, "hip": swing, "winch": "8_knee_flexor"}
@@ -101,23 +111,14 @@ def robot_description(src: Sources, entry: ModelEntry, leg_order: list) -> dict:
         if missing:
             sys.exit(f"{entry.id}: joints {missing} not in the model; update PASSIVE_ROLES in build_bundle.py")
 
-    def side_of_body(b):
-        while b > 0:
-            for j in range(m.body_jntadr[b], m.body_jntadr[b] + m.body_jntnum[b]):
-                n = name(JO, j) or ""
-                if re.match(r"^[lr](\d|p\d)", n):
-                    return n[0]
-            b = m.body_parentid[b]
-        return None
-
     feet = {s: [] for s in leg_order}
     for g in range(m.ngeom):
         if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH and m.geom_contype[g] != 0:
-            side = side_of_body(m.geom_bodyid[g])
+            side = side_of_body(m, int(m.geom_bodyid[g]))
             if side in feet:
-                feet[side].append(name(GO, g))
+                feet[side].append(obj_name(go, g))
     free = next(j for j in range(m.njnt) if m.jnt_type[j] == mujoco.mjtJoint.mjJNT_FREE)
-    base_body = name(BO, m.jnt_bodyid[free])
+    base_body = obj_name(bo, m.jnt_bodyid[free])
 
     spool = {}
     for s in leg_order:
@@ -131,7 +132,7 @@ def robot_description(src: Sources, entry: ModelEntry, leg_order: list) -> dict:
         }
 
     dofs = {
-        name(JO, j): {
+        obj_name(jo, j): {
             "armature": float(m.dof_armature[m.jnt_dofadr[j]]),
             "frictionloss": float(m.dof_frictionloss[m.jnt_dofadr[j]]),
             "damping": float(m.dof_damping[m.jnt_dofadr[j]]),
@@ -140,8 +141,8 @@ def robot_description(src: Sources, entry: ModelEntry, leg_order: list) -> dict:
         if m.jnt_type[j] != mujoco.mjtJoint.mjJNT_FREE
     }
     acts = {
-        name(AO, i): {
-            "joint": name(JO, m.actuator_trnid[i, 0]),
+        obj_name(ao, i): {
+            "joint": obj_name(jo, m.actuator_trnid[i, 0]),
             "gainprm0": float(m.actuator_gainprm[i, 0]),
             "biasprm": [float(x) for x in m.actuator_biasprm[i, :3]],
             "forcelimited": int(m.actuator_forcelimited[i]),
@@ -151,19 +152,21 @@ def robot_description(src: Sources, entry: ModelEntry, leg_order: list) -> dict:
         for i in range(m.nu)
     }
     tendons = {
-        name(TO, t): {
+        obj_name(to, t): {
             "stiffness": float(m.tendon_stiffness[t]),
             "damping": float(m.tendon_damping[t]),
             "springlength": [float(x) for x in m.tendon_lengthspring[t]],
         }
         for t in range(m.ntendon)
     }
-    logical = sorted({n.split("_", 1)[1] for n in tendons if n[:2] in ("l_", "r_") and not n.endswith(("_j5", "_j6", "_lock"))})
+    logical = sorted(
+        {n.split("_", 1)[1] for n in tendons if n[:2] in ("l_", "r_") and not n.endswith(("_j5", "_j6", "_lock"))}
+    )
     switch = [
         {
             "name": nm,
-            "tendons": [name(TO, r) for r in row[:3]],
-            "pulleys": [name(GO, r) for r in row[3:]],
+            "tendons": [obj_name(to, r) for r in row[:3]],
+            "pulleys": [obj_name(go, r) for r in row[3:]],
             "k": float(k),
             "b": float(b),
         }
@@ -189,7 +192,11 @@ def robot_description(src: Sources, entry: ModelEntry, leg_order: list) -> dict:
         "feet": feet,
         "spool": spool,
         "tendons_logical": logical,
-        "init_qpos": {name(JO, j): float(q0[m.jnt_qposadr[j]]) for j in range(m.njnt) if m.jnt_type[j] != mujoco.mjtJoint.mjJNT_FREE},
+        "init_qpos": {
+            obj_name(jo, j): float(q0[m.jnt_qposadr[j]])
+            for j in range(m.njnt)
+            if m.jnt_type[j] != mujoco.mjtJoint.mjJNT_FREE
+        },
         "dofs": dofs,
         "actuators": acts,
         "tendons": tendons,
@@ -220,15 +227,14 @@ def conventions() -> dict:
         "control_substeps": int(CTRL_SUB),
         "gait_curve_samples": int(N),
         "gait_defaults": json.loads(json.dumps(GAIT_DEFAULTS)),
+        "gantry": {"k": GANTRY_K, "c": GANTRY_C},
         "fall": dict(FALL_CRITERIA),
     }
 
 
 def load_gaits(src: Sources, extra_dirs: list[Path] | None = None) -> tuple[dict, list[str]]:
-    """Load and validate gait JSON files from `playground/adapter/gaits/`, `motion_priors/gaits/`, and `--gaits-dir`."""
+    """Load and validate gait JSON files from built-in `gaits/` and optional `--gaits-dir`."""
     dirs = [(src.gaits, True)]
-    if src.motion_priors_gaits.is_dir():
-        dirs.append((src.motion_priors_gaits, False))
     for d in extra_dirs or []:
         dirs.append((d.resolve(), False))
     tables: dict[str, dict] = {}
@@ -262,7 +268,9 @@ def load_gaits(src: Sources, extra_dirs: list[Path] | None = None) -> tuple[dict
     return tables, sources_used
 
 
-def build_visual(visual_by_model: dict[str, tuple[Path, list[dict]]], default_model: str, cell: float, bundle_dir: Path):
+def build_visual(
+    visual_by_model: dict[str, tuple[Path, list[dict]]], default_model: str, cell: float, bundle_dir: Path
+) -> None:
     """Build `visual.bin` + `visual.json` with per-model geom lists and deduplicated vertex-clustered meshes."""
     meshes: dict[str, dict] = {}
     key_to_id: dict[tuple[str, tuple[float, ...]], str] = {}
@@ -299,32 +307,48 @@ def build_visual(visual_by_model: dict[str, tuple[Path, list[dict]]], default_mo
                 "geoms_by_model": geoms_by_model,
             },
             indent=1,
-        )
+        ),
+        encoding="utf-8",
     )
     print(f"visual: {len(meshes)} meshes, {off / 1e6:.1f} MB")
 
 
 def _sync_staging_to_bundle(staging: Path, target: Path) -> None:
-    """Replace `target` contents from `staging` while preserving `target`'s directory inode for Vite `publicDir`."""
+    """Rollback-safe in-place swap preserving `target`'s directory inode for Vite `publicDir`."""
     target.mkdir(parents=True, exist_ok=True)
-    for child in list(target.iterdir()):
-        if child.is_dir() and not child.is_symlink():
-            shutil.rmtree(child)
-        else:
-            child.unlink()
-    for child in staging.iterdir():
-        shutil.move(str(child), str(target / child.name))
+    backup = Path(tempfile.mkdtemp(prefix=".bundle_old_", dir=target.parent))
+    moved_in: list[Path] = []
+    try:
+        for child in list(target.iterdir()):
+            shutil.move(str(child), str(backup / child.name))
+        for child in list(staging.iterdir()):
+            dest = target / child.name
+            shutil.move(str(child), str(dest))
+            moved_in.append(dest)
+    except Exception:
+        for dest in moved_in:
+            if dest.is_dir() and not dest.is_symlink():
+                shutil.rmtree(dest, ignore_errors=True)
+            elif dest.exists():
+                dest.unlink(missing_ok=True)
+        for child in list(backup.iterdir()):
+            shutil.move(str(child), str(target / child.name))
+        raise
+    finally:
+        shutil.rmtree(backup, ignore_errors=True)
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--cell", type=float, default=2.5e-3, help="visual mesh clustering cell, m")
     ap.add_argument("--skip-reference", action="store_true", help="skip WarpSim parity traces (faster)")
     ap.add_argument("--skip-recordings", action="store_true", help="skip rolling out committed policies (faster)")
-    ap.add_argument("--gaits-dir", type=Path, action="append", default=[], help="extra folder of gait JSON files to include")
+    ap.add_argument(
+        "--gaits-dir", type=Path, action="append", default=[], help="extra folder of gait JSON files to include"
+    )
     a = ap.parse_args()
+    _check_mujoco_version_sync()
     src = locate()
-    use_imports(src)
 
     staging = Path(tempfile.mkdtemp(prefix=".bundle_stage_", dir=PLAYGROUND))
     try:
@@ -333,7 +357,12 @@ def main() -> None:
 
         entries = src.discover_models()
         default_model = entries[0].id
-        robot = {"schema": "forrest-playground-robot/1", "default_model": default_model, "models": {}, "conventions": conventions()}
+        robot = {
+            "schema": "forrest-playground-robot/1",
+            "default_model": default_model,
+            "models": {},
+            "conventions": conventions(),
+        }
         visual_by_model: dict[str, tuple[Path, list[dict]]] = {}
         for entry in entries:
             xml = entry.xml
@@ -343,34 +372,44 @@ def main() -> None:
             visual_spec = None
             for mode in MODES:
                 text, visual = strip_and_root(xml, mode, coll, hulls)
-                (staging / "models" / f"{entry.id}_{mode}.xml").write_text(text)
+                (staging / "models" / f"{entry.id}_{mode}.xml").write_text(text, encoding="utf-8")
                 visual_spec = visual_spec or visual
             visual_by_model[entry.id] = (entry.meshes, visual_spec or [])
-            legs = list(dict.fromkeys(n[0] for n in robot["conventions"]["gait_motor_order"]))  # ['l', 'r']
+            legs = list(dict.fromkeys(n[0] for n in robot["conventions"]["gait_motor_order"]))
             robot["models"][entry.id] = desc = robot_description(src, entry, legs)
             desc["collision_meshes"] = sorted({h["file"] for h in hulls.values()})
-            print(f"{entry.id} ({entry.label}): {len(desc['dofs'])} joints, {len(desc['tendons'])} tendons, {desc['mass']:.2f} kg")
-        (staging / "robot.json").write_text(json.dumps(robot, indent=1))
+            print(
+                f"{entry.id} ({entry.label}): {len(desc['dofs'])} joints, {len(desc['tendons'])} tendons, {desc['mass']:.2f} kg"
+            )
+        (staging / "robot.json").write_text(json.dumps(robot, indent=1), encoding="utf-8")
         build_visual(visual_by_model, default_model, a.cell, staging)
 
         tables, gait_sources = load_gaits(src, a.gaits_dir)
-        (staging / "gaits.json").write_text(json.dumps({"source": ", ".join(gait_sources), "gaits": tables}))
+        (staging / "gaits.json").write_text(
+            json.dumps({"source": ", ".join(gait_sources), "gaits": tables}), encoding="utf-8"
+        )
         print(f"gaits: {len(tables)} ({', '.join(sorted(tables))})")
 
         if not a.skip_recordings:
-            from recordings import export_rollouts
+            from forrest_playground.recordings import export_rollouts
 
             export_rollouts(src, bundle_dir=staging)
 
         if not a.skip_reference:
-            from reference import write_reference
+            from forrest_playground.reference import write_reference
 
-            for mode, seconds in REFERENCE_RUNS.items():
-                write_reference(src, tables[REFERENCE_GAIT], REFERENCE_GAIT, mode, seconds, model_name=default_model, bundle_dir=staging)
+            available = {e.id for e in entries}
+            for target_model, mode, seconds in REFERENCE_RUNS:
+                m_id = target_model or default_model
+                if m_id in available:
+                    write_reference(
+                        src, tables[REFERENCE_GAIT], REFERENCE_GAIT, mode, seconds, model_name=m_id, bundle_dir=staging
+                    )
 
         m = stamp(staging, src)
         _sync_staging_to_bundle(staging, BUNDLE)
-        print(f"manifest: {len(m['files'])} files, monorepo {str(m['sources']['monorepo']['commit'])[:7]}")
+        trees = ", ".join(f"{k}:{str(v)[:7]}" for k, v in (m["sources"].get("trees") or {}).items())
+        print(f"manifest: {len(m['files'])} files ({trees})")
     finally:
         if staging.exists():
             shutil.rmtree(staging, ignore_errors=True)

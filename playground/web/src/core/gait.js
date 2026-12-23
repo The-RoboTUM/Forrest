@@ -1,19 +1,12 @@
-// Keyframe gait player, a 1:1 port of experiments/hwv1_motion_prior/keyframes.py (KeyframeGait) plus the
-// `launch` initial condition of run_kf.py, so a table played here is the table played on WarpSim.
+// Keyframe gait player matching `forrest_playground.gait_player` (KeyframeGait + apply_launch).
 //
-// A gait is the same plain object as in gaits.py:
+// A gait object has the shape:
 //   { T, T_start, t_hold, ramp_cycles, hip_kd_scale, smooth, phase0, stand: {hip, winch},
 //     hip: [[phase, rad], ...], winch: [[phase, rad], ...], launch?, gate?, sync?, raibert? }
 // Left leg uses phase, right leg phase + 0.5. Hip roll / lateral targets are 0.
 
-import { J, SIDES, CONV } from './forrest.js';
-
-// keyframes.N (samples per stride) and gaits.BASE (defaults of every table) come from robot.json conventions
-const samples = () => CONV.gait_curve_samples;
-
-/** Dense periodic curve (N samples over phase 0..1) and its phase derivative (keyframes.curve). */
-export function curve(keys, smooth = 0.025) {
-  const N = samples();
+/** Dense periodic curve (N samples over phase 0..1) and its phase derivative. */
+export function curve(keys, smooth = 0.025, N = 2000) {
   const p = keys.map(k => k[0]), v = keys.map(k => k[1]);
   const xp = [...p.map(x => x - 1), ...p, ...p.map(x => x + 1)];
   const fp = [...v, ...v, ...v];
@@ -21,7 +14,6 @@ export function curve(keys, smooth = 0.025) {
   for (let i = 0; i < N; i++) lin[i] = interp(i / N, xp, fp);
   let out = lin;
   if (smooth > 0) {
-    // circular convolution with a normalised Gaussian (numpy: ifft(fft(lin) * fft(k)))
     const k = new Float64Array(N);
     let sum = 0;
     for (let i = 0; i < N; i++) { const g = Math.min(i / N, 1 - i / N); k[i] = Math.exp(-0.5 * (g / smooth) ** 2); sum += k[i]; }
@@ -40,7 +32,6 @@ export function curve(keys, smooth = 0.025) {
 }
 
 function interp(x, xp, fp) {
-  // numpy.interp with sorted xp (keyframe phases are sorted in gaits.py)
   if (x <= xp[0]) return fp[0];
   if (x >= xp[xp.length - 1]) return fp[fp.length - 1];
   let lo = 0, hi = xp.length - 1;
@@ -55,13 +46,13 @@ export function sample(c, phase) {
   return [c[0][i], c[1][i]];
 }
 
-/** Defaults every gaits.py table builds on (gaits.BASE), read from robot.json. */
-export const gaitDefaults = () => structuredClone(CONV.gait_defaults);
+/** Defaults every keyframe gait builds on, read from `robot.json` conventions. */
+export const gaitDefaults = conventions => structuredClone(conventions.gait_defaults);
 
 export class KeyframeGait {
   constructor(sim, gait) {
     this.sim = sim;
-    this.G = { ...gaitDefaults(), ...gait };
+    this.G = { ...gaitDefaults(sim.conv), ...gait };
     this.phase = 0; this.t_prev = 0; this.launched = false; this.frozen = false;
     this.loaded = [false, false]; this.count = [0, 0]; this.resets = 0; this.waits = 0;
     this.rebuild();
@@ -70,26 +61,28 @@ export class KeyframeGait {
 
   rebuild() {
     const sm = this.G.smooth ?? 0.025;
-    this.c_hip = curve(this.G.hip, sm);
-    this.c_winch = curve(this.G.winch, sm);
-    const hi = this.sim.hwIndex[J.hip('l')];
+    const N = this.sim.conv.gait_curve_samples || 2000;
+    this.c_hip = curve(this.G.hip, sm, N);
+    this.c_winch = curve(this.G.winch, sm, N);
+    const hi = this.sim.hwIndex[this.sim.roles.hip(this.sim.sides[0])];
     this.kp_hip = this.sim.hw.jprm[hi].kp;
     this.kd_hip = this.sim.hw.jprm[hi].kd * (this.G.hip_kd_scale ?? 1);
   }
 
   applyKd() {
-    for (const s of SIDES) this.sim.hw.kdScale[this.sim.hwIndex[J.hip(s)]] = this.G.hip_kd_scale ?? 1;
-    this.kd_hip = this.sim.hw.jprm[this.sim.hwIndex[J.hip('l')]].kd * (this.G.hip_kd_scale ?? 1);
+    for (const s of this.sim.sides) this.sim.hw.kdScale[this.sim.hwIndex[this.sim.roles.hip(s)]] = this.G.hip_kd_scale ?? 1;
+    const hi = this.sim.hwIndex[this.sim.roles.hip(this.sim.sides[0])];
+    this.kd_hip = this.sim.hw.jprm[hi].kd * (this.G.hip_kd_scale ?? 1);
   }
 
   /** Live edit: replaces the tables/params without restarting the clock. */
   update(gait) {
-    this.G = { ...gaitDefaults(), ...gait };
+    this.G = { ...gaitDefaults(this.sim.conv), ...gait };
     this.rebuild();
     this.applyKd();
   }
 
-  legPhase(leg) { return ((this.phase + (this.G.phase0_offset ?? 0) + 0.5 * leg) % 1 + 1) % 1; }
+  legPhase(leg) { return ((this.phase + (this.G.phase0 ?? 0) + 0.5 * leg) % 1 + 1) % 1; }
 
   period(t) {
     const G = this.G;
@@ -109,14 +102,14 @@ export class KeyframeGait {
     return x * x * (3 - 2 * x);
   }
 
-  /** run_kf.launch: running start. Call after sim.reset(). */
+  /** Running start (`gait.launch = { vx, phase0, dz }`). Call after sim.reset(). */
   launch() {
     const L = this.G.launch;
     if (!L) return;
-    const sim = this.sim, d = sim.d;
+    const sim = this.sim, d = sim.d, J = sim.roles;
     this.phase = L.phase0; this.launched = true;
     if (L.set_pose ?? true) {
-      SIDES.forEach((s, leg) => {
+      sim.sides.forEach((s, leg) => {
         const ph = L.phase0 + 0.5 * leg;
         d.qpos[sim.qadr(J.hip(s))] = sample(this.c_hip, ph)[0];
         const w = sample(this.c_winch, ph)[0];
@@ -133,7 +126,7 @@ export class KeyframeGait {
     sim._contacts();
   }
 
-  /** Called every physics step with vertical foot forces (keyframes.contact / gate_contact). */
+  /** Called every physics step with vertical foot forces. */
   contact(fz, dt) {
     const G = this.G;
     if (G.gate) return this._gate(fz, dt);
@@ -144,7 +137,7 @@ export class KeyframeGait {
       if (this.count[leg] * dt >= 0.01 - 1e-9) {
         this.loaded[leg] = want; this.count[leg] = 0;
         if (want && S && (this.launched || this.blend(this.t_prev) >= 1)) {
-          const ph = ((this.phase + (G.phase0_offset ?? 0) + 0.5 * leg) % 1 + 1) % 1;
+          const ph = this.legPhase(leg);
           if (S.window[0] <= ph && ph <= S.window[1]) { this.phase += S.td_phase - ph; this.resets++; }
         }
       }
@@ -173,7 +166,7 @@ export class KeyframeGait {
     }
   }
 
-  /** Targets for the 8 legacy-order motors (l0 l1 l2 l8 r0 r1 r2 r8) at time t. */
+  /** Targets for the 8 gait-order motors (l0 l1 l2 l8 r0 r1 r2 r8) at time t. */
   targets(t) {
     const G = this.G;
     const T = this.period(t);

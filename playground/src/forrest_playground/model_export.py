@@ -1,22 +1,22 @@
-"""Model export: turns the source MJCF into the browser physics models, collision hulls and visual meshes.
-Called by build_bundle.py; reads only what sources.py points to.
-"""
+"""Model export and shared MuJoCo XML / geom / actuator helpers for the playground adapter."""
 
 from __future__ import annotations
 
 import hashlib
+import re
 import struct
 import xml.etree.ElementTree as ET
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
 
 MODES = ("planar", "pitch", "hung")
-HUNG_Z = 0.12  # playground setup choice: torso origin height when hung (feet clear the floor by ~0.1 m)
+HUNG_Z = 0.12  # torso origin height when hung (feet clear the floor by ~0.1 m)
 
 
 def find_free_root(root: ET.Element) -> tuple[ET.Element, ET.Element]:
-    """Find the floating-base body and its `<joint type='free'/>` (or `root_joint`) dynamically."""
+    """Find the floating-base body and its `<joint type='free'/>` (or `root_joint`)."""
     worldbody = root.find("worldbody")
     if worldbody is not None:
         for body in worldbody.findall("body"):
@@ -54,13 +54,50 @@ def replace_root_for_mode(root: ET.Element, mode: str, *, torso_spring: float = 
     return body.get("name") or ""
 
 
-def write_hulls(src: Path, meshdir: Path, out: Path) -> dict:
-    """Convex hull of each collision mesh as MuJoCo computes it (mesh_graph), in the compiled mesh frame.
+def side_of_body(m, b: int) -> str | None:
+    """Return `'l'` or `'r'` by walking up `m`'s kinematic tree to the first leg joint, else `None`."""
+    import mujoco
 
-    MuJoCo collides mesh geoms through their convex hull, so a hull-only mesh placed at the compiled geom
-    pose gives the same collision geometry while loading ~10x faster in the browser (no qhull on 160k tris).
-    Content-hashed filenames prevent collisions if two model versions share a mesh name with different geometry.
-    """
+    jo = mujoco.mjtObj.mjOBJ_JOINT
+    while b > 0:
+        for j in range(m.body_jntadr[b], m.body_jntadr[b] + m.body_jntnum[b]):
+            n = mujoco.mj_id2name(m, jo, j) or ""
+            if re.match(r"^[lr](\d|p\d)", n):
+                return n[0]
+        b = int(m.body_parentid[b])
+    return None
+
+
+def discover_leg_geoms(m, leg_order: Sequence[str] = ("l", "r")) -> np.ndarray:
+    """Map each geom id in `m` to its leg index (`0`/`1`) if it is a mesh collision geom on a leg, else `-1`."""
+    import mujoco
+
+    side_to_idx = {s: i for i, s in enumerate(leg_order)}
+    leg_of = np.full(m.ngeom, -1, dtype=np.int32)
+    for g in range(m.ngeom):
+        if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH and m.geom_contype[g] != 0:
+            side = side_of_body(m, int(m.geom_bodyid[g]))
+            if side in side_to_idx:
+                leg_of[g] = side_to_idx[side]
+    return leg_of
+
+
+def actuator_ids_for_joints(m, joint_names: Sequence[str]) -> list[int]:
+    """Resolve MuJoCo joint actuator indices corresponding to `joint_names` in order."""
+    import mujoco
+
+    return [
+        next(
+            a
+            for a in range(m.nu)
+            if m.actuator_trntype[a] == mujoco.mjtTrn.mjTRN_JOINT and m.actuator_trnid[a, 0] == m.joint(n).id
+        )
+        for n in joint_names
+    ]
+
+
+def write_hulls(src: Path, meshdir: Path, out: Path) -> dict:
+    """Convex hull of each collision mesh as MuJoCo computes it (`mesh_graph`), in the compiled mesh frame."""
     import mujoco
 
     root = ET.parse(src).getroot()
@@ -77,7 +114,9 @@ def write_hulls(src: Path, meshdir: Path, out: Path) -> dict:
         verts = m.mesh_vert[vadr : vadr + nv]
         gr = m.mesh_graph[m.mesh_graphadr[mid] :]
         numvert, numface = int(gr[0]), int(gr[1])
-        faces = np.array(gr[2 + 3 * numvert + 3 * numface : 2 + 3 * numvert + 6 * numface], dtype=np.int64).reshape(-1, 3)
+        faces = np.array(gr[2 + 3 * numvert + 3 * numface : 2 + 3 * numvert + 6 * numface], dtype=np.int64).reshape(
+            -1, 3
+        )
         tri = verts[faces].astype(np.float32)
         nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
         nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-12)
@@ -99,7 +138,9 @@ def write_hulls(src: Path, meshdir: Path, out: Path) -> dict:
     return hulls
 
 
-def strip_and_root(src: Path, mode: str, collision_meshes: set[str], hulls: dict | None = None) -> tuple[str, list[dict]]:
+def strip_and_root(
+    src: Path, mode: str, collision_meshes: set[str], hulls: dict | None = None
+) -> tuple[str, list[dict]]:
     root = ET.parse(src).getroot()
     root.find("compiler").set("meshdir", "../meshes")
     visual = []
@@ -151,7 +192,7 @@ def read_stl(path: Path) -> np.ndarray:
     if 84 + 50 * n != len(data):
         raise ValueError(f"{path} is not a binary STL")
     rec = np.frombuffer(data, dtype=np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]), count=n, offset=84)
-    return rec["v"].astype(np.float64)  # (n, 3, 3)
+    return rec["v"].astype(np.float64)
 
 
 def cluster(tris: np.ndarray, cell: float) -> tuple[np.ndarray, np.ndarray]:

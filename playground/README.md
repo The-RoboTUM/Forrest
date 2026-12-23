@@ -1,32 +1,32 @@
 # Forrest gait playground
 
-A browser tool to look at, replay, and prototype motions of Forrest, the RoboTUM tendon-driven biped. It runs the
+A browser workbench to inspect, replay, and prototype motions of Forrest, the RoboTUM tendon-driven biped. It runs the
 real MuJoCo simulation model (compiled to WebAssembly) and shows what drives each joint, which cables are under
 tension, and when the release tendon and the toe snap.
 
-**This folder holds no robot ground truth.** The robot models, motors, tendons, decimated meshes, and trained RL
-policies all come directly from `../models/` and `../mujoco/` inside the `Forrest` monorepo. If the robot changes
-upstream (a new motor, a new tendon routing, or a new policy), rebuild `bundle/` and run the checks — `web/` only
-visualizes, replays, and prototypes. See [docs/ground-truth.md](docs/ground-truth.md).
+**All physical parameters come from upstream monorepo directories (`models/` and `mujoco/`).** The Python package
+`forrest-playground` (`src/forrest_playground/`) exports them into `playground/bundle/` (gitignored), and `web/` reads
+only `bundle/`. See [docs/ground-truth.md](docs/ground-truth.md).
 
 ```
-../models/, ../mujoco/  ──►  adapter/ (Python)  ──►  bundle/ (generated, gitignored)  ──►  web/ (static site)
-  monorepo ground truth       reads upstream paths    robot.json, models, meshes,           reads only bundle/
-  (meshes, MJCF, WarpSim,     only code that knows    gaits, policy recordings, WarpSim     (Vite, Three.js,
-   configs, policies)         where they live         reference traces, manifest.json        MuJoCo WASM, uPlot)
+../models/, ../mujoco/  ──►  forrest-playground (Python)  ──►  bundle/ (generated, gitignored)  ──►  web/ (static site)
+  monorepo ground truth       reads forrest_mujoco.paths        robot.json, models, meshes,           reads only bundle/
+  (meshes, MJCF, WarpSim,     exports XML/hulls/visuals,        gaits, policy recordings, WarpSim     (Vite, Three.js,
+   configs, policies)         policy rollouts, parity traces    reference traces, manifest.json        MuJoCo WASM, uPlot)
 ```
 
 ## Setup and Run
 
 Prerequisites:
-- Monorepo Python environment installed from the repo root (`.venv` with `forrest-mujoco` + `forrest-decimate-meshes` run; see root [README.md](../README.md)).
+- Monorepo Python environment installed from the repo root (`.venv` with `forrest-mujoco` and `forrest-decimate-meshes` run; see root [README.md](../README.md)).
 - Node 20 or newer.
 
-1. Generate `playground/bundle/` (gitignored, built from `../models/` and `../mujoco/`):
+1. Install the playground Python package, build `playground/bundle/`, and check provenance:
 
 ```bash
-python playground/adapter/build_bundle.py
-python playground/adapter/check_bundle.py
+pip install -e "./playground[dev]"
+forrest-playground-build
+forrest-playground-check --strict
 ```
 
 2. Install web dependencies, run the verification tests, and launch the dev server:
@@ -48,26 +48,29 @@ switch, motor model, keyframe player; listed in [docs/architecture.md](docs/arch
 
 | Check | Command | What it guarantees |
 |---|---|---|
-| Bundle provenance | `python playground/adapter/check_bundle.py` | every file in `bundle/` matches its SHA-256 hash in `manifest.json` and the current monorepo `HEAD` |
-| Parity with WarpSim | `cd playground/web && npm test` (`tests/parity.mjs`) | browser physics reproduces `WarpSim` on the reference gait (`v5e`) within stored tolerances |
-| Exact resume | `cd playground/web && npm test` (`tests/resume_exact.mjs`) | continuing from any recorded step gives a bit-identical run (slow motion and review are exact) |
-| Smoke run | `cd playground/web && npm test` (`tests/run_gait.mjs`) | the reference keyframe gait runs end to end on browser physics |
+| Python lint & unit tests | `cd playground && ruff check src tests && ruff format --check src tests && pytest` | adapter formatting, validation, manifest/recording/XML helpers |
+| Bundle provenance | `forrest-playground-check --strict` | every file in `bundle/` matches its SHA-256 hash in `manifest.json` and the current git trees of `models/` and `mujoco/` |
+| Parity with WarpSim | `cd playground/web && npm test` (`tests/parity.mjs`) | browser physics reproduces `WarpSim` on `proposed` (`hung`/`planar`) and `hardware` (`hung`) within stored tolerances |
+| Exact resume | `cd playground/web && npm test` (`tests/resume_exact.mjs`) | continuing from any recorded step gives a bit-identical run (`qpos`, `qvel`, `hw.heat`) |
+| Smoke run & core invariants | `cd playground/web && npm test` (`tests/run_gait.mjs`, `tests/core_checks.mjs`) | `v5e` walks 5 s without falling; multi-instance isolation, `ctrlSub`, `withView` motor forces, and Watch torque reset hold |
 
-## Interfaces (for Team Viewing & Motion-Prior Iteration)
+## CLI Commands
 
-- **Record any trained RL policy:** `python playground/adapter/recordings.py mujoco/policies/<name> --speed 2.5 --seconds 8`
-- **Test an exported gait on WarpSim:** `python playground/adapter/run_on_warpsim.py <export.json> [--mode planar|pitch] [--helpers V]`
-- **Import an external recording (`forrest-playground-recording/1`):** `python playground/adapter/import_recording.py <recording.json>`
-- **Load additional gait tables (e.g. from `motion_priors/gaits/`):** `python playground/adapter/build_bundle.py --gaits-dir <dir>` (also automatically picks up `../motion_priors/gaits/*.json` when present)
-- **Save 0.1× video:** While watching a recording on the dev server, **Save 0.1× video** writes frames into `playground/captures/<id>/` (gitignored); `python playground/tools/capture_to_mp4.py playground/captures/<id>` joins them into an MP4.
+- **Build bundle:** `forrest-playground-build [--skip-reference] [--skip-recordings] [--gaits-dir DIR]`
+- **Check bundle:** `forrest-playground-check [--strict]`
+- **Record a trained RL policy:** `forrest-playground-record mujoco/policies/<name> --speed 2.5 --seconds 8`
+- **Evaluate an exported gait on WarpSim:** `forrest-playground-run <export.json> [--mode planar|pitch] [--helpers V]`
+- **Import an external recording (`forrest-playground-recording/1`):** `forrest-playground-import <recording.json>`
+- **Stitch dev-mode slow-motion capture:** `forrest-playground-video playground/captures/<id>`
 
 ## Layout
 
 | Path | Contents | Edited by |
 |---|---|---|
-| `adapter/` | Python: reads `../models/` and `../mujoco/`, writes `bundle/`, runs exported gaits on WarpSim | developers |
-| `adapter/gaits/` | Built-in reference gait JSON fixture (`v5e.json`) for smoke and parity tests | developers |
-| `bundle/` | Generated data the website loads (**gitignored**; never edit by hand) | `build_bundle.py` only |
-| `web/` | Browser app (Vite, Three.js, MuJoCo WASM, uPlot) and its Node tests | developers |
-| `tools/` | Helper scripts (`capture_to_mp4.py`) | developers |
+| `pyproject.toml` | `forrest-playground` Python package metadata, dependencies, CLI scripts, pytest/ruff config | developers |
+| `src/forrest_playground/` | Python adapter reading `forrest_mujoco.paths`, building `bundle/`, running exported gaits on WarpSim, stitching videos | developers |
+| `src/forrest_playground/gaits/` | Built-in reference gait JSON fixture (`v5e.json`) for smoke and parity tests | developers |
+| `tests/` | Python `pytest` suite for adapter modules | developers |
+| `bundle/` | Generated data the website loads (**gitignored**; never edit by hand) | `forrest-playground-build` only |
+| `web/` | Browser app (`src/core/`, `src/view/`, `src/ui/`, `src/app/`, `src/main.js`) and Node tests | developers |
 | `docs/` | Ground-truth map and architecture notes | developers |

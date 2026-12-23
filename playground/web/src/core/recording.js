@@ -1,7 +1,6 @@
-// Recorded motions (`playground/adapter/recordings.py` format): watch them exactly, replay their motor commands on
-// the playground physics, or turn one recorded stride into an editable keyframe table.
+// Recorded motions (`forrest-playground-recording/1` format): watch them kinematically,
+// replay their motor commands on playground physics, or extract one stride into a keyframe table.
 
-import { NAMES, J } from './forrest.js';
 import { gaitDefaults } from './gait.js';
 
 export class Recording {
@@ -11,7 +10,7 @@ export class Recording {
     this.duration = this.time[this.time.length - 1] - this.t0;
   }
 
-  /** index and fraction for time t (seconds since the start of the recording) */
+  /** Index and interpolation fraction for time t (seconds since the start of the recording). */
   at(t) {
     const T = this.time, tt = this.t0 + Math.min(Math.max(t, 0), this.duration);
     let lo = 0, hi = T.length - 1;
@@ -20,10 +19,10 @@ export class Recording {
     return [lo, hi, Math.min(1, Math.max(0, f))];
   }
   lerp(arr, t) { const [a, b, f] = this.at(t); return arr[a] + (arr[b] - arr[a]) * f; }
-  hold(arr, t) { return arr[this.at(t)[0]]; } // zero-order hold, as the policy's 50 Hz commands
+  hold(arr, t) { return arr[this.at(t)[0]]; }
 }
 
-/** Put the recorded pose (and finite-difference joint speeds) into the sim at time t, without stepping. */
+/** Put the recorded pose (and finite-difference speeds) into the sim at time t, without stepping. */
 export function applyRecordedState(sim, rec, t) {
   const d = sim.d, h = 0.01;
   const t1 = Math.max(0, t - h), t2 = Math.min(rec.duration, t + h), dt = t2 - t1;
@@ -44,13 +43,19 @@ export function applyRecordedState(sim, rec, t) {
       d.qvel[sim.dadr('base_ry')] = vel(rec.base.pitch);
     }
   }
+  // Watch mode does not run the motor model; clear stale torques from any previous simulation run.
+  d.qfrc_applied.fill(0);
+  sim.hw.jtau.fill(0);
+  sim.hw.want.fill(0);
+  sim.hw.lim.fill(0);
   sim.mj.mj_forward(sim.m, d);
   sim.switchTendons();
+  sim.mj.mj_forward(sim.m, d);
   sim._contacts();
   sim.measure();
 }
 
-/** Motion source with the KeyframeGait interface that feeds the recorded motor targets to the motors. */
+/** Motion source with the KeyframeGait interface that feeds recorded motor targets to the motors. */
 export class RecordingSource {
   constructor(sim, rec, { from = 0 } = {}) {
     this.sim = sim; this.rec = rec; this.from = from;
@@ -58,13 +63,12 @@ export class RecordingSource {
     this.frozen = false; this.phase = 0; this.t_prev = 0;
   }
   launch() {
-    // start from the recorded state at `from`, moving at its recorded speed
     applyRecordedState(this.sim, this.rec, this.from);
     this.start = this.sim.time;
   }
   targets(t) {
     const out = new Float64Array(8), tr = t - (this.start ?? 0) + this.from;
-    NAMES.forEach((n, i) => { const a = this.rec.targets?.[n]; out[i] = a ? this.rec.hold(a, tr) : 0; });
+    this.sim.motorNames.forEach((n, i) => { const a = this.rec.targets?.[n]; out[i] = a ? this.rec.hold(a, tr) : 0; });
     this.t_prev = t;
     return out;
   }
@@ -91,10 +95,10 @@ function leftTouchdowns(rec) {
 }
 
 /**
- * One recorded stride (left touchdown to the next, the last complete one after 2 s) as a hand-made gait table:
- * hip and winch targets sampled at `n` phases, touchdown placed at phase 0.2 like the gaits.py convention.
+ * One recorded stride (left touchdown to the next, the last complete one after 2 s) as a keyframe gait table:
+ * hip and winch targets sampled at `n` phases, touchdown placed at phase 0.2.
  */
-export function strideToGait(rec, n = 14) {
+export function strideToGait(rec, sim, n = 14) {
   const td = leftTouchdowns(rec).filter(t => t > 2);
   if (td.length < 2 || !rec.targets) return null;
   const a = td[td.length - 2], b = td[td.length - 1], T = b - a;
@@ -107,9 +111,10 @@ export function strideToGait(rec, n = 14) {
     return ks;
   };
   const vx = rec.vx ? rec.vx.slice(rec.at(a)[0], rec.at(b)[0] + 1).reduce((s, v, _, A) => s + v / A.length, 0) : 1.5;
+  const left = sim.sides[0];
   return {
-    ...gaitDefaults(), T: +T.toFixed(3), T_start: +T.toFixed(3), hip_kd_scale: 1.0, smooth: 0.01, phase0: 0,
-    hip: key(J.hip('l')), winch: key(J.winch('l')),
+    ...gaitDefaults(sim.conv), T: +T.toFixed(3), T_start: +T.toFixed(3), hip_kd_scale: 1.0, smooth: 0.01, phase0: 0,
+    hip: key(sim.roles.hip(left)), winch: key(sim.roles.winch(left)),
     launch: { vx: +vx.toFixed(2), phase0: 0.3, dz: 0.02 },
     source_note: `one stride (${T.toFixed(2)} s) of ${rec.title}, left leg; the right leg runs half a stride later`,
   };

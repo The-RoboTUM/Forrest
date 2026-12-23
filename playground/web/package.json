@@ -1,12 +1,12 @@
 {
   "name": "forrest-gait-playground",
   "version": "1.0.0",
-  "description": "Visual playground for Forrest gaits: watches, replays and prototypes motions on data from the pinned sources (no ground truth of its own)",
+  "description": "Browser workbench for inspecting Forrest models, RL policies, and keyframe gaits in MuJoCo WASM",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/parity.mjs && node tests/resume_exact.mjs && node tests/run_gait.mjs v5e 6"
+    "test": "node tests/parity.mjs && node tests/resume_exact.mjs && node tests/run_gait.mjs v5e 5 && node tests/core_checks.mjs"
   },
   "type": "module",
   "dependencies": {

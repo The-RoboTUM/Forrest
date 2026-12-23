@@ -1,22 +1,6 @@
-"""Plays a gait exported from the playground on WarpSim (CPU) and writes the result back as a playground recording,
-so the browser can show exactly what WarpSim did.
+"""Plays a gait exported from the playground on WarpSim (CPU) and writes the result back as a playground recording.
 
-    python playground/adapter/run_on_warpsim.py forrest_gait_v5e_edit.json [--seconds 8] [--mode planar|pitch] [--support]
-
-Uses `warpsim_rig.Plant` (WarpSim from `mujoco/`, hardware_v1 motors, planar or pitch assistance) and
-`gait_player.KeyframeGait`, at 100 Hz targets / 2 ms physics.
-
-- `--support` applies the exported support from above (the playground's gantry: 20 kN/m, 1800 N s/m, upward
-  only) as a vertical force on the base. Without it the run is unassisted (apart from the planar/pitch lock).
-- HYPOTHETICAL tendon changes in the export (rest length, stiffness) are applied through WarpSim's own
-  `per_world` tendon views, and the result is titled HYPOTHETICAL. Virtual pulls have no WarpSim equivalent:
-  the script stops unless `--ignore-pull` is given.
-- Manual motor overrides in the export are not replayed (only the gait tables are); they are listed.
-- `--helpers V` (pitch setup only): two SOFT, MEASURED links instead of locks.
-  Speed: F = kx (x0 + V t - x) + dx (V - vx_lp); pitch: tau = kp (lean - pitch_lp) - dp pitchrate_lp, with
-  the feedback low-passed over `--lp` s so swings inside a stride stay real and only slow drift is corrected.
-  No vertical help. Both are written into the recording ("helpers") and shown in the Rig helpers chart.
-No training, no weights; writes bundle/recordings/ and updates bundle/manifest.json incrementally.
+forrest-playground-run forrest_gait_v5e_edit.json [--seconds 8] [--mode planar|pitch] [--support]
 """
 
 from __future__ import annotations
@@ -28,22 +12,32 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gait_player import CTRL_SUB, FALL_CRITERIA, NAMES, validate_gait
-from manifest import update_manifest_files
-from recordings import sanitize_stem, write_recording
-from sources import BUNDLE, locate, repo_rel, use_imports
+from forrest_playground.gait_player import (
+    CTRL_SUB,
+    FALL_CRITERIA,
+    GANTRY_C,
+    GANTRY_K,
+    NAMES,
+    KeyframeGait,
+    apply_launch,
+    validate_gait,
+)
+from forrest_playground.manifest import update_manifest_files
+from forrest_playground.recordings import sanitize_stem, write_recording
+from forrest_playground.sources import BUNDLE, locate, repo_rel
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("export", type=Path)
     ap.add_argument("--seconds", type=float, default=8.0)
     ap.add_argument("--mode", default=None, choices=["planar", "pitch"], help="default: the export's setup")
     ap.add_argument("--support", action="store_true", help="apply the exported support from above")
     ap.add_argument("--ignore-pull", action="store_true")
     ap.add_argument("--name", default=None)
-    ap.add_argument("--helpers", type=float, default=None, metavar="V", help="soft speed/pitch helpers at speed V (pitch setup)")
+    ap.add_argument(
+        "--helpers", type=float, default=None, metavar="V", help="soft speed/pitch helpers at speed V (pitch setup)"
+    )
     ap.add_argument("--lean", type=float, default=None, help="pitch helper target (default: pitch after launch)")
     ap.add_argument("--kx", type=float, default=600.0)
     ap.add_argument("--dx", type=float, default=300.0)
@@ -53,7 +47,6 @@ def main() -> None:
     a = ap.parse_args()
     a.export = a.export.resolve()
     src = locate()
-    use_imports(src)
 
     ex = json.loads(a.export.read_text(encoding="utf-8"))
     gait = ex.get("gait", ex)
@@ -65,15 +58,18 @@ def main() -> None:
     model = meta.get("model") or src.discover_models()[0].id
     hyp = ex.get("HYPOTHETICAL_overrides") or {}
     if any(v.get("pull") for v in hyp.values()) and not a.ignore_pull:
-        sys.exit("The export uses a virtual tendon pull, which WarpSim cannot apply. Re-run with --ignore-pull to drop it.")
+        sys.exit(
+            "The export uses a virtual tendon pull, which WarpSim cannot apply. Re-run with --ignore-pull to drop it."
+        )
 
     import torch
-    from warpsim_rig import Multi, Plant, launch
 
-    p = Plant(src, nworld=1, mode=mode, ctrl_substeps=1, model=model, tendon_overrides=hyp or None)
+    from forrest_playground.warpsim_rig import Plant
+
+    p = Plant(src, mode=mode, ctrl_substeps=1, model=model, tendon_overrides=hyp or None)
     p.reset()
-    M = Multi(p, [gait])
-    launch(p, M, [gait])
+    kg = KeyframeGait(p, gait)
+    apply_launch(p.sim, p.m, kg, gait, mode)
     m, h = p.m, float(p.m.opt.timestep)
     n_steps = int(a.seconds / (h * CTRL_SUB))
     if n_steps <= 0:
@@ -101,13 +97,13 @@ def main() -> None:
     fail = None
     for _ in range(n_steps):
         t = float(p.sim.time.numpy()[0])
-        tgt, _ = M.targets(t)
+        tgt = kg.targets(t)
         p.set_targets(tgt)
         for _ in range(CTRL_SUB):
             if sup and sup.get("fraction", 0) > 0:
                 q, v = p.sim.qpos.numpy(), p.sim.qvel.numpy()
                 z_ref = p.floor_z + sup["height_above_floor_m"]
-                f = max(0.0, 20000 * (z_ref - q[0, zq]) - 1800 * v[0, zd]) * sup["fraction"]
+                f = max(0.0, GANTRY_K * (z_ref - q[0, zq]) - GANTRY_C * v[0, zd]) * sup["fraction"]
                 fa = p.sim.qfrc_applied.numpy().copy()
                 fa[0, zd] = f
                 p.sim.qfrc_applied[:] = torch.tensor(fa)
@@ -123,23 +119,23 @@ def main() -> None:
                 fa[0, ix], fa[0, ip] = hx["F"], hx["tau"]
                 p.sim.qfrc_applied[:] = torch.tensor(fa)
             p.step()
-            M.gs[0].contact(p.foot_force[0, :, 2], h)
-        hg = float(p.height()[0])
-        pt = float(p.pitch()[0])
+            kg.contact(p.foot_force[:, 2], h)
+        hg = p.height()
+        pt = p.pitch()
         if fail is None:
-            if p.hit[0] is not None:
-                fail = {"time_s": t, "why": "non-foot contact: " + p.hit[0]["geom"]}
+            if p.hit is not None:
+                fail = {"time_s": t, "why": "non-foot contact: " + p.hit["geom"]}
             elif hg < min_h:
                 fail = {"time_s": t, "why": f"height ({hg:.2f} m < {min_h:.2f} m)"}
             elif mode == "pitch" and abs(pt) > max_pitch:
                 fail = {"time_s": t, "why": f"pitch ({pt:.2f} rad > {max_pitch:.2f} rad)"}
-            elif not p.alive[0]:
+            elif not p.alive:
                 fail = {"time_s": t, "why": "nonfinite"}
         rec["time"].append(t + h * CTRL_SUB)
         rec["q"].append(p.sim.qpos.numpy()[0].astype(float))
-        rec["target"].append(np.asarray(tgt).reshape(-1, 8)[0].astype(float))
-        rec["contact"].append((p.foot_force[0, :, 2] > 10).astype(int))
-        rec["vx"].append(float(p.vx()[0]))
+        rec["target"].append(np.asarray(tgt, float).reshape(8))
+        rec["contact"].append((p.foot_force[:, 2] > 10).astype(int))
+        rec["vx"].append(p.vx())
         rec["F_speed"].append(hx["F"] if hx else 0.0)
         rec["tau_pitch"].append(hx["tau"] if hx else 0.0)
         if fail:
@@ -182,6 +178,7 @@ def main() -> None:
         provenance={
             "export": repo_rel(a.export, src.monorepo),
             "summary": summary,
+            "motor_model": "hardware_v1",
             "simulator": "WarpSim (forrest-mujoco) CPU, hardware_v1",
             "note": (f"fell at {fail['time_s']:.2f} s ({fail['why']})" if fail else f"ran {summary['seconds']:.1f} s")
             + f", {summary['distance_m']:.2f} m",
@@ -206,7 +203,7 @@ def main() -> None:
     update_manifest_files(
         BUNDLE,
         [path, BUNDLE / "recordings" / "index.json"],
-        notes={f"recordings/{path.name}": "added by run_on_warpsim.py"},
+        notes={f"recordings/{path.name}": "added by forrest-playground-run"},
     )
     print(json.dumps(summary, indent=1))
     print(f"recording: {path}")

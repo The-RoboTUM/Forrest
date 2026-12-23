@@ -2,8 +2,7 @@
 
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
-import { J, TENDONS } from '../core/forrest.js';
-import { TENDON_STYLE } from './geom.js';
+import { tendonStyle } from './geom.js';
 import { EVENT_STYLE } from '../core/events.js';
 
 const WINDOW = 6;
@@ -12,7 +11,7 @@ const CAP = 11000; // 2 ms samples: 22 s, a little more than the step history
 const SERIES = ['#5b8cff', '#ffc838', '#ff7a1a', '#c8cdd2', '#9c7bd9', '#4fb8a7'];
 
 export class Plots {
-  constructor(el, tabsEl, extra = []) {
+  constructor(el, tabsEl, tendons, extra = []) {
     this.el = el;
     this.extra = extra; // [{ title, el }] extra drawer tabs shown instead of the chart
     this.tabsEl = tabsEl;
@@ -20,18 +19,18 @@ export class Plots {
     this.events = [];
     this.active = 0;
     this.defs = [
-      { id: 'ten', title: 'Cable tension', unit: 'N', series: TENDONS.map((t, i) => ({ label: `${TENDON_STYLE[t].name} ${TENDON_STYLE[t].full}`, stroke: SERIES[i] })),
-        get: (sim, s) => TENDONS.map(t => sim.ten[`${s}_${t}`].force) },
+      { id: 'ten', title: 'Cable tension', unit: 'N', series: tendons.map((t, i) => ({ label: `${tendonStyle(t).name} ${tendonStyle(t).full}`, stroke: SERIES[i % SERIES.length] })),
+        get: (sim, s) => tendons.map(t => sim.ten[`${s}_${t}`]?.force ?? 0) },
       { id: 'mot', title: 'Motor torque', unit: 'N·m', series: [
           { label: 'hip', stroke: SERIES[0] }, { label: 'hip limit', stroke: '#5b8cff80', dash: [4, 3] },
           { label: 'winch', stroke: SERIES[1] }, { label: 'winch limit', stroke: '#ffc83880', dash: [4, 3] }],
         get: (sim, s) => {
-          const jh = J.hip(s), jw = J.winch(s);
+          const jh = sim.roles.hip(s), jw = sim.roles.winch(s);
           const th = sim.jointTorque(jh), tw = sim.jointTorque(jw);
           return [th, Math.sign(th || 1) * sim.jointLimit(jh), tw, Math.sign(tw || 1) * sim.jointLimit(jw)];
         } },
       { id: 'ang', title: 'Joint angles', unit: '°', series: ['hip', 'winch', 'knee', 'ankle', 'toe base', 'toe'].map((l, i) => ({ label: l, stroke: SERIES[i] })),
-        get: (sim, s) => ['hip', 'winch', 'knee', 'ankle', 'mtp', 'toe'].map(k => sim.q(J[k](s)) * 57.2958) },
+        get: (sim, s) => ['hip', 'winch', 'knee', 'ankle', 'mtp', 'toe'].map(k => sim.q(sim.roles[k](s)) * 57.2958) },
       { id: 'gnd', title: 'Ground and speed', unit: 'N', series: [
           { label: 'left foot', stroke: SERIES[0] }, { label: 'right foot', stroke: SERIES[1] },
           { label: 'speed (m/s)', stroke: '#f2f4f6', scale: 'v' }, { label: 'base height (m)', stroke: '#8a9199', scale: 'v' }],

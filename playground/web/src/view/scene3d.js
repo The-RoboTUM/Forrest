@@ -7,8 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
-import { SIDES, TENDONS, J as ROLE } from '../core/forrest.js';
-import { TENDON_STYLE, OTHER_STYLE, JOINT_LIST, PAL, tensionColor, rgbCss, add, scale, norm, cross, sub } from './geom.js';
+import { TENDON_STYLE, tendonStyle, OTHER_STYLE, JOINT_LIST, PAL, tensionColor, rgbCss, add, scale, norm, cross, sub } from './geom.js';
 
 const SIDE_NAME = { l: 'Left', r: 'Right' };
 const FONT = '"IBM Plex Sans", system-ui, sans-serif';
@@ -166,11 +165,11 @@ export class Scene3D {
     this._ground(sim);
     this._cad(sim, visual);
     this.links = {}; this.tlines = {}; this.tlabels = {}; this.springs = {}; this.markers = {}; this.pulleyMeshes = { l: [], r: [] };
-    for (const s of SIDES) {
+    for (const s of sim.sides) {
       this.links[s] = [this.line(PAL.bone, 5), this.line(PAL.bone, 3), this.line(PAL.drive, 3)];
       this.tlines[s] = {};
       this.tlabels[s] = {};
-      for (const t of TENDONS) {
+      for (const t of sim.tendons) {
         this.tlines[s][t] = [0, 1].map(() => ({ solid: this.line(0xffffff, 3), dash: this.line(0x7d848d, 1.5, true) }));
         this.tlabels[s][t] = this.label('tag', 'key');
       }
@@ -257,7 +256,7 @@ export class Scene3D {
   applyOpts() {
     const { cad, schematic } = this.opts;
     for (const c of this.cad || []) { c.holder.visible = cad !== 'off'; c.mesh.material = cad === 'solid' ? this.cadMats.solid : this.cadMats.ghost; }
-    for (const s of SIDES) for (const l of this.links?.[s] || []) l.visible = schematic;
+    for (const s of this.sim?.sides || []) for (const l of this.links?.[s] || []) l.visible = schematic;
     if (this.pulleyGroup) this.pulleyGroup.visible = schematic;
     if (this.torso) this.torso.visible = cad === 'off';
   }
@@ -278,7 +277,7 @@ export class Scene3D {
       m4.set(R[9 * g], R[9 * g + 1], R[9 * g + 2], 0, R[9 * g + 3], R[9 * g + 4], R[9 * g + 5], 0, R[9 * g + 6], R[9 * g + 7], R[9 * g + 8], 0, 0, 0, 0, 1);
       mesh.quaternion.setFromRotationMatrix(m4);
     }
-    for (const s of SIDES) this._leg(sim, s, F.legs[s]);
+    for (const s of sim.sides) this._leg(sim, s, F.legs[s]);
     // support rope
     const g = sim.gantry;
     if (sim.mode !== 'hung' && g.on && g.fade > 0) {
@@ -300,8 +299,8 @@ export class Scene3D {
     this.setLine(this.links[s][0], [j.hip.p, j.knee.p, j.ankle.p, j.mtp.p, j.toe.p, L.toeTip]);
     this.setLine(this.links[s][1], [j.knee.p, j.kneeb.p]);
     this.setLine(this.links[s][2], [j.hip.p, j.winch.p]);
-    for (const t of TENDONS) {
-      const T = L.tendons[t], st = TENDON_STYLE[t], slack = T.force <= 0.5;
+    for (const t of sim.tendons) {
+      const T = L.tendons[t], st = tendonStyle(t), slack = T.force <= 0.5;
       T.branches.forEach((br, bi) => {
         if (bi > 1) return;
         const pair = this.tlines[s][t][bi];
@@ -344,7 +343,7 @@ export class Scene3D {
       mk.spin.rotation.z = (jd.key === 'winch' ? -1 : 1) * J.q;
       mk.label.position.set(...J.p);
       if (jd.motor) {
-        const jname = ROLE[jd.key](s);
+        const jname = sim.roles[jd.key](s);
         const tq = sim.jointTorque(jname);
         const sat = sim.jointSaturated(jname);
         const x = Math.min(1, Math.abs(tq) / sim.jointPeak(jname));

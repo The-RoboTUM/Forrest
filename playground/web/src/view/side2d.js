@@ -1,8 +1,7 @@
 // 2D side view of one leg's cable network (like Figure 1 of the tendon notes), same colour meanings as 3D:
 // blue = motor, amber -> red = tension, dashed grey = slack. Cables are named where they are loaded.
 
-import { TENDONS, J as ROLE } from '../core/forrest.js';
-import { TENDON_STYLE, JOINT_LIST, PAL, tensionColor, rgbCss } from './geom.js';
+import { TENDON_STYLE, tendonStyle, JOINT_LIST, PAL, tensionColor, rgbCss } from './geom.js';
 
 const FONT = '"IBM Plex Sans", system-ui, sans-serif';
 
@@ -41,8 +40,8 @@ export class Side2D {
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + r * Math.cos(-q - Math.PI / 2), y + r * Math.sin(-q - Math.PI / 2)); ctx.stroke();
     }
     const names = [];
-    for (const t of TENDONS) {
-      const T = L.tendons[t], st = TENDON_STYLE[t], slack = T.force <= 0.5;
+    for (const t of sim.tendons) {
+      const T = L.tendons[t], st = tendonStyle(t), slack = T.force <= 0.5;
       T.branches.forEach((br, bi) => {
         const f = t === 'gst' && bi === 1 ? 2 * T.force : T.force;
         ctx.setLineDash(slack ? [4, 4] : []);
@@ -67,7 +66,7 @@ export class Side2D {
       const J = j[jd.key], dr = L.drivers[jd.key];
       const [x, y] = P(J.p);
       let col, rad;
-      if (jd.motor) { const x0 = Math.min(1, Math.abs(dr.parts.motor) / sim.jointPeak(ROLE[jd.key](this.leg))); col = PAL.drive; rad = 4.5 + 5 * x0; }
+      if (jd.motor) { const x0 = Math.min(1, Math.abs(dr.parts.motor) / sim.jointPeak(sim.roles[jd.key](this.leg))); col = PAL.drive; rad = 4.5 + 5 * x0; }
       else { const tendon = !!TENDON_STYLE[dr.dominant]; col = tendon ? rgbCss(tensionColor(dr.torque * 25, TENDON_STYLE[dr.dominant].scale)) : '#aab1b9'; rad = 3.5 + 4 * Math.min(1, dr.torque / 60); }
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, rad, 0, 2 * Math.PI); ctx.fill();
       ctx.strokeStyle = '#16181b'; ctx.lineWidth = 1; ctx.stroke();

@@ -1,8 +1,6 @@
 // Frame geometry for the views: joint anchors, tendon cable paths (with arcs over pulleys), pulleys,
 // GST spring, per-joint "who is moving this joint" attribution. All in MuJoCo world coordinates (z up).
 
-import { J, SIDES, TENDONS } from '../core/forrest.js';
-
 // Three colour meanings across the whole app: blue = driven by a motor (you control it),
 // amber -> red = tension (cables, spring, joints pulled by them), grey = slack / passive.
 export const PAL = {
@@ -17,6 +15,7 @@ export const TENDON_STYLE = {
   edt1: { name: 'EDT-1', full: 'toe extensor 1', role: 'couples ankle extension to the toe', scale: 1500 },
   edt2: { name: 'EDT-2', full: 'toe extensor 2', role: 'couples ankle extension to the toe tip', scale: 1500 },
 };
+export const tendonStyle = t => TENDON_STYLE[t] || { name: t.toUpperCase(), full: t, role: 'passive cable', scale: 1500 };
 export const OTHER_STYLE = {
   motor: { name: 'its motor' },
   ground: { name: 'ground / linkage' },
@@ -54,7 +53,7 @@ export class FrameGeom {
         this.pulleys.push({ g, name, r: m.geom_size[3 * g], side: name[0] });
     }
     this.jointIds = {};
-    for (const s of SIDES) for (const k of [...Object.keys(J)]) this.jointIds[`${s}_${k}`] = sim.jid(J[k](s));
+    for (const s of sim.sides) for (const k of Object.keys(sim.roles)) this.jointIds[`${s}_${k}`] = sim.jid(sim.roles[k](s));
     // dof -> per-tendon contribution needs the sparse tendon Jacobian; cache rows per logical tendon id lazily
   }
 
@@ -88,23 +87,23 @@ export class FrameGeom {
 
   /** Everything the 3D and 2D views draw for this frame. */
   frame() {
-    const sim = this.sim;
+    const sim = this.sim, J = sim.roles;
     const out = { legs: {}, base: this.basePose() };
-    for (const s of SIDES) {
+    for (const s of sim.sides) {
       const leg = { joints: {}, tendons: {}, pulleys: [], spring: null };
       for (const k of ['hip', 'winch', 'knee', 'kneeb', 'ankle', 'pulley', 'mtp', 'toe']) leg.joints[k] = { p: this.anchor(s, k), axis: this.axis(s, k), q: sim.q(J[k](s)) };
-      for (const t of TENDONS) {
+      for (const t of sim.tendons) {
         const T = sim.ten[`${s}_${t}`];
         const br = this.path(T.active);
         leg.tendons[t] = { branches: br, force: T.force, stretch: T.stretch, energy: T.energy, len: T.len };
       }
       const gst = leg.tendons.gst;
-      if (gst.branches.length && gst.branches[0].length > 1) {
+      if (gst?.branches.length && gst.branches[0].length > 1) {
         const a = gst.branches[0][0], b = gst.branches[0][1];
         const dir = norm(sub(a, b));
         leg.spring = { a, dir, stretch: Math.max(0, gst.stretch), force: gst.force, energy: gst.energy };
       }
-      const tip = gst.branches.length ? gst.branches[gst.branches.length - 1].at(-1) : leg.joints.toe.p;
+      const tip = gst?.branches.length ? gst.branches[gst.branches.length - 1].at(-1) : leg.joints.toe.p;
       leg.toeTip = tip;
       leg.pulleys = this.pulleys.filter(p => p.side === s).map(p => {
         const g = p.g, x = sim.d.geom_xpos, R = sim.d.geom_xmat;
@@ -126,13 +125,13 @@ export class FrameGeom {
    * (J_t^T * spring tension), ground / linkage constraints (qfrc_constraint) and gravity / inertia (-qfrc_bias).
    */
   drivers(s) {
-    const sim = this.sim, { m, d } = sim;
+    const sim = this.sim, { m, d } = sim, J = sim.roles;
     const res = {};
     for (const { key, motor } of JOINT_LIST) {
       const jn = J[key](s), dof = sim.dadr(jn);
       const parts = {};
       if (motor) parts.motor = d.qfrc_applied[dof];
-      for (const t of TENDONS) {
+      for (const t of sim.tendons) {
         const T = sim.ten[`${s}_${t}`];
         let jt = 0;
         const adr = m.ten_J_rowadr[T.active], nnz = m.ten_J_rownnz[T.active];

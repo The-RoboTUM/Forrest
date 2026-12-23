@@ -1,8 +1,6 @@
-"""Join a playground slow-motion capture (`playground/captures/<id>/f_*.jpg` + `meta.json`, written by the web
-app's "Save 0.1× video" through the dev server) into `playground/captures/<id>.mp4` (H.264, imageio-ffmpeg's
-bundled ffmpeg).
+"""Join a playground slow-motion capture (`playground/captures/<id>/f_*.jpg` + `meta.json`) into `<id>.mp4`.
 
-    python playground/tools/capture_to_mp4.py playground/captures/<id>
+forrest-playground-video playground/captures/<id>
 """
 
 from __future__ import annotations
@@ -18,7 +16,7 @@ from PIL import Image
 
 def main() -> None:
     if len(sys.argv) != 2:
-        sys.exit("Usage: python playground/tools/capture_to_mp4.py <captures_dir>")
+        sys.exit("Usage: forrest-playground-video <captures_dir>")
     d = Path(sys.argv[1]).resolve()
     if not d.is_dir():
         sys.exit(f"capture directory not found: {d}")
@@ -29,7 +27,6 @@ def main() -> None:
     with Image.open(frames[0]) as first:
         w, h = first.size
     w, h = w - w % 2, h - h % 2
-    # Append `.mp4` rather than `with_suffix` so folder names with dots (e.g. `2.5_m_s`) are not truncated.
     out = d.with_name(d.name + ".mp4")
     wr = imageio_ffmpeg.write_frames(
         str(out),

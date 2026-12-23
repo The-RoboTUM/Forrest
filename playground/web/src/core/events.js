@@ -1,10 +1,6 @@
 // Discrete gait events detected from the simulated state each physics step: touchdown / lift-off,
 // GST clutch engage / release, DFT release, toe snap, KFT taut / slack, motor saturation.
-// Thresholds are display choices, written next to each detector.
 
-import { J, SIDES } from './forrest.js';
-
-// headline = shown as a big flash + toast; the rest are small rings and log entries.
 export const EVENT_STYLE = {
   touchdown: { label: 'foot lands', color: '#9aa3ad' },
   liftoff: { label: 'foot lifts off', color: '#9aa3ad' },
@@ -35,9 +31,9 @@ export class Events {
 
   /** Start the detectors from the current state so a reset doesn't report phantom transitions. */
   prime() {
-    const sim = this.sim;
-    if (this.quietUntil == null || sim.time < this.quietUntil - 0.06) this.quietUntil = sim.time + 0.05; // settle after a reset
-    SIDES.forEach((s, leg) => {
+    const sim = this.sim, J = sim.roles;
+    if (this.quietUntil == null || sim.time < this.quietUntil - 0.06) this.quietUntil = sim.time + 0.05;
+    sim.sides.forEach((s, leg) => {
       const S = this.st[leg];
       S.loaded = sim.footF[leg][2] >= 10;
       S.gst = (sim.ten[`${s}_gst`]?.force ?? 0) > 30;
@@ -71,11 +67,10 @@ export class Events {
   }
 
   update() {
-    const sim = this.sim, dt = sim.dt;
+    const sim = this.sim, dt = sim.dt, J = sim.roles;
     if (sim.time < (this.quietUntil ?? 0)) { this.prime(); return; }
-    SIDES.forEach((s, leg) => {
+    sim.sides.forEach((s, leg) => {
       const S = this.st[leg];
-      // touchdown / lift-off: 10 N on, 4 N off, 10 ms debounce
       const fz = sim.footF[leg][2];
       const want = S.loaded ? fz > 4 : fz >= 10;
       S.count = want !== S.loaded ? S.count + 1 : 0;
@@ -84,18 +79,15 @@ export class Events {
         const p = this.anchor(J.toe(s));
         this._emit(want ? 'touchdown' : 'liftoff', s, [Number.isFinite(sim.footX[leg]) ? sim.footX[leg] : p[0], p[1], sim.floorZ], fz);
       }
-      // GST clutch: carries > 30 N = engaged, < 3 N = released
       const gst = sim.ten[`${s}_gst`]?.force ?? 0;
       if (!S.gst && gst > 30) { S.gst = true; this._emit('gst_engage', s, this.anchor(J.pulley(s)), gst); }
       else if (S.gst && gst < 3) { S.gst = false; this._emit('gst_release', s, this.anchor(J.pulley(s)), gst); }
-      // DFT: charged above 60 N, released when it drops below 3 N (reports the peak it held)
       const dft = sim.ten[`${s}_dft`]?.force ?? 0;
       if (dft > 60) { S.dft = true; S.dftPeak = Math.max(S.dftPeak, dft); }
       else if (S.dft && dft < 3) {
         this._emit('dft_release', s, this.anchor(J.mtp(s)), S.dftPeak, ` (held ${S.dftPeak.toFixed(0)} N)`);
         S.dft = false; S.dftPeak = 0;
       }
-      // toe snap: j6 flexing faster than 15 rad/s (re-armed below 5 rad/s); reports the peak speed
       const w6 = sim.qd(J.toe(s));
       if (!S.snap && w6 > 15) { S.snap = true; S.snapPeak = w6; S.snapPos = this.anchor(J.toe(s)); S.snapT = sim.time; }
       else if (S.snap) {
@@ -111,12 +103,10 @@ export class Events {
           S.snapT = null; S.snapPos = null;
         }
       }
-      // KFT: winch actually pulling (> 20 N) / slack (< 2 N)
       const kft = sim.ten[`${s}_kft`]?.force ?? 0;
       if (!S.kft && kft > 20) { S.kft = true; this._emit('kft_taut', s, this.anchor(J.knee(s)), kft); }
       else if (S.kft && kft < 2) { S.kft = false; this._emit('kft_slack', s, this.anchor(J.knee(s)), kft); }
     });
-    // motor saturation: asked torque above the envelope by > 1 N m for 20 ms (throttled to 1 per 0.5 s per motor)
     const hw = sim.hw;
     for (let i = 0; i < hw.motors.length; i++) {
       const over = Math.abs(hw.want[i]) > hw.lim[i] + 1;
@@ -129,7 +119,7 @@ export class Events {
           const unit = hw.units.find(u => u[3] === i || u[4] === i);
           if (!unit) continue;
           const jn = hw.joints[unit[1]];
-          this._emit('saturation', jn[0], this.anchor(jn), hw.lim[i], `: ${hw.motors[i].name} (${motorLabel(jn, unit, i)})`);
+          this._emit('saturation', jn[0], this.anchor(jn), hw.lim[i], `: ${hw.motors[i].name} (${motorLabel(sim, jn, unit, i)})`);
         }
       }
     }
@@ -138,7 +128,7 @@ export class Events {
   take() { const f = this.fresh; this.fresh = []; return f; }
 }
 
-function motorLabel(jn, unit, i) {
-  if (unit[0] === 0) return SIDES.some(s => J.winch(s) === jn) ? 'winch' : 'hip roll';
+function motorLabel(sim, jn, unit, i) {
+  if (unit[0] === 0) return sim.sides.some(s => sim.roles.winch(s) === jn) ? 'winch' : 'hip roll';
   return i === unit[3] ? 'diff. motor A' : 'diff. motor B';
 }

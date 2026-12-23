@@ -1,26 +1,9 @@
-"""Shared recording format for the playground (bundle/recordings/*.json + index.json) and live policy recorder.
+"""Shared recording format (`bundle/recordings/*.json` + `index.json`) and deterministic RL policy recorder.
 
-A recording is a motion the playground can WATCH (exact replay of the recorded state) or REPLAY (feed its
-motor targets into the playground physics). Joints are stored by MuJoCo joint name, so recordings made on
-the free-body model and on the planar model load into any playground setup.
-
-    {"format": "forrest-playground-recording/1", "title", "kind", "provenance": {...},
-     "dt": s, "time": [...], "base": {"x": [...], "z": [...], "pitch": [...]},   # z = height above floor
-     "joints": {name: [...rad...]}, "targets": {name: [...rad...]} (the 8 motors, optional),
-     "contact": [[left, right], ...] (0/1, optional), "vx": [...] (optional),
-     "helpers": {"speed_force_N": [...], "pitch_torque_Nm": [...], "body_weight_N": float, "settings": {...}} (optional)}
-
-CLI usage (record any trained policy from `policies/` or `mujoco/policies/` into `bundle/recordings/`):
-
-    python playground/adapter/recordings.py mujoco/policies/robust_v1 --speed 2.5 --seconds 8
+forrest-playground-record mujoco/policies/robust_v1 --speed 2.5 --seconds 8
 """
 
 from __future__ import annotations
-
-import sys as _sys
-from pathlib import Path as _Path
-
-_sys.path.insert(0, str(_Path(__file__).resolve().parent))  # adapter modules, also under python -I
 
 import argparse
 import json
@@ -29,8 +12,10 @@ import re
 from pathlib import Path
 
 import numpy as np
-from gait_player import NAMES
-from sources import BUNDLE, DEFAULT_ROLLOUTS, Sources, locate, repo_rel, use_imports
+
+from forrest_playground.gait_player import NAMES
+from forrest_playground.model_export import actuator_ids_for_joints
+from forrest_playground.sources import BUNDLE, DEFAULT_ROLLOUTS, Sources, locate, repo_rel
 
 FORMAT = "forrest-playground-recording/1"
 INDEX_FORMAT = "forrest-playground-recording-index/1"
@@ -54,6 +39,8 @@ def sanitize_stem(name: str) -> str:
 
 def validate_recording(rec: dict, label: str = "recording") -> None:
     """Validate required fields and matching frame lengths for `forrest-playground-recording/1`."""
+    if not isinstance(rec, dict):
+        raise TypeError(f"{label}: expected dict, got {type(rec).__name__}")
     if rec.get("format") != FORMAT:
         raise ValueError(f"{label}: expected format {FORMAT!r}, got {rec.get('format')!r}")
     for key in ("title", "kind", "time", "base", "joints"):
@@ -70,7 +57,7 @@ def validate_recording(rec: dict, label: str = "recording") -> None:
         if len(base[k]) != n:
             raise ValueError(f"{label}: base.{k} length {len(base[k])} != time length {n}")
     if not isinstance(rec["joints"], dict):
-        raise ValueError(f"{label}: 'joints' must be a dict")
+        raise TypeError(f"{label}: 'joints' must be a dict")
     for jn, vals in rec["joints"].items():
         if len(vals) != n:
             raise ValueError(f"{label}: joints[{jn!r}] length {len(vals)} != time length {n}")
@@ -114,10 +101,11 @@ def write_recording(
     if vx is not None:
         rec["vx"] = _round_list(vx, 3)
     if helpers:
-        # rig helpers (run_on_warpsim.py --helpers): soft speed / pitch links whose force the gait should not need
-        rec["helpers"] = {k: (_round_list(v, 2) if isinstance(v, (list, np.ndarray)) else v) for k, v in helpers.items()}
+        rec["helpers"] = {
+            k: (_round_list(v, 2) if isinstance(v, (list, np.ndarray)) else v) for k, v in helpers.items()
+        }
     path = out_dir / f"{stem}.json"
-    path.write_text(json.dumps(rec, separators=(",", ":")))
+    path.write_text(json.dumps(rec, separators=(",", ":")), encoding="utf-8")
     index_add(stem, rec, bundle_dir=bundle_dir)
     return path
 
@@ -126,10 +114,15 @@ def index_add(stem: str, rec: dict, *, bundle_dir: Path = BUNDLE) -> Path:
     out_dir = bundle_dir / "recordings"
     out_dir.mkdir(parents=True, exist_ok=True)
     idx_path = out_dir / "index.json"
-    idx = json.loads(idx_path.read_text()) if idx_path.exists() else {"format": INDEX_FORMAT, "recordings": []}
+    idx = (
+        json.loads(idx_path.read_text(encoding="utf-8"))
+        if idx_path.exists()
+        else {"format": INDEX_FORMAT, "recordings": []}
+    )
     idx["format"] = INDEX_FORMAT
     idx["recordings"] = [r for r in idx["recordings"] if r["file"] != f"{stem}.json"]
     t = rec["time"]
+    prov = rec.get("provenance") or {}
     idx["recordings"].append(
         {
             "file": f"{stem}.json",
@@ -137,15 +130,13 @@ def index_add(stem: str, rec: dict, *, bundle_dir: Path = BUNDLE) -> Path:
             "kind": rec["kind"],
             "seconds": t[-1] - t[0] if t else 0,
             "has_targets": "targets" in rec,
-            "note": rec.get("provenance", {}).get("note", ""),
+            "motor_model": prov.get("motor_model"),
+            "note": prov.get("note", ""),
         }
     )
     idx["recordings"].sort(key=lambda r: (r["kind"], r["title"]))
-    idx_path.write_text(json.dumps(idx, indent=1))
+    idx_path.write_text(json.dumps(idx, indent=1), encoding="utf-8")
     return idx_path
-
-
-# ---------------------------------------------------------------- live policy rollouts from policies/ or mujoco/policies/
 
 
 def record_policy(
@@ -158,9 +149,8 @@ def record_policy(
     src: Sources | None = None,
 ) -> Path | None:
     """Roll out a trained policy deterministically on CPU ForrestEnv and save a playground recording."""
-    import torch
-
     import mujoco
+    import torch
     from forrest_mujoco.rl.checkpoint import find_checkpoint, load_actor, load_env_cfg
     from forrest_mujoco.rl.env import ForrestEnv, _yaw
 
@@ -169,7 +159,7 @@ def record_policy(
     cfg, _ = load_env_cfg(run_dir)
     cfg.num_envs, cfg.obs_noise, cfg.curriculum = 1, False, False
     cfg.base_com_range = (0.0, 0.0, 0.0)
-    cfg.sim2real_spread = 0.0  # expected robot: means of sim2real distributions
+    cfg.sim2real_spread = 0.0
     cfg.lin_vel_x, cfg.lin_vel_y, cfg.rel_standing_envs = (speed, speed), (0.0, 0.0), 0.0
     cfg.episode_length_s = max(cfg.episode_length_s, seconds + 1.0)
 
@@ -183,21 +173,14 @@ def record_policy(
     env.obs = env._observations()
 
     m = env.sim.mjm
-    ctrl_ids = [
-        next(
-            a
-            for a in range(m.nu)
-            if m.actuator_trntype[a] == mujoco.mjtTrn.mjTRN_JOINT and m.actuator_trnid[a, 0] == m.joint(n).id
-        )
-        for n in NAMES
-    ]
+    ctrl_ids = actuator_ids_for_joints(m, NAMES)
     obs0 = env.get_observations()["policy"]
     net = load_actor(ckpt, obs0.shape[-1], len(env.act_ids)).to("cpu")
 
     obs = env.get_observations()
     times, qs, tgts, contacts, speeds = [], [], [], [], []
     terminated = False
-    steps = int(round(seconds / env.dt))
+    steps = round(seconds / env.dt)
     with torch.inference_mode():
         for k in range(steps):
             action = net(obs["policy"])
@@ -224,7 +207,6 @@ def record_policy(
     t_arr = np.asarray(times, float)
     vx_arr = np.asarray(speeds, float)
 
-    # Forward distance along the robot's heading (policies can drift in yaw; the playground side view is 2D)
     yaw_arr = np.arctan2(
         2 * (q_arr[:, 3] * q_arr[:, 6] + q_arr[:, 4] * q_arr[:, 5]),
         1 - 2 * (q_arr[:, 5] ** 2 + q_arr[:, 6] ** 2),
@@ -233,15 +215,11 @@ def record_policy(
     along = np.cumsum(dxy[:, 0] * np.cos(yaw_arr) + dxy[:, 1] * np.sin(yaw_arr))
 
     jnames = [m.joint(j).name for j in range(m.njnt)]
-    joints = {n: q_arr[:, m.jnt_qposadr[j]] for j, n in enumerate(jnames) if m.jnt_type[j] != mujoco.mjtJoint.mjJNT_FREE}
+    joints = {
+        n: q_arr[:, m.jnt_qposadr[j]] for j, n in enumerate(jnames) if m.jnt_type[j] != mujoco.mjtJoint.mjJNT_FREE
+    }
     motor = getattr(cfg, "motor_model", "isaac")
-    manifest_path = run_dir / "params" / "manifest.json"
     pol_name = run_dir.name
-    if manifest_path.is_file():
-        try:
-            pol_name = json.loads(manifest_path.read_text(encoding="utf-8")).get("name") or pol_name
-        except (OSError, json.JSONDecodeError):
-            pass
     rec_stem = stem or f"{pol_name}_v{speed:g}_{motor}"
     after2 = vx_arr[t_arr >= 2.0]
     mean_v = float(np.mean(after2)) if len(after2) else float(np.mean(vx_arr))
@@ -284,17 +262,17 @@ def export_rollouts(
     *,
     bundle_dir: Path = BUNDLE,
 ) -> None:
-    """Roll out committed monorepo policies (`policies/*` or `mujoco/policies/*`) into `bundle/recordings/`."""
+    """Roll out committed monorepo policies into `bundle/recordings/`."""
     for pol_name, speed, seconds in specs:
         pdir = src.find_policy(pol_name)
         if pdir is None:
-            print(f"skip {pol_name}: not found in {src.policy_dirs}")
+            print(f"skip {pol_name}: not found in {src.policies}")
             continue
         record_policy(pdir, speed=speed, seconds=seconds, bundle_dir=bundle_dir, src=src)
 
 
 def main() -> None:
-    from manifest import update_manifest_files
+    from forrest_playground.manifest import update_manifest_files
 
     ap = argparse.ArgumentParser(description="Record a trained Forrest policy into bundle/recordings/.")
     ap.add_argument("policy", type=Path, help="policy folder (e.g. mujoco/policies/robust_v1) or checkpoint file")
@@ -304,7 +282,6 @@ def main() -> None:
     args = ap.parse_args()
 
     src = locate()
-    use_imports(src)
     path = record_policy(args.policy.resolve(), speed=args.speed, seconds=args.seconds, stem=args.name, src=src)
     if path is not None:
         update_manifest_files(

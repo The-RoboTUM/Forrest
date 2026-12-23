@@ -1,15 +1,8 @@
-"""Bundle manifest: what the bundle was built from, and a hash of every file in it.
+"""Bundle manifest: upstream git tree hashes, package versions, and SHA-256 of every file in `bundle/`.
 
-bundle/manifest.json
-    schema           "forrest-playground-bundle/1"
-    built_at         UTC time of the build
-    builder          monorepo commit and whether playground/ had uncommitted changes
-    sources          monorepo commit and whether upstream folders had uncommitted changes
-    environment      Python package versions used to read the sources
-    files            {relative path: sha256}
-
-`python playground/adapter/check_bundle.py` recomputes the hashes and compares `sources` with the current
-monorepo HEAD commit, so a stale, hand-edited, or partially rebuilt bundle is caught.
+`forrest-playground-check` recomputes the file hashes and compares `sources.trees` against the current
+git trees of `models/` and `mujoco/`, so unrelated commits elsewhere in the monorepo never invalidate
+the bundle while any upstream robot/physics change is caught immediately.
 """
 
 from __future__ import annotations
@@ -21,9 +14,9 @@ import sys
 from importlib import metadata
 from pathlib import Path
 
-from sources import REPO, Sources, describe, git
+from forrest_playground.sources import REPO, Sources, describe, git
 
-SCHEMA = "forrest-playground-bundle/1"
+SCHEMA = "forrest-playground-bundle/2"
 PACKAGES = ("mujoco", "mujoco-warp", "warp-lang", "numpy", "torch")
 
 
@@ -31,8 +24,8 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def file_hashes(bundle: Path) -> dict:
-    out = {}
+def file_hashes(bundle: Path) -> dict[str, str]:
+    out: dict[str, str] = {}
     for p in sorted(bundle.rglob("*")):
         if not p.is_file() or p.name == "manifest.json":
             continue
@@ -43,16 +36,16 @@ def file_hashes(bundle: Path) -> dict:
     return out
 
 
-def stamp(bundle: Path, src: Sources, notes: dict | None = None) -> dict:
-    """Write a fresh `manifest.json` for a full `build_bundle.py` build."""
+def stamp(bundle: Path, src: Sources, notes: dict[str, str] | None = None) -> dict:
+    """Write a fresh `manifest.json` for a full `forrest-playground-build` build."""
     try:
         builder = {
-            "commit": git(REPO, "rev-parse", "HEAD"),
-            "dirty": bool(git(REPO, "status", "--porcelain", "--", "playground/adapter", "playground/web")),
+            "tree": git(REPO, "rev-parse", "HEAD:playground/src"),
+            "dirty": bool(git(REPO, "status", "--porcelain", "--", "playground/src")),
         }
-    except Exception:  # noqa: BLE001 - a fresh checkout without commits
-        builder = {"commit": None, "dirty": True}
-    env = {}
+    except Exception:  # noqa: BLE001 - fresh checkout without commits
+        builder = {"tree": None, "dirty": True}
+    env: dict[str, str | None] = {}
     for pkg in PACKAGES:
         try:
             env[pkg] = metadata.version(pkg)
@@ -67,16 +60,16 @@ def stamp(bundle: Path, src: Sources, notes: dict | None = None) -> dict:
         "notes": notes or {},
         "files": file_hashes(bundle),
     }
-    (bundle / "manifest.json").write_text(json.dumps(m, indent=1))
+    (bundle / "manifest.json").write_text(json.dumps(m, indent=1), encoding="utf-8")
     return m
 
 
 def update_manifest_files(bundle: Path, paths: list[Path], notes: dict[str, str] | None = None) -> dict:
     """Incrementally update hashes for newly added/updated recording files without overwriting the
-    original build's `sources` commit or `built_at` (so adding a recording never masks a stale bundle)."""
+    original build's `sources` trees or `built_at`."""
     mpath = bundle / "manifest.json"
     if not mpath.is_file():
-        sys.exit("bundle/manifest.json missing: run `python playground/adapter/build_bundle.py` first.")
+        sys.exit("bundle/manifest.json missing: run `forrest-playground-build` first.")
     m = json.loads(mpath.read_text(encoding="utf-8"))
     files = dict(m.get("files") or {})
     for p in paths:
@@ -85,5 +78,5 @@ def update_manifest_files(bundle: Path, paths: list[Path], notes: dict[str, str]
     m["files"] = dict(sorted(files.items()))
     if notes:
         m["notes"] = {**(m.get("notes") or {}), **notes}
-    mpath.write_text(json.dumps(m, indent=1))
+    mpath.write_text(json.dumps(m, indent=1), encoding="utf-8")
     return m

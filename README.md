@@ -97,7 +97,7 @@ The Repo consists of six folders that are structured like this:
 
 ### playground/
 - Browser-based MuJoCo WASM tool to inspect the robot, replay policies from `mujoco/policies/`, and prototype/edit keyframe gaits
-- Reads all robot ground truth directly from `models/` and `mujoco/` via `playground/adapter/build_bundle.py` (`playground/bundle/` is generated locally and gitignored)
+- Reads all robot parameters directly from `models/` and `mujoco/` via `forrest-playground-build` (`playground/bundle/` is generated locally and gitignored)
 - See [playground/README.md](playground/README.md) for setup and tests
 - Owner: Playground / Website owner
 
