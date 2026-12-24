@@ -43,6 +43,24 @@ def test_validate_gait_accepts_valid_and_rejects_bad():
         validate_gait(_sample_gait(T=0.0))
     with pytest.raises(ValueError, match="at least 2"):
         validate_gait(_sample_gait(hip=[[0.0, 0.1]]))
+    with pytest.raises(ValueError, match="sorted ascending"):
+        validate_gait(_sample_gait(hip=[[0.5, 0.1], [0.2, 0.2]]))
+    with pytest.raises(ValueError, match="T_start"):
+        validate_gait(_sample_gait(T_start=-1.0))
+
+
+def test_minimal_gait_without_T_start_defaults_to_T():
+    minimal = {
+        "T": 0.8,
+        "hip": [[0.0, 0.2], [0.5, -0.2]],
+        "winch": [[0.0, 0.5], [0.5, -1.0]],
+    }
+    validate_gait(minimal)
+    kg = KeyframeGait(_FakePlant(), minimal)
+    assert kg.period(0.0) == pytest.approx(0.8)
+    assert kg.period(0.4) == pytest.approx(0.8)
+    out = kg.targets(0.4)
+    assert out.shape == (8,) and np.isfinite(out).all()
 
 
 def test_curve_is_periodic_and_smooth():

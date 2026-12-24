@@ -7,12 +7,19 @@ import json
 from forrest_playground import check_bundle as cb
 from forrest_playground.check_bundle import check_bundle
 from forrest_playground.manifest import SCHEMA, stamp
-from forrest_playground.sources import REPO, locate
+from forrest_playground.sources import GAITS_DIR, REPO, Sources
 
 
 def test_stamp_and_check_bundle(tmp_path, monkeypatch):
     (tmp_path / "robot.json").write_text('{"ok": true}', encoding="utf-8")
-    src = locate()
+    src = Sources(
+        monorepo=REPO,
+        models_dir=REPO / "models",
+        meshes=tmp_path,
+        sim=REPO / "mujoco",
+        policies=REPO / "mujoco" / "policies",
+        gaits=GAITS_DIR,
+    )
     m0 = stamp(tmp_path, src)
     assert m0["schema"] == SCHEMA
     assert "models" in m0["sources"]["trees"]
@@ -50,3 +57,11 @@ def test_stamp_and_check_bundle(tmp_path, monkeypatch):
     errors, notes, _ = check_bundle(tmp_path, REPO, strict=True)
     assert errors == []
     assert any("playground/src/" in n for n in notes)
+
+    # Partial builds are flagged as errors under --strict
+    stamp(tmp_path, src, notes={"partial_build": "skipped: reference"})
+    errors_p, notes_p, _ = check_bundle(tmp_path, REPO, strict=False)
+    assert errors_p == []
+    assert any("partial bundle build" in n for n in notes_p)
+    errors_ps, _, _ = check_bundle(tmp_path, REPO, strict=True)
+    assert any("partial bundle build" in e for e in errors_ps)

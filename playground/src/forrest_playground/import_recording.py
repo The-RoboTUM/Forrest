@@ -38,7 +38,7 @@ def main() -> None:
         stem = sanitize_stem(f.stem)
         dest = USER_RECORDINGS / f"{stem}.json"
         rec["provenance"] = {
-            **rec.get("provenance", {}),
+            **(rec.get("provenance") or {}),
             "source_file": repo_rel(f, src.monorepo),
             "source_commit": _commit(f),
             "monorepo_commit": monorepo_head,

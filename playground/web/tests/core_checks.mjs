@@ -51,10 +51,14 @@ applyRecordedState(simA, rec, 0.01);
 assert.equal(Math.max(...simA.hw.jtau.map(Math.abs)), 0, 'applyRecordedState must zero hw.jtau');
 assert.equal(Math.max(...Array.from(simA.d.qfrc_applied, Math.abs)), 0, 'applyRecordedState must zero qfrc_applied');
 
-// 4. KeyframeGait phase0 consistency (including launch) & jointRange()
+// 4. KeyframeGait phase0 consistency, missing T_start default, unsorted keys, & jointRange()
 const kg = new KeyframeGait(simA, { ...g, phase0: 0.25 });
 assert.ok(Math.abs(kg.legPhase(0) - 0.25) < 1e-12);
 assert.ok(Math.abs(kg.legPhase(1) - 0.75) < 1e-12);
+const kgMin = new KeyframeGait(simA, { T: 0.8, hip: [[0.5, -0.2], [0.0, 0.2]], winch: [[0.5, -1.0], [0.0, 0.5]] });
+assert.equal(kgMin.period(0), 0.8);
+assert.equal(kgMin.period(0.4), 0.8);
+assert.ok(Array.from(kgMin.targets(0.4)).every(Number.isFinite), 'minimal gait without T_start must produce finite targets');
 const [lo, hi] = simA.jointRange(simA.roles.ankle('l'));
 assert.ok(lo < hi && Number.isFinite(lo) && Number.isFinite(hi));
 

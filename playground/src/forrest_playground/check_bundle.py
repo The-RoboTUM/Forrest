@@ -52,6 +52,10 @@ def check_bundle(
     if upstream_dirty(repo):
         msg = f"uncommitted changes currently present in upstream folders ({', '.join(UPSTREAM_DIRS)})"
         (errors if strict else notes).append(msg)
+    partial = (m.get("notes") or {}).get("partial_build")
+    if partial:
+        msg = f"partial bundle build ({partial}); rebuild without --skip-* flags for full verification"
+        (errors if strict else notes).append(msg)
     built_builder = (m.get("builder") or {}).get("tree")
     cur_builder = builder_state(repo).get("tree")
     if built_builder and cur_builder and built_builder != cur_builder:

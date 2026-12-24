@@ -12,7 +12,6 @@ authors = [{ name = "RoboTUM Humanoid / Locomotion Cluster" }]
 dependencies = [
     "forrest-mujoco",  # ../mujoco; install alongside tendons and mujoco
     "numpy",
-    "pyyaml",
 ]
 
 [project.optional-dependencies]

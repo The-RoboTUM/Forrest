@@ -55,10 +55,11 @@ Rules:
 
 ## Fidelity
 
-Agreement with WarpSim (`tests/parity.mjs`, gait `v5e`): hanging 3 s, joints within 1.5°, bistable toe within
-4.8°, tendon lengths within 2.6 mm, tendon-switch state 99.8 % equal (checked on both `proposed` and `hardware`);
-planar ground 0.5 s, joints within 1.6°, toe 8.6°, tendons 5.5 mm, switch 99.7 %. The residual comes from float32
-WarpSim vs float64 WASM.
+Agreement with upstream `WarpSim` (`tests/parity.mjs`, gait `v5e`):
+- `proposed` hanging 3 s: joints 1.49°, bistable toe 4.81°, tendons 2.59 mm, switch 99.8 %.
+- `hardware` hanging 3 s: joints 2.86°, bistable toe 5.47°, tendons 5.05 mm, switch 99.6 %.
+- `proposed` planar ground 0.5 s: joints 1.62°, toe 8.61°, tendons 5.51 mm, base position < 1.5 mm, switch 99.7 %.
+The residual comes from float32 WarpSim vs float64 WASM.
 
 ## Publishing
 

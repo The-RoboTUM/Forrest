@@ -31,7 +31,7 @@ export function buildLabTab(ctx) {
     grid.appendChild(tn);
     for (const [f, step, val, min, label] of [
       ['restDelta', '1', '0', null, `${st.name} length change`],
-      ['kScale', '0.1', '1', null, `${st.name} stiffness factor`],
+      ['kScale', '0.1', '1', '0', `${st.name} stiffness factor`],
       ['pull', '50', '0', '0', `${st.name} extra pull`],
     ]) {
       const inp = document.createElement('input');

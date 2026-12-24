@@ -14,12 +14,28 @@ const MAX_CAPTURE_BYTES = 10 * 1024 * 1024;
 const userRecordings = () => {
   const serve = (req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') { next(); return; }
-    const rel = decodeURIComponent((req.url || '/').split('?')[0]).replace(/^\/+/, '');
+    let rel;
+    try {
+      rel = decodeURIComponent((req.url || '/').split('?')[0]).replace(/^\/+/, '');
+    } catch {
+      res.statusCode = 400; res.end('malformed path'); return;
+    }
     if (!rel || rel.includes('/') || rel.includes('\\')) { res.statusCode = 404; res.end(); return; }
-    const file = path.resolve(USER_RECORDINGS, rel);
-    if (!file.startsWith(USER_RECORDINGS + path.sep) || !fs.existsSync(file)) { res.statusCode = 404; res.end(); return; }
+    let rootReal, fileReal, stat;
+    try {
+      rootReal = fs.realpathSync(USER_RECORDINGS);
+      fileReal = fs.realpathSync(path.resolve(USER_RECORDINGS, rel));
+      stat = fs.statSync(fileReal);
+    } catch {
+      res.statusCode = 404; res.end(); return;
+    }
+    if (!fileReal.startsWith(rootReal + path.sep) || !stat.isFile()) { res.statusCode = 404; res.end(); return; }
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    fs.createReadStream(file).pipe(res);
+    res.setHeader('Content-Length', String(stat.size));
+    if (req.method === 'HEAD') { res.end(); return; }
+    const stream = fs.createReadStream(fileReal);
+    stream.on('error', () => { if (!res.headersSent) res.statusCode = 500; res.end(); });
+    stream.pipe(res);
   };
   return {
     name: 'forrest-user-recordings',

@@ -20,6 +20,7 @@ export function buildGaitTab(ctx) {
     b.setAttribute('aria-pressed', String(b.dataset.src === app.source));
     b.onclick = () => {
       if (app.source === b.dataset.src) return;
+      ctx.unfreeze();
       if (app.runMode === 'watch') ctx.stopWatch({ rebuildGait: false });
       if (app.runMode === 'gait' || app.runMode === 'replay') ctx.stopGait();
       app.source = b.dataset.src;
@@ -105,10 +106,18 @@ export function buildGaitTab(ctx) {
     try {
       const j = JSON.parse(await f.text());
       const raw = j && typeof j === 'object' ? (j.gait || j) : null;
-      if (!raw || typeof raw.T !== 'number' || !(raw.T > 0) || !Array.isArray(raw.hip) || raw.hip.length < 2 || !Array.isArray(raw.winch) || raw.winch.length < 2) {
+      if (!raw || typeof raw.T !== 'number' || !Number.isFinite(raw.T) || !(raw.T > 0) || !Array.isArray(raw.hip) || raw.hip.length < 2 || !Array.isArray(raw.winch) || raw.winch.length < 2) {
         throw new Error('missing positive T, hip, or winch keyframes');
       }
-      app.gait = { ...gaitDefaults(app.sim.conv), ...raw };
+      const cleanKeys = (pts, name) => pts.map(pt => {
+        if (!Array.isArray(pt) || pt.length !== 2 || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) {
+          throw new Error(`invalid keyframe point in ${name}`);
+        }
+        return [Number(pt[0]), Number(pt[1])];
+      }).sort((a, b) => a[0] - b[0]);
+      const normalized = { ...gaitDefaults(app.sim.conv), ...raw, hip: cleanKeys(raw.hip, 'hip'), winch: cleanKeys(raw.winch, 'winch') };
+      if (!(Number.isFinite(normalized.T_start) && normalized.T_start > 0)) normalized.T_start = normalized.T;
+      app.gait = normalized;
       app.gaitName = f.name.replace(/\.json$/, '');
       app.shape = defaultShape();
       app.launchOn = !!app.gait.launch;
@@ -169,7 +178,7 @@ function buildRecordingPanel(ctx, box) {
     recWarn.textContent = msgs.join(' ');
   };
   showNote();
-  sel.onchange = e => { app.recFile = e.target.value; showNote(); if (app.runMode === 'watch') ctx.startWatch(); };
+  sel.onchange = e => { app.recFile = e.target.value; showNote(); showFrom(); if (app.runMode === 'watch') ctx.startWatch(); };
 
   const watching = app.runMode === 'watch';
   box.appendChild(el('<h3>Watch it</h3>'));
@@ -195,7 +204,9 @@ function buildRecordingPanel(ctx, box) {
   const from = el(`<div class="sl" style="grid-template-columns:auto 1fr 74px"><label>Start at</label><input type="range" min="0" max="1" step="0.01" value="${app.repFrom ?? 0.3}" aria-label="Replay start"><span class="v"></span></div>`);
   box.appendChild(from);
   const fromIn = from.querySelector('input'), fromV = from.querySelector('.v');
-  const showFrom = async () => { const rec = await ctx.getRecording(app.recFile); fromV.textContent = `${(+fromIn.value * rec.duration).toFixed(1)} s`; };
+  async function showFrom() {
+    try { const rec = await ctx.getRecording(app.recFile); fromV.textContent = `${(+fromIn.value * rec.duration).toFixed(1)} s`; } catch { fromV.textContent = '—'; }
+  }
   showFrom();
   fromIn.oninput = () => { app.repFrom = +fromIn.value; showFrom(); };
 
@@ -223,6 +234,7 @@ function buildRecordingPanel(ctx, box) {
     const rec = await ctx.getRecording(app.recFile);
     const g = strideToGait(rec, app.sim);
     if (!g) { ctx.toastText('Not enough complete strides with foot contact in this recording.'); return; }
+    ctx.unfreeze();
     if (app.runMode === 'watch') ctx.stopWatch({ rebuildGait: false });
     if (app.runMode === 'gait' || app.runMode === 'replay') ctx.stopGait();
     app.gait = { ...gaitDefaults(app.sim.conv), ...g };
@@ -277,5 +289,5 @@ export function pyDict(ctx, g) {
   if (g.launch) parts.push(`launch=${toPy(g.launch)}`);
   if (g.gate) parts.push(`gate=${toPy(g.gate, { tuples: true })}`);
   const hyp = app.sim.hypothetical ? `  # HYPOTHETICAL tendon overrides were active: ${JSON.stringify(app.sim.overrides)}` : '';
-  return `"playground_${app.gaitName}": dict(${parts.join(', ')}),${hyp}`;
+  return `${toPy(`playground_${app.gaitName}`)}: dict(${parts.join(', ')}),${hyp}`;
 }

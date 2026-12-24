@@ -406,7 +406,11 @@ def main() -> None:
                         src, tables[REFERENCE_GAIT], REFERENCE_GAIT, mode, seconds, model_name=m_id, bundle_dir=staging
                     )
 
-        m = stamp(staging, src)
+        notes = {}
+        skipped = [name for name, flag in (("recordings", a.skip_recordings), ("reference", a.skip_reference)) if flag]
+        if skipped:
+            notes["partial_build"] = f"skipped: {', '.join(skipped)}"
+        m = stamp(staging, src, notes=notes)
         _sync_staging_to_bundle(staging, BUNDLE)
         trees = ", ".join(f"{k}:{str(v)[:7]}" for k, v in (m["sources"].get("trees") or {}).items())
         print(f"manifest: {len(m['files'])} files ({trees})")

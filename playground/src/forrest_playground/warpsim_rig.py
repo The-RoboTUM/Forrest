@@ -123,6 +123,7 @@ class Plant:
         s.qpos[:] = q
         s.qvel[:] = qd
         s.qacc_warmstart.zero_()
+        s.qfrc_applied.zero_()
         s.time.zero_()
         ctrl = torch.zeros(1, m.nu)
         ctrl[0, self.ctrl_ids] = torch.tensor(self.neutral, dtype=torch.float32)

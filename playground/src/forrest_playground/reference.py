@@ -14,7 +14,7 @@ from forrest_playground.sources import BUNDLE, Sources
 # About 1.5x the measured float32 (WarpSim) vs float64 (WASM) baseline across both 20 mm (proposed) and 40 mm (hardware) toe pulleys.
 TOLERANCE = {
     "hung": {"joint_deg": 4.0, "toe_deg": 8.0, "tendon_mm": 7.0, "switch_agree": 0.98},
-    "planar": {"joint_deg": 2.5, "toe_deg": 13.0, "tendon_mm": 8.0, "switch_agree": 0.97},
+    "planar": {"joint_deg": 2.5, "toe_deg": 13.0, "tendon_mm": 8.0, "base_mm": 5.0, "switch_agree": 0.97},
 }
 
 

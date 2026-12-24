@@ -51,15 +51,27 @@ def validate_gait(gait: dict, label: str = "gait") -> None:
     for key in ("T", "hip", "winch"):
         if key not in gait:
             raise ValueError(f"{label}: missing required field {key!r}")
-    if float(gait["T"]) <= 0:
-        raise ValueError(f"{label}: T must be positive, got {gait['T']!r}")
+    t_val = float(gait["T"])
+    if not np.isfinite(t_val) or t_val <= 0:
+        raise ValueError(f"{label}: T must be finite and positive, got {gait['T']!r}")
+    if gait.get("T_start") is not None:
+        ts_val = float(gait["T_start"])
+        if not np.isfinite(ts_val) or ts_val <= 0:
+            raise ValueError(f"{label}: T_start must be finite and positive, got {gait['T_start']!r}")
     for key in ("hip", "winch"):
         pts = gait[key]
         if not isinstance(pts, list) or len(pts) < 2:
             raise ValueError(f"{label}: {key!r} must be a list of at least 2 [phase, angle] pairs")
+        prev_p = -np.inf
         for pt in pts:
             if not isinstance(pt, (list, tuple)) or len(pt) != 2:
                 raise ValueError(f"{label}: invalid keyframe point {pt!r} in {key!r}")
+            p, v = float(pt[0]), float(pt[1])
+            if not (np.isfinite(p) and np.isfinite(v)):
+                raise ValueError(f"{label}: non-finite keyframe point {pt!r} in {key!r}")
+            if p < prev_p:
+                raise ValueError(f"{label}: keyframe phases in {key!r} must be sorted ascending")
+            prev_p = p
 
 
 def curve(keys, smooth: float = 0.025):
@@ -83,6 +95,8 @@ def sample(c, phase):
 class KeyframeGait:
     def __init__(self, plant, gait: dict):
         self.p, self.G = plant, {**GAIT_DEFAULTS, **gait}
+        if self.G.get("T_start") is None:
+            self.G["T_start"] = float(self.G["T"])
         self.phase = 0.0
         self.t_prev = 0.0
         self.launched = False

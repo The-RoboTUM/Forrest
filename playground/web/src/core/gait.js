@@ -7,7 +7,8 @@
 
 /** Dense periodic curve (N samples over phase 0..1) and its phase derivative. */
 export function curve(keys, smooth = 0.025, N = 2000) {
-  const p = keys.map(k => k[0]), v = keys.map(k => k[1]);
+  const sorted = [...keys].sort((a, b) => a[0] - b[0]);
+  const p = sorted.map(k => k[0]), v = sorted.map(k => k[1]);
   const xp = [...p.map(x => x - 1), ...p, ...p.map(x => x + 1)];
   const fp = [...v, ...v, ...v];
   const lin = new Float64Array(N);
@@ -49,10 +50,16 @@ export function sample(c, phase) {
 /** Defaults every keyframe gait builds on, read from `robot.json` conventions. */
 export const gaitDefaults = conventions => structuredClone(conventions.gait_defaults);
 
+function normalizeGait(conventions, gait) {
+  const G = { ...gaitDefaults(conventions), ...gait };
+  if (!(Number.isFinite(G.T_start) && G.T_start > 0)) G.T_start = G.T;
+  return G;
+}
+
 export class KeyframeGait {
   constructor(sim, gait) {
     this.sim = sim;
-    this.G = { ...gaitDefaults(sim.conv), ...gait };
+    this.G = normalizeGait(sim.conv, gait);
     this.phase = 0; this.t_prev = 0; this.launched = false; this.frozen = false;
     this.loaded = [false, false]; this.count = [0, 0]; this.resets = 0; this.waits = 0;
     this.rebuild();
@@ -77,7 +84,7 @@ export class KeyframeGait {
 
   /** Live edit: replaces the tables/params without restarting the clock. */
   update(gait) {
-    this.G = { ...gaitDefaults(this.sim.conv), ...gait };
+    this.G = normalizeGait(this.sim.conv, gait);
     this.rebuild();
     this.applyKd();
   }

@@ -17,19 +17,22 @@ export async function captureWatch(ctx, { slow = 10, fps = 30, id } = {}) {
     const res = await fetch(url, { method: 'POST', body });
     if (!res.ok) throw new Error(`capture POST ${res.status}`);
   };
-  await post(`/__capture?id=${qid}&meta=1`, JSON.stringify({ title: rec.title, slow, fps, frames: n, duration_s: rec.duration }));
-  for (let k = 0; k < n; k++) {
-    w.t = Math.min(k * dt, rec.duration); w.dirty = true;
-    ctx.watchFrame(0);
-    ctx.refreshFrame(true);
-    app.scene.render();
-    await new Promise(r => setTimeout(r, 0));
-    app.scene.render();
-    const blob = await captureComposite(ctx, slow);
-    await post(`/__capture?id=${qid}&k=${k}`, blob);
+  try {
+    await post(`/__capture?id=${qid}&meta=1`, JSON.stringify({ title: rec.title, slow, fps, frames: n, duration_s: rec.duration }));
+    for (let k = 0; k < n; k++) {
+      w.t = Math.min(k * dt, rec.duration); w.dirty = true;
+      ctx.watchFrame(0);
+      ctx.refreshFrame(true);
+      app.scene.render();
+      await new Promise(r => setTimeout(r, 0));
+      app.scene.render();
+      const blob = await captureComposite(ctx, slow);
+      await post(`/__capture?id=${qid}&k=${k}`, blob);
+    }
+    return { id, frames: n };
+  } finally {
+    app.captureWin = null;
   }
-  app.captureWin = null;
-  return { id, frames: n };
 }
 
 function captureComposite(ctx, slow) {

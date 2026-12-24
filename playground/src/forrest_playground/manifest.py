@@ -29,8 +29,6 @@ def file_hashes(bundle: Path) -> dict[str, str]:
         if not p.is_file() or p.name == "manifest.json":
             continue
         rel = p.relative_to(bundle).as_posix()
-        if p.name.startswith("_"):
-            continue
         out[rel] = sha256_file(p)
     return out
 

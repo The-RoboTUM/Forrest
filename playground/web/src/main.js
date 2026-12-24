@@ -33,7 +33,7 @@ const app = {
   touched: false, gaitName: 'v5e', building: false, gaitStatusKey: null,
   shape: defaultShape(), snaps: 0, source: 'table', watch: null, tlEvents: [],
 };
-let A, buildSeq = 0;
+let A, buildSeq = 0, watchSeq = 0;
 
 // Shared context passed to panel modules
 const ctx = {
@@ -46,6 +46,7 @@ const ctx = {
   startWatch,
   stopWatch,
   watchFrame,
+  unfreeze: () => { if (app.runMode === 'frozen') setFrozen(ctx, false); },
   resetSim,
   branchHere,
   gaitChanged,
@@ -74,11 +75,11 @@ async function loadAssets() {
 async function buildSim() {
   const seq = ++buildSeq;
   app.building = true;
+  if (app.runMode === 'frozen') setFrozen(ctx, false);
   const wasWatch = app.runMode === 'watch';
   const wasReplay = app.runMode === 'replay';
   if (wasWatch) stopWatch({ reset: false, rebuildGait: false });
   if (wasReplay) stopGait();
-  if (app.runMode === 'frozen') setFrozen(ctx, false);
   $('#loading').hidden = false;
   try {
     await new Promise(r => setTimeout(r, 20));
@@ -137,6 +138,7 @@ function resetSim({ keepSource = false } = {}) {
     app.plots.clear(); r.events.reset(); $('#eventlog ol').innerHTML = '';
     return;
   }
+  if (app.runMode === 'frozen') setFrozen(ctx, false);
   const motionOn = app.runMode === 'gait' || app.runMode === 'replay';
   r.gaitOn = motionOn;
   const replayingNow = app.runMode === 'replay';
@@ -150,7 +152,6 @@ function resetSim({ keepSource = false } = {}) {
   app.snaps = 0;
   app.tlEvents = [];
   hideCollapse();
-  if (app.runMode === 'frozen') setFrozen(ctx, false);
   refreshFrame(true);
 }
 
@@ -174,6 +175,7 @@ function startGait() {
   syncGaitButtons();
 }
 function stopGait() {
+  if (app.runMode === 'frozen') setFrozen(ctx, false);
   const wasReplay = app.runMode === 'replay';
   if (app.runMode === 'gait' || app.runMode === 'replay') app.runMode = 'interactive';
   app.runner.gaitOn = false;
@@ -236,17 +238,28 @@ async function getRecording(file) {
 }
 
 async function startWatch() {
-  const rec = await getRecording(app.recFile);
+  const seq = ++watchSeq;
+  const prevGantryOn = app.watch ? app.watch.gantryOn : null;
+  let rec;
+  try {
+    rec = await getRecording(app.recFile);
+  } catch (err) {
+    toastText(`Could not load recording: ${err.message}`);
+    return;
+  }
+  if (seq !== watchSeq) return;
   if (app.runMode === 'frozen') setFrozen(ctx, false);
   if (app.runMode === 'gait' || app.runMode === 'replay') stopGait();
   if (app.mode === 'hung') {
     app.mode = 'pitch';
     document.querySelectorAll('#setup button').forEach(x => x.setAttribute('aria-checked', String(x.dataset.mode === 'pitch')));
     await buildSim();
+    if (seq !== watchSeq) return;
     toastText('Switched to "Ground, torso can tip" to show the recorded body motion.');
   }
+  const gantryOn = prevGantryOn ?? app.sim.gantry.on;
   app.runMode = 'watch';
-  app.watch = { rec, t: 0, prevT: 0, dirty: true, lastSample: -1, gantryOn: app.sim.gantry.on };
+  app.watch = { rec, t: 0, prevT: 0, dirty: true, lastSample: -1, gantryOn };
   app.sim.gantry.on = false;
   $('#support').hidden = true;
   app.runner.events.reset();
@@ -258,6 +271,7 @@ async function startWatch() {
 }
 
 function stopWatch({ reset = true, rebuildGait = true } = {}) {
+  watchSeq++;
   if (app.watch && app.sim) app.sim.gantry.on = app.watch.gantryOn;
   app.watch = null;
   if (app.runMode === 'watch') app.runMode = 'interactive';
@@ -311,7 +325,7 @@ function buildSupport() {
     <input type="range" min="0" max="100" step="1" value="${Math.round(g.fade * 100)}" id="supSl" aria-label="Support">
     <details class="sub"><summary>Hold height</summary><div class="sl" style="grid-template-columns:1fr 70px"><input type="range" min="0.85" max="1.45" step="0.005" value="${(g.z - app.sim.floorZ).toFixed(3)}" id="supZ" aria-label="Hold height"><span class="v" id="supZv"></span></div></details>`;
   $('#supSl').oninput = e => { branchHere(); g.fade = +e.target.value / 100; app.touched = true; };
-  $('#supZ').oninput = e => { g.z = app.sim.floorZ + +e.target.value; $('#supZv').textContent = `${(+e.target.value).toFixed(2)} m`; };
+  $('#supZ').oninput = e => { branchHere(); g.z = app.sim.floorZ + +e.target.value; $('#supZv').textContent = `${(+e.target.value).toFixed(2)} m`; };
   $('#supZv').textContent = `${(g.z - app.sim.floorZ).toFixed(2)} m`;
 }
 
@@ -448,6 +462,7 @@ function stepView(dir) {
   app.playing = false; updatePlay();
   if (dir < 0) { const i = h.index(app.viewT - 1e-9); app.viewT = h.time(Math.max(0, app.viewT > h.time(i) + 1e-9 ? i : i - 1)); return; }
   if (reviewing()) { app.viewT = h.time(Math.min(h.n - 1, h.index(app.viewT + 1e-9) + 1)); return; }
+  if (app.runMode === 'frozen') setFrozen(ctx, false);
   stepN(1); app.viewT = app.sim.time;
 }
 
