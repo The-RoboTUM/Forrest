@@ -15,7 +15,7 @@ jobs:
           cache: pip
       - name: Install
         run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install "torch<2.16" --index-url https://download.pytorch.org/whl/cpu
           pip install -e "./tendons[viz,dev]"
       # No lint step yet: the code imported from IsaacNext does not pass ruff (47 findings).
       - name: Tests
@@ -31,7 +31,7 @@ jobs:
           cache: pip
       - name: Install
         run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install "torch<2.16" --index-url https://download.pytorch.org/whl/cpu
           pip install -e "./tendons[viz]" -e "./mujoco[mesh,dev]"
       - name: Lint
         working-directory: mujoco
