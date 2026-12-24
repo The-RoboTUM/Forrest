@@ -12,16 +12,18 @@
                                         ├ gait_player.py                       manifest.json                tests     parity, resume, smoke
                                         └ manifest.py
                                         check_bundle.py
-                                        run_on_warpsim.py ──────────────────►  recordings/ (updates file hashes)
-                                        import_recording.py ────────────────►  recordings/ (updates file hashes)
+                                        run_on_warpsim.py ──────────────────►  playground/recordings/ (gitignored, preserved)
+                                        import_recording.py ────────────────►  playground/recordings/ (gitignored, preserved)
 ```
 
 Rules:
 
 - Only `forrest_playground.sources` resolves upstream monorepo paths (delegating directly to `forrest_mujoco.paths`).
-- `bundle/` is generated on demand (gitignored), swapped in-place with rollback safety, and verified by
-  `forrest-playground-check` using SHA-256 file hashes and the git tree hashes of `models/` and `mujoco/`.
-- `web/` reads only `bundle/` (served as Vite `publicDir`).
+- `bundle/` is strictly build-only (gitignored), swapped in-place with rollback safety, and verified by
+  `forrest-playground-check` using SHA-256 file hashes, upstream `models/` & `mujoco/` git trees, and live cleanliness.
+- User-created recordings (`forrest-playground-record`, `run`, `import`) live in `playground/recordings/` (gitignored),
+  served at `/user-recordings/` by Vite and merged with built-in `bundle/recordings/` so rebuilds never wipe user work.
+- `web/` reads `bundle/` (served as Vite `publicDir`) plus optional `/user-recordings/`.
 
 ## Bundle format
 

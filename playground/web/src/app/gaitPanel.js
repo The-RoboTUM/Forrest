@@ -20,8 +20,8 @@ export function buildGaitTab(ctx) {
     b.setAttribute('aria-pressed', String(b.dataset.src === app.source));
     b.onclick = () => {
       if (app.source === b.dataset.src) return;
-      if (app.watch) ctx.stopWatch();
-      if (app.gaitRunning) ctx.stopGait();
+      if (app.runMode === 'watch') ctx.stopWatch({ rebuildGait: false });
+      if (app.runMode === 'gait' || app.runMode === 'replay') ctx.stopGait();
       app.source = b.dataset.src;
       buildGaitTab(ctx);
     };
@@ -43,7 +43,7 @@ export function buildGaitTab(ctx) {
   }
   box.appendChild(pre);
   box.appendChild(el('<p class="lead" style="margin-top:-2px">Keyframe gait tables built into the bundle. Loading restarts the run.</p>'));
-  $('#gaitBtn').onclick = () => (app.gaitRunning ? ctx.stopGait() : ctx.startGait());
+  $('#gaitBtn').onclick = () => (app.runMode === 'gait' ? ctx.stopGait() : ctx.startGait());
   $('#loadPreset').onclick = () => { ctx.setGaitFromPreset(preSel.value); buildGaitTab(ctx); ctx.resetSim(); };
 
   slider(box, { label: 'Stride time', min: 0.4, max: 1.6, step: 0.01, value: app.gait.T, fmt: v => `${v.toFixed(2)} s`, oninput: v => { app.gait.T = v; ctx.gaitChanged(); } });
@@ -151,34 +151,39 @@ function buildRecordingPanel(ctx, box) {
 
   const note = el('<p class="lead" style="margin-top:6px"></p>');
   box.appendChild(note);
-  const motorWarn = el('<div class="hyponote" hidden></div>');
+  const recWarn = el('<div class="hyponote" hidden></div>');
+  box.appendChild(recWarn);
 
   const simMotor = app.sim.plant.motor_model || 'hardware_v1';
   const showNote = () => {
     const r = list.find(x => x.file === app.recFile);
     note.textContent = r ? `${r.note} ${r.seconds.toFixed(1)} s long.` : '';
-    const recMotor = r?.motor_model;
-    const mismatch = recMotor && recMotor !== simMotor;
-    motorWarn.hidden = !mismatch;
-    if (mismatch) {
-      motorWarn.textContent = `Motor-model mismatch: this recording used "${recMotor}" motors, while the playground simulates "${simMotor}" motors. Watch mode is exact, but Replay commands will differ from the recording.`;
+    const msgs = [];
+    if (r?.model && r.model !== app.model) {
+      msgs.push(`Robot-model mismatch: recorded on "${r.model}", while the playground is showing "${app.model}" (cable tensions and Replay will not match).`);
     }
+    if (r?.motor_model && r.motor_model !== simMotor) {
+      msgs.push(`Motor-model mismatch: recorded with "${r.motor_model}" motors, while the playground simulates "${simMotor}" (Watch is exact, Replay commands will differ).`);
+    }
+    recWarn.hidden = !msgs.length;
+    recWarn.textContent = msgs.join(' ');
   };
   showNote();
-  sel.onchange = e => { app.recFile = e.target.value; showNote(); if (app.watch) ctx.startWatch(); };
+  sel.onchange = e => { app.recFile = e.target.value; showNote(); if (app.runMode === 'watch') ctx.startWatch(); };
 
+  const watching = app.runMode === 'watch';
   box.appendChild(el('<h3>Watch it</h3>'));
   box.appendChild(el('<p class="lead">Shows exactly what was recorded. Nothing is simulated here; cable tensions are worked out from the recorded pose.</p>'));
-  const wb = el(`<button class="bigtoggle ${app.watch ? '' : 'primary'}"></button>`);
-  wb.textContent = app.watch ? 'Stop watching' : 'Watch the recording';
+  const wb = el(`<button class="bigtoggle ${watching ? '' : 'primary'}"></button>`);
+  wb.textContent = watching ? 'Stop watching' : 'Watch the recording';
   box.appendChild(wb);
-  wb.onclick = () => (app.watch ? ctx.stopWatch() : ctx.startWatch());
-  if (app.watch) {
+  wb.onclick = () => (watching ? ctx.stopWatch() : ctx.startWatch());
+  if (watching) {
     const row = el('<div class="sl" style="grid-template-columns:auto 1fr 74px"><label>Position</label><input type="range" id="watchScrub" min="0" max="1" step="0.001" value="0" aria-label="Position in the recording"><span class="v" id="watchScrubV"></span></div>');
     box.appendChild(row);
     row.querySelector('input').oninput = e => { app.watch.t = +e.target.value * app.watch.rec.duration; app.watch.dirty = true; };
   }
-  if (import.meta.env.DEV && app.watch) {
+  if (import.meta.env.DEV && watching) {
     const cb = el('<button>Save 0.1× video</button>');
     box.appendChild(cb);
     cb.onclick = async () => { cb.disabled = true; try { const r = await captureWatch(ctx); ctx.toastText(`Saved ${r.frames} frames to captures/${r.id}/`); } catch (err) { ctx.toastText(`Capture failed: ${err.message}`); } finally { cb.disabled = false; } };
@@ -186,7 +191,6 @@ function buildRecordingPanel(ctx, box) {
 
   box.appendChild(el('<h3>Replay its motor commands here</h3>'));
   box.appendChild(el('<p class="lead">Starts from the recorded state and feeds the recorded motor targets into this setup\'s physics. Without the policy\'s feedback it drifts away from the recording; where and how it drifts is the interesting part.</p>'));
-  box.appendChild(motorWarn);
 
   const from = el(`<div class="sl" style="grid-template-columns:auto 1fr 74px"><label>Start at</label><input type="range" min="0" max="1" step="0.01" value="${app.repFrom ?? 0.3}" aria-label="Replay start"><span class="v"></span></div>`);
   box.appendChild(from);
@@ -195,13 +199,12 @@ function buildRecordingPanel(ctx, box) {
   showFrom();
   fromIn.oninput = () => { app.repFrom = +fromIn.value; showFrom(); };
 
-  const replaying = app.gaitRunning && !app.runner.isKeyframe;
+  const replaying = app.runMode === 'replay';
   const rb = el('<button class="bigtoggle"></button>');
   rb.textContent = replaying ? 'Stop replay' : 'Replay commands';
   box.appendChild(rb);
   rb.onclick = async () => {
     if (replaying) { ctx.stopGait(); buildGaitTab(ctx); return; }
-    if (app.watch) ctx.stopWatch();
     const rec = await ctx.getRecording(app.recFile);
     if (!rec.targets) { ctx.toastText('This recording has no motor targets.'); return; }
     const recMotor = rec.provenance?.motor_model;
@@ -209,10 +212,7 @@ function buildRecordingPanel(ctx, box) {
       ctx.toastText(`Note: replaying "${recMotor}" policy targets on "${simMotor}" motors.`);
     }
     const t0 = (app.repFrom ?? 0.3) * rec.duration;
-    app.runner.setSource(() => new RecordingSource(app.sim, rec, { from: t0 }));
-    app.gaitRunning = true; app.playing = true; ctx.updatePlay();
-    ctx.resetSim({ keepSource: true });
-    buildGaitTab(ctx);
+    ctx.startReplay(() => new RecordingSource(app.sim, rec, { from: t0 }));
   };
 
   box.appendChild(el('<h3>Edit it</h3>'));
@@ -223,8 +223,8 @@ function buildRecordingPanel(ctx, box) {
     const rec = await ctx.getRecording(app.recFile);
     const g = strideToGait(rec, app.sim);
     if (!g) { ctx.toastText('Not enough complete strides with foot contact in this recording.'); return; }
-    if (app.watch) ctx.stopWatch();
-    if (app.gaitRunning) ctx.stopGait();
+    if (app.runMode === 'watch') ctx.stopWatch({ rebuildGait: false });
+    if (app.runMode === 'gait' || app.runMode === 'replay') ctx.stopGait();
     app.gait = { ...gaitDefaults(app.sim.conv), ...g };
     app.gaitName = `stride of ${rec.provenance?.policy || 'recording'}`;
     app.shape = defaultShape();

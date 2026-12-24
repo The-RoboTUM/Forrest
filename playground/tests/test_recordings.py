@@ -37,25 +37,26 @@ def test_validate_recording():
         validate_recording({**valid, "joints": []})
 
 
-def test_write_recording_updates_index_with_motor_model(tmp_path):
+def test_write_recording_updates_index_with_model_and_motor(tmp_path):
     path = write_recording(
         "demo run",
         title="Demo Run",
         kind="RL policy (recorded)",
-        provenance={"motor_model": "isaac", "note": "test note"},
+        provenance={"model": "/some/path/proposed.xml", "motor_model": "isaac", "note": "test note"},
         time=[0.0, 0.5],
         base_x=[0.0, 1.0],
         base_z=[1.2, 1.2],
         pitch=[0.0, 0.05],
         joints={"l2_pseudo_acetabulofemoral_flexion": [0.0, 0.1]},
-        bundle_dir=tmp_path,
+        recordings_dir=tmp_path,
     )
-    assert path == tmp_path / "recordings" / "demo_run.json"
+    assert path == tmp_path / "demo_run.json"
     rec = json.loads(path.read_text(encoding="utf-8"))
     validate_recording(rec)
 
-    idx = json.loads((tmp_path / "recordings" / "index.json").read_text(encoding="utf-8"))
+    idx = json.loads((tmp_path / "index.json").read_text(encoding="utf-8"))
     assert idx["format"] == INDEX_FORMAT
     assert len(idx["recordings"]) == 1
+    assert idx["recordings"][0]["model"] == "proposed"
     assert idx["recordings"][0]["motor_model"] == "isaac"
     assert idx["recordings"][0]["seconds"] == pytest.approx(0.5)

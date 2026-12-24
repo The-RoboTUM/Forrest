@@ -199,6 +199,7 @@ class KeyframeGait:
 def apply_launch(sim, m, kg: KeyframeGait, gait: dict, mode: str) -> None:
     """Apply optional running start (`gait['launch'] = {vx, phase0, dz}`) to a single-world WarpSim."""
     import torch
+    from forrest_mujoco.sim.tendon_switch import apply_pulley_lock
 
     launch_cfg = gait.get("launch")
     if not launch_cfg:
@@ -207,14 +208,16 @@ def apply_launch(sim, m, kg: KeyframeGait, gait: dict, mode: str) -> None:
     v = sim.qvel.numpy().copy()
     kg.phase = float(launch_cfg["phase0"])
     kg.launched = True
+    phase0_extra = float(gait.get("phase0", 0.0))
     if launch_cfg.get("set_pose", True):
         for leg, s_ in ((0, "l"), (1, "r")):
-            ph = kg.phase + 0.5 * leg
+            ph = kg.phase + phase0_extra + 0.5 * leg
             q[0, m.jnt_qposadr[m.joint(f"{s_}2_pseudo_acetabulofemoral_flexion").id]] = sample(kg.c_hip, ph)[0]
             wpos = sample(kg.c_winch, ph)[0]
             q[0, m.jnt_qposadr[m.joint(f"{s_}8_knee_flexor").id]] = wpos
             eq = m.eq(f"{s_}_kft_spool_winch")
             q[0, m.jnt_qposadr[m.joint(f"{s_}_kft_spool_slide").id]] = eq.data[0] + eq.data[1] * wpos
+        apply_pulley_lock(m, q[0])
     if mode != "hung":
         zi = 2 if mode == "free" else m.jnt_qposadr[m.joint("base_tz").id]
         xi = 0 if mode == "free" else m.jnt_dofadr[m.joint("base_tx").id]

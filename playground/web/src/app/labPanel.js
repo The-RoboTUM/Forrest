@@ -56,8 +56,9 @@ export function buildLabTab(ctx) {
   const p = section(box, 'Freeze and pose', 'set any joint by hand');
   p.appendChild(el('<p class="lead">Stops the physics so you can set any joint, including the ones only cables move, and read the cable tension at that pose. Poses can be physically impossible (the knee linkage is not enforced); pressing Play lets physics take over again.</p>'));
   p.appendChild(el('<div class="btns"><button id="freezeBtn">Freeze and pose</button><select id="poseLeg"><option value="l">left leg</option><option value="r">right leg</option></select></div><div id="poseSliders"></div>'));
-  $('#freezeBtn').onclick = () => setFrozen(ctx, !app.frozen);
+  $('#freezeBtn').onclick = () => setFrozen(ctx, app.runMode !== 'frozen');
   $('#poseLeg').onchange = () => buildPose(ctx);
+  syncLabControls(ctx);
 
   const c = section(box, 'When the robot falls');
   c.appendChild(el(`<label class="sl" style="grid-template-columns:auto 1fr"><input type="checkbox" id="autopause" ${app.autoPause ? 'checked' : ''}><span>Pause, so you can step back 1 s</span></label>`));
@@ -79,14 +80,30 @@ export function syncLabInputs(ctx) {
   });
 }
 
+export function syncLabControls(ctx) {
+  const { app } = ctx;
+  const b = $('#freezeBtn');
+  if (!b) return;
+  b.disabled = app.runMode === 'watch';
+  b.textContent = app.runMode === 'frozen' ? 'Unfreeze' : 'Freeze and pose';
+}
+
 export function setFrozen(ctx, on) {
   const { app } = ctx;
-  if (on) ctx.branchHere();
-  const was = app.frozen;
-  app.frozen = on;
-  const b = $('#freezeBtn');
-  if (b) b.textContent = on ? 'Unfreeze' : 'Freeze and pose';
-  if (on) { app.playing = false; ctx.updatePlay(); } else if (was && app.sim) app.sim.d.qvel.fill(0);
+  if (app.runMode === 'watch') return;
+  const was = app.runMode === 'frozen';
+  if (on === was) return;
+  if (on) {
+    ctx.branchHere();
+    app.preFreezeMode = app.runMode;
+    app.runMode = 'frozen';
+    app.playing = false;
+    ctx.updatePlay();
+  } else {
+    app.runMode = app.preFreezeMode || 'interactive';
+    if (app.sim) app.sim.d.qvel.fill(0);
+  }
+  syncLabControls(ctx);
   buildPose(ctx);
 }
 
@@ -95,7 +112,7 @@ export function buildPose(ctx) {
   const box = $('#poseSliders');
   if (!box) return;
   box.innerHTML = '';
-  if (!app.frozen) return;
+  if (app.runMode !== 'frozen') return;
   const s = $('#poseLeg').value, sim = app.sim, J = sim.roles;
   for (const [k, label, fallbackDeg] of POSE_JOINTS) {
     const jname = J[k](s);

@@ -6,8 +6,27 @@ import { defineConfig } from 'vite';
 // Dev server only: the "Save 0.1× video" button posts rendered frames here; they land in ../captures/<id>/
 // (gitignored) and `forrest-playground-video` joins them. Nothing in bundle/ is ever written.
 const CAPTURES = path.resolve(fileURLToPath(new URL('../captures', import.meta.url)));
+const USER_RECORDINGS = path.resolve(fileURLToPath(new URL('../recordings', import.meta.url)));
 const ALLOWED_ORIGINS = new Set(['http://127.0.0.1:5174', 'http://localhost:5174']);
 const MAX_CAPTURE_BYTES = 10 * 1024 * 1024;
+
+// Serve user-created recordings (`playground/recordings/`, separate from `bundle/`) in dev and preview.
+const userRecordings = () => {
+  const serve = (req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { next(); return; }
+    const rel = decodeURIComponent((req.url || '/').split('?')[0]).replace(/^\/+/, '');
+    if (!rel || rel.includes('/') || rel.includes('\\')) { res.statusCode = 404; res.end(); return; }
+    const file = path.resolve(USER_RECORDINGS, rel);
+    if (!file.startsWith(USER_RECORDINGS + path.sep) || !fs.existsSync(file)) { res.statusCode = 404; res.end(); return; }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    fs.createReadStream(file).pipe(res);
+  };
+  return {
+    name: 'forrest-user-recordings',
+    configureServer(server) { server.middlewares.use('/user-recordings', serve); },
+    configurePreviewServer(server) { server.middlewares.use('/user-recordings', serve); },
+  };
+};
 
 const capture = () => ({
   name: 'forrest-capture',
@@ -55,7 +74,7 @@ const capture = () => ({
 });
 
 export default defineConfig({
-  plugins: [capture()],
+  plugins: [capture(), userRecordings()],
   server: { host: '127.0.0.1', port: 5174, strictPort: true },
   preview: { host: '127.0.0.1', port: 5174 },
   optimizeDeps: { exclude: ['@mujoco/mujoco'] },

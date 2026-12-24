@@ -58,10 +58,10 @@ switch, motor model, keyframe player; listed in [docs/architecture.md](docs/arch
 
 - **Build bundle:** `forrest-playground-build [--skip-reference] [--skip-recordings] [--gaits-dir DIR]`
 - **Check bundle:** `forrest-playground-check [--strict]`
-- **Record a trained RL policy:** `forrest-playground-record mujoco/policies/<name> --speed 2.5 --seconds 8`
-- **Evaluate an exported gait on WarpSim:** `forrest-playground-run <export.json> [--mode planar|pitch] [--helpers V]`
-- **Import an external recording (`forrest-playground-recording/1`):** `forrest-playground-import <recording.json>`
-- **Stitch dev-mode slow-motion capture:** `forrest-playground-video playground/captures/<id>`
+- **Record a trained RL policy (writes to `playground/recordings/`):** `forrest-playground-record mujoco/policies/<name> --speed 2.5 --seconds 8`
+- **Evaluate an exported gait on WarpSim (writes to `playground/recordings/`):** `forrest-playground-run <export.json> [--mode planar|pitch] [--helpers V]`
+- **Import an external recording into `playground/recordings/`:** `forrest-playground-import <recording.json>`
+- **Stitch dev-mode slow-motion capture (requires `pip install -e "./playground[video]"`):** `forrest-playground-video playground/captures/<id>`
 
 ## Layout
 
@@ -72,5 +72,6 @@ switch, motor model, keyframe player; listed in [docs/architecture.md](docs/arch
 | `src/forrest_playground/gaits/` | Built-in reference gait JSON fixture (`v5e.json`) for smoke and parity tests | developers |
 | `tests/` | Python `pytest` suite for adapter modules | developers |
 | `bundle/` | Generated data the website loads (**gitignored**; never edit by hand) | `forrest-playground-build` only |
+| `recordings/` | User-created recordings from `record` / `run` / `import` (**gitignored**; preserved across rebuilds and merged in Vite) | user CLIs |
 | `web/` | Browser app (`src/core/`, `src/view/`, `src/ui/`, `src/app/`, `src/main.js`) and Node tests | developers |
 | `docs/` | Ground-truth map and architecture notes | developers |

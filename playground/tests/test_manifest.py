@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 
+from forrest_playground import check_bundle as cb
 from forrest_playground.check_bundle import check_bundle
-from forrest_playground.manifest import SCHEMA, stamp, update_manifest_files
+from forrest_playground.manifest import SCHEMA, stamp
 from forrest_playground.sources import REPO, locate
 
 
-def test_stamp_update_and_check_bundle(tmp_path):
+def test_stamp_and_check_bundle(tmp_path, monkeypatch):
     (tmp_path / "robot.json").write_text('{"ok": true}', encoding="utf-8")
     src = locate()
     m0 = stamp(tmp_path, src)
@@ -17,19 +18,6 @@ def test_stamp_update_and_check_bundle(tmp_path):
     assert "models" in m0["sources"]["trees"]
     assert "mujoco" in m0["sources"]["trees"]
     assert "url" not in m0["sources"]
-
-    errors, _, _ = check_bundle(tmp_path, REPO, strict=False)
-    assert errors == []
-
-    # Incremental update preserves built_at & sources.trees while recording new file hash
-    rec_dir = tmp_path / "recordings"
-    rec_dir.mkdir()
-    rec_file = rec_dir / "extra.json"
-    rec_file.write_text("{}", encoding="utf-8")
-    m1 = update_manifest_files(tmp_path, [rec_file], notes={"recordings/extra.json": "test"})
-    assert m1["built_at"] == m0["built_at"]
-    assert m1["sources"] == m0["sources"]
-    assert "recordings/extra.json" in m1["files"]
 
     errors, _, _ = check_bundle(tmp_path, REPO, strict=False)
     assert errors == []
@@ -46,3 +34,19 @@ def test_stamp_update_and_check_bundle(tmp_path):
     (tmp_path / "manifest.json").write_text(json.dumps(m_bad), encoding="utf-8")
     errors, _, _ = check_bundle(tmp_path, REPO, strict=False)
     assert any("models/" in e for e in errors)
+
+    # Restore valid manifest and verify live post-build dirty detection
+    (tmp_path / "manifest.json").write_text(json.dumps(m0), encoding="utf-8")
+    monkeypatch.setattr(cb, "upstream_dirty", lambda _repo: True)
+    errors, notes, _ = check_bundle(tmp_path, REPO, strict=False)
+    assert errors == []
+    assert any("currently present" in n for n in notes)
+    errors_strict, _, _ = check_bundle(tmp_path, REPO, strict=True)
+    assert any("currently present" in e for e in errors_strict)
+
+    # Builder tree drift is reported as a note
+    monkeypatch.setattr(cb, "upstream_dirty", lambda _repo: False)
+    monkeypatch.setattr(cb, "builder_state", lambda _repo: {"tree": "9999999deadbeef", "dirty": False})
+    errors, notes, _ = check_bundle(tmp_path, REPO, strict=True)
+    assert errors == []
+    assert any("playground/src/" in n for n in notes)

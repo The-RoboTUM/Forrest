@@ -26,7 +26,7 @@ def find_free_root(root: ET.Element) -> tuple[ET.Element, ET.Element]:
     raise ValueError("MJCF has no floating-base body with a free joint")
 
 
-def replace_root_for_mode(root: ET.Element, mode: str, *, torso_spring: float = 0.0) -> str:
+def replace_root_for_mode(root: ET.Element, mode: str) -> str:
     """Replace the floating root joint with `hung`, `planar` (x/z), or `pitch` (x/z/ry). Returns base body name."""
     body, free_joint = find_free_root(root)
     if mode == "free":
@@ -46,8 +46,6 @@ def replace_root_for_mode(root: ET.Element, mode: str, *, torso_spring: float = 
             joints.append(("base_ry", "hinge", "0 1 0"))
         for i, (n, t, axis) in enumerate(joints):
             el = ET.Element("joint", name=n, type=t, axis=axis, limited="false")
-            if n == "base_ry" and torso_spring:
-                el.set("stiffness", str(torso_spring))
             body.insert(i, el)
     else:
         raise ValueError(f"unknown setup mode: {mode!r}")

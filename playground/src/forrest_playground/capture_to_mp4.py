@@ -9,12 +9,15 @@ import json
 import sys
 from pathlib import Path
 
-import imageio_ffmpeg
 import numpy as np
-from PIL import Image
 
 
 def main() -> None:
+    try:
+        import imageio_ffmpeg
+        from PIL import Image
+    except ImportError as err:
+        sys.exit(f"Missing video dependency ({err.name}); install with: pip install -e 'playground[video]'")
     if len(sys.argv) != 2:
         sys.exit("Usage: forrest-playground-video <captures_dir>")
     d = Path(sys.argv[1]).resolve()

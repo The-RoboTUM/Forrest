@@ -15,6 +15,7 @@ from forrest_mujoco import paths as mj_paths
 PLAYGROUND = Path(__file__).resolve().parents[2]
 REPO = PLAYGROUND.parent  # The-RoboTUM/Forrest monorepo root
 BUNDLE = PLAYGROUND / "bundle"
+USER_RECORDINGS = PLAYGROUND / "recordings"
 GAITS_DIR = Path(__file__).resolve().parent / "gaits"
 
 # Built models exposed in the browser workbench (`isaac.xml` is omitted because the browser plant implements hardware_v1).
@@ -128,12 +129,31 @@ def upstream_trees(repo: Path = REPO, dirs: tuple[str, ...] = UPSTREAM_DIRS) -> 
     return out
 
 
+def upstream_dirty(repo: Path = REPO, dirs: tuple[str, ...] = UPSTREAM_DIRS) -> bool | None:
+    """Return True if any upstream directory has uncommitted changes, False if clean, or None if git is unavailable."""
+    watch_dirs = [d for d in dirs if (repo / d).exists()]
+    if not watch_dirs:
+        return False
+    try:
+        return bool(git(repo, "status", "--porcelain", "--", *watch_dirs))
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+
+
+def builder_state(repo: Path = REPO) -> dict:
+    """Git tree hash and dirty status of `playground/src`."""
+    try:
+        return {
+            "tree": git(repo, "rev-parse", "HEAD:playground/src"),
+            "dirty": bool(git(repo, "status", "--porcelain", "--", "playground/src")),
+        }
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return {"tree": None, "dirty": None}
+
+
 def describe(src: Sources) -> dict:
     """Git tree hashes and dirty status of upstream directories (no private remote URLs)."""
-    trees = upstream_trees(src.monorepo)
-    watch_dirs = [d for d in UPSTREAM_DIRS if (src.monorepo / d).exists()]
-    try:
-        dirty = bool(git(src.monorepo, "status", "--porcelain", "--", *watch_dirs)) if watch_dirs else False
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        dirty = None
-    return {"trees": trees, "dirty": dirty}
+    return {
+        "trees": upstream_trees(src.monorepo),
+        "dirty": upstream_dirty(src.monorepo),
+    }

@@ -13,12 +13,11 @@ dependencies = [
     "forrest-mujoco",  # ../mujoco; install alongside tendons and mujoco
     "numpy",
     "pyyaml",
-    "pillow",
-    "imageio-ffmpeg",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
+video = ["pillow", "imageio-ffmpeg"]
 
 [project.scripts]
 forrest-playground-build = "forrest_playground.build_bundle:main"

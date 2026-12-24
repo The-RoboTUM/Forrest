@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from forrest_playground.manifest import SCHEMA, file_hashes
-from forrest_playground.sources import BUNDLE, REPO, UPSTREAM_DIRS, upstream_trees
+from forrest_playground.sources import BUNDLE, REPO, UPSTREAM_DIRS, builder_state, upstream_dirty, upstream_trees
 
 
 def check_bundle(
@@ -49,6 +49,13 @@ def check_bundle(
     if src.get("dirty"):
         msg = f"built with uncommitted changes in upstream folders ({', '.join(UPSTREAM_DIRS)})"
         (errors if strict else notes).append(msg)
+    if upstream_dirty(repo):
+        msg = f"uncommitted changes currently present in upstream folders ({', '.join(UPSTREAM_DIRS)})"
+        (errors if strict else notes).append(msg)
+    built_builder = (m.get("builder") or {}).get("tree")
+    cur_builder = builder_state(repo).get("tree")
+    if built_builder and cur_builder and built_builder != cur_builder:
+        notes.append(f"playground/src/: built from tree {str(built_builder)[:7]}, checkout is at {cur_builder[:7]}")
     return errors, notes, m
 
 

@@ -22,9 +22,8 @@ from forrest_playground.gait_player import (
     apply_launch,
     validate_gait,
 )
-from forrest_playground.manifest import update_manifest_files
 from forrest_playground.recordings import sanitize_stem, write_recording
-from forrest_playground.sources import BUNDLE, locate, repo_rel
+from forrest_playground.sources import USER_RECORDINGS, locate, repo_rel
 
 
 def main() -> None:
@@ -177,6 +176,7 @@ def main() -> None:
         kind="WarpSim run of an exported gait",
         provenance={
             "export": repo_rel(a.export, src.monorepo),
+            "model": model,
             "summary": summary,
             "motor_model": "hardware_v1",
             "simulator": "WarpSim (forrest-mujoco) CPU, hardware_v1",
@@ -199,11 +199,7 @@ def main() -> None:
             "body_weight_N": float(m.body_mass.sum() * g_mag),
             "settings": summary["helpers"],
         },
-    )
-    update_manifest_files(
-        BUNDLE,
-        [path, BUNDLE / "recordings" / "index.json"],
-        notes={f"recordings/{path.name}": "added by forrest-playground-run"},
+        recordings_dir=USER_RECORDINGS,
     )
     print(json.dumps(summary, indent=1))
     print(f"recording: {path}")

@@ -42,8 +42,14 @@ export class Plots {
           { label: 'body weight (N)', stroke: '#8a919980', dash: [4, 3] }],
         get: sim => sim.rigHelpers ?? [NaN, NaN, NaN] },
     ];
-    this.buf = this.defs.map(d => [new Float64Array(CAP), ...d.series.map(() => new Float64Array(CAP))]);
+    this.T = new Float64Array(CAP);
+    this.buf = {
+      l: this.defs.map(d => d.series.map(() => new Float64Array(CAP))),
+      r: this.defs.map(d => d.series.map(() => new Float64Array(CAP))),
+    };
     this.n = 0;
+    this._lastTEnd = undefined;
+    this._lastWin = WINDOW;
     this._tabs();
     this.build();
     this.ro = new ResizeObserver(() => this.resize());
@@ -92,23 +98,34 @@ export class Plots {
     }, [[], ...def.series.map(() => [])], this.el);
   }
 
-  setLeg(leg) { this.leg = leg; }
+  setLeg(leg) {
+    this.leg = leg;
+    this.redraw(this._lastTEnd, this._lastWin);
+  }
   resize() { if (this.plot && this.el.clientWidth) this.plot.setSize({ width: this.el.clientWidth, height: Math.max(80, this.el.clientHeight - 28) }); }
   clear() { this.n = 0; this.events = []; this.redraw(); }
 
   sample(sim) {
     // drop the oldest fifth at once when full (shifting every sample would cost O(CAP) per step)
-    if (this.n === CAP) { const k = Math.floor(CAP / 5); for (const b of this.buf) for (const a of b) a.copyWithin(0, k); this.n -= k; }
+    if (this.n === CAP) {
+      const k = Math.floor(CAP / 5);
+      this.T.copyWithin(0, k);
+      for (const s of ['l', 'r']) for (const b of this.buf[s]) for (const a of b) a.copyWithin(0, k);
+      this.n -= k;
+    }
     const i = this.n++;
+    this.T[i] = sim.time;
     this.defs.forEach((def, di) => {
-      this.buf[di][0][i] = sim.time;
-      def.get(sim, this.leg).forEach((x, k) => { this.buf[di][k + 1][i] = x; });
+      for (const s of ['l', 'r']) {
+        const vals = def.get(sim, s);
+        for (let k = 0; k < vals.length; k++) this.buf[s][di][k][i] = vals[k];
+      }
     });
   }
 
   /** Forget samples after time t (the run continues from t on a new branch). */
   truncate(t) {
-    const T = this.buf[0][0];
+    const T = this.T;
     let n = this.n;
     while (n > 0 && T[n - 1] > t + 1e-9) n--;
     this.n = n;
@@ -122,13 +139,16 @@ export class Plots {
 
   /** Show the window ending at tEnd (the displayed moment); slower playback = shorter window = finer detail. */
   redraw(tEnd, window = WINDOW) {
+    this._lastTEnd = tEnd;
+    this._lastWin = window;
     if (!this.plot || !this.el.offsetParent || this.active >= this.defs.length) return;
-    const n = this.n, di = this.active, T = this.buf[di][0];
+    const n = this.n, di = this.active, T = this.T;
     if (!n) { this.plot.setData([[], ...this.defs[di].series.map(() => [])]); return; }
     tEnd ??= T[n - 1];
     const find = t => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (T[m] < t) lo = m + 1; else hi = m; } return lo; };
     const i0 = find(tEnd - window), i1 = Math.min(n, find(tEnd + 1e-9) + 1);
-    this.plot.setData(this.buf[di].map(a => a.subarray(i0, i1)), false);
+    const legBuf = this.buf[this.leg]?.[di] || this.buf.l[di];
+    this.plot.setData([T.subarray(i0, i1), ...legBuf.map(a => a.subarray(i0, i1))], false);
     this.plot.setScale('x', { min: tEnd - window, max: tEnd });
   }
 

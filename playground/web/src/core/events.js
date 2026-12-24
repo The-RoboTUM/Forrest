@@ -23,19 +23,21 @@ export class Events {
     this.quietUntil = null;
     this.list = [];
     this.fresh = [];
-    const leg = () => ({ loaded: false, count: 0, gst: false, dft: false, dftPeak: 0, kft: false, snap: false, snapPeak: 0, snapPos: null, snapT: null });
+    const leg = () => ({ loaded: false, elapsed: 0, gst: false, dft: false, dftPeak: 0, kft: false, snap: false, snapPeak: 0, snapPos: null, snapT: null });
     this.st = [leg(), leg()];
     this.satCount = new Map();
     this.satLastT = new Map();
   }
 
   /** Start the detectors from the current state so a reset doesn't report phantom transitions. */
-  prime() {
+  prime({ quiet = true } = {}) {
     const sim = this.sim, J = sim.roles;
-    if (this.quietUntil == null || sim.time < this.quietUntil - 0.06) this.quietUntil = sim.time + 0.05;
+    if (quiet && (this.quietUntil == null || sim.time < this.quietUntil - 0.06)) this.quietUntil = sim.time + 0.05;
+    else if (!quiet) this.quietUntil = 0;
     sim.sides.forEach((s, leg) => {
       const S = this.st[leg];
       S.loaded = sim.footF[leg][2] >= 10;
+      S.elapsed = 0;
       S.gst = (sim.ten[`${s}_gst`]?.force ?? 0) > 30;
       S.dft = (sim.ten[`${s}_dft`]?.force ?? 0) > 60;
       S.dftPeak = S.dft ? (sim.ten[`${s}_dft`]?.force ?? 0) : 0;
@@ -66,16 +68,17 @@ export class Events {
     return [a[3 * j], a[3 * j + 1], a[3 * j + 2]];
   }
 
-  update() {
-    const sim = this.sim, dt = sim.dt, J = sim.roles;
+  update(dt = this.sim.dt) {
+    const sim = this.sim, J = sim.roles;
+    const stepDt = Math.max(0, dt);
     if (sim.time < (this.quietUntil ?? 0)) { this.prime(); return; }
     sim.sides.forEach((s, leg) => {
       const S = this.st[leg];
       const fz = sim.footF[leg][2];
       const want = S.loaded ? fz > 4 : fz >= 10;
-      S.count = want !== S.loaded ? S.count + 1 : 0;
-      if (S.count * dt >= 0.01 - 1e-9) {
-        S.loaded = want; S.count = 0;
+      S.elapsed = want !== S.loaded ? S.elapsed + stepDt : 0;
+      if (S.elapsed >= 0.01 - 1e-9) {
+        S.loaded = want; S.elapsed = 0;
         const p = this.anchor(J.toe(s));
         this._emit(want ? 'touchdown' : 'liftoff', s, [Number.isFinite(sim.footX[leg]) ? sim.footX[leg] : p[0], p[1], sim.floorZ], fz);
       }

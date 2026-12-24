@@ -49,7 +49,7 @@ export class Runner {
     const past = this.events.list.filter(e => e.t <= F.time + 1e-9);
     this.events.reset();
     this.events.list = past;
-    this.events.prime();
+    this.events.prime({ quiet: false });
   }
 
   setGait(gait, { restart = false } = {}) {

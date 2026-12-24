@@ -3,6 +3,7 @@
 models
 docs
 isaac
+playground
 **/logs
 **/outputs
 **/output

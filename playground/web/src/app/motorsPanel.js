@@ -48,12 +48,14 @@ function motorCard(ctx, box, m, full) {
   box.appendChild(card);
   const inp = card.querySelector('input');
   inp.addEventListener('input', () => {
+    if (app.runMode === 'watch') return;
     ctx.branchHere();
     mo.on = true; mo.target = +inp.value / DEG; app.touched = true;
-    if (!app.playing && !app.frozen) { app.playing = true; ctx.updatePlay(); }
+    if (!app.playing && app.runMode !== 'frozen') { app.playing = true; ctx.updatePlay(); }
   });
   card.querySelector('.back').onclick = () => { mo.on = false; };
   mo.speed = 300 / DEG;
+  let goBtn = null;
   if (full) {
     const more = el('<details class="sub"><summary>Speed and timed moves</summary><div></div></details>');
     card.appendChild(more);
@@ -67,28 +69,33 @@ function motorCard(ctx, box, m, full) {
       </div>`);
     b.appendChild(f);
     const when = f.querySelector('.when'), at = f.querySelector('.at');
+    goBtn = f.querySelector('.go');
     when.onchange = () => { at.hidden = when.value === 'now'; at.value = when.value === 'phase' ? 0.6 : 0.5; };
-    f.querySelector('.go').onclick = () => {
+    goBtn.onclick = () => {
+      if (app.runMode === 'watch') return;
       ctx.branchHere();
       const r = app.runner, sim = app.sim;
       let start = sim.time;
       if (when.value === 'delay') start += Math.max(0, +at.value);
       if (when.value === 'phase') {
-        if (!app.gaitRunning) { ctx.toastText('Start the gait first to time a move by gait phase.'); return; }
+        if (app.runMode !== 'gait') { ctx.toastText('Start the gait first to time a move by gait phase.'); return; }
         const leg = m.side === 'l' ? 0 : 1;
         start += ((((+at.value - r.gait.legPhase(leg)) % 1) + 1) % 1) * r.gait.G.T;
       }
       r.addAction({ motor: m.i, target: +f.querySelector('.to').value / DEG, speed: Math.max(1, +f.querySelector('.sp').value) / DEG, start, duration: Math.max(0, +f.querySelector('.du').value), release: f.querySelector('.rel').value });
       app.touched = true;
-      if (!app.playing) { app.playing = true; ctx.updatePlay(); }
+      if (!app.playing && app.runMode !== 'frozen') { app.playing = true; ctx.updatePlay(); }
     };
   }
-  return { m, card, inp, val: card.querySelector('.mval'), chip: card.querySelector('.chip'), tq: card.querySelector('.tq'), back: card.querySelector('.back'), pend: card.querySelector('.pend') };
+  return { m, card, inp, goBtn, val: card.querySelector('.mval'), chip: card.querySelector('.chip'), tq: card.querySelector('.tq'), back: card.querySelector('.back'), pend: card.querySelector('.pend') };
 }
 
 export function updateMotorUI(ctx) {
   const { app } = ctx;
   const sim = app.sim, r = app.runner, names = sim.motorNames;
+  const watching = app.runMode === 'watch';
+  const replay = app.runMode === 'replay';
+  const motionOn = app.runMode === 'gait' || replay;
   for (const u of app.motorUI || []) {
     const n = names[u.m.i], mo = r.manual[u.m.i];
     const tq = sim.jointTorque(n);
@@ -99,13 +106,13 @@ export function updateMotorUI(ctx) {
     if (document.activeElement !== u.inp) u.inp.value = mo.on ? mo.target * DEG : cmd;
     const tgt = mo.on ? mo.target * DEG : cmd;
     u.val.textContent = Math.abs(tgt - actual) > 3 ? `${actual.toFixed(0)}° → ${tgt.toFixed(0)}°` : `${actual.toFixed(0)}°`;
-    const replay = app.gaitRunning && !r.isKeyframe;
-    const state = app.watch ? 'rec' : mo.on ? 'manual' : replay ? 'replay' : app.gaitRunning ? 'gait' : 'hold';
+    const state = watching ? 'rec' : mo.on ? 'manual' : replay ? 'replay' : app.runMode === 'gait' ? 'gait' : 'hold';
     u.chip.textContent = { manual: 'you control it', gait: 'follows the gait', hold: 'holding', rec: 'recorded', replay: 'replays the recording' }[state];
-    u.inp.disabled = !!app.watch;
+    u.inp.disabled = watching;
+    if (u.goBtn) u.goBtn.disabled = watching;
     u.chip.classList.toggle('manual', state === 'manual');
     u.card.classList.toggle('manual', state === 'manual');
-    u.back.hidden = !(mo.on && app.gaitRunning);
+    u.back.hidden = !(mo.on && motionOn);
     u.tq.classList.toggle('sat', sat);
     u.tq.querySelector('i').style.width = `${Math.min(100, 100 * Math.abs(tq) / peak)}%`;
     u.tq.querySelector('b').style.left = `${Math.min(100, 100 * lim / peak)}%`;
@@ -118,13 +125,17 @@ export function updateMotorUI(ctx) {
   const st = $('#gaitStatus');
   if (st) {
     const anyManual = r.manual.some(x => x.on);
-    const key = `${app.gaitRunning ? 1 : 0}:${anyManual ? 1 : 0}`;
+    const key = `${app.runMode}:${anyManual ? 1 : 0}`;
     if (app.gaitStatusKey !== key) {
       app.gaitStatusKey = key;
-      st.className = 'status' + (app.gaitRunning ? ' on' : '');
-      st.innerHTML = app.gaitRunning
-        ? `<span>The gait drives the motors. Drag any slider to take that motor over.</span>${anyManual ? '<button id="allBack">All back</button>' : ''}`
-        : '<span>No gait running: motors hold where you put them.</span><button id="goGait">Start gait</button>';
+      st.className = 'status' + (motionOn ? ' on' : '');
+      if (watching) {
+        st.innerHTML = '<span>Watching a recording: direct motor controls are paused.</span><button id="goGait">Open recording</button>';
+      } else if (motionOn) {
+        st.innerHTML = `<span>${replay ? 'Replaying recorded motor targets.' : 'The gait drives the motors.'} Drag any slider to take that motor over.</span>${anyManual ? '<button id="allBack">All back</button>' : ''}`;
+      } else {
+        st.innerHTML = '<span>No gait running: motors hold where you put them.</span><button id="goGait">Start gait</button>';
+      }
       $('#allBack')?.addEventListener('click', () => r.manual.forEach(x => { x.on = false; }));
       $('#goGait')?.addEventListener('click', () => { ctx.selectTab('gait'); });
     }

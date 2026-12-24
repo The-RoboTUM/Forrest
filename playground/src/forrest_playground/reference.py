@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from forrest_playground.gait_player import KeyframeGait, apply_launch
-from forrest_playground.model_export import actuator_ids_for_joints
+from forrest_playground.model_export import actuator_ids_for_joints, replace_root_for_mode
 from forrest_playground.sources import BUNDLE, Sources
 
 # About 1.5x the measured float32 (WarpSim) vs float64 (WASM) baseline across both 20 mm (proposed) and 40 mm (hardware) toe pulleys.
@@ -37,8 +37,11 @@ def write_reference(
     model_name = model_name or robot.get("default_model") or next(iter(robot["models"]))
     plant, conv = robot["models"][model_name], robot["conventions"]
     entry = src.entry(model_name)
-    root = ET.parse(bundle_dir / "models" / f"{model_name}_{mode}.xml").getroot()
-    root.find("compiler").set("meshdir", str(bundle_dir / "meshes"))
+    # Run WarpSim on the upstream MJCF + original decimated meshes (not the exported hull XML),
+    # so `parity.mjs` validates both the JS physics port and the convex-hull / XML export step.
+    root = ET.parse(entry.xml).getroot()
+    root.find("compiler").set("meshdir", str(entry.meshes))
+    replace_root_for_mode(root, mode)
     with tempfile.TemporaryDirectory(prefix="forrest_ref_") as tmp_dir:
         tmp = Path(tmp_dir) / f"{model_name}_{mode}.xml"
         tmp.write_text(ET.tostring(root, encoding="unicode"), encoding="utf-8")

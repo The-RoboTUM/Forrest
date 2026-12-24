@@ -20,14 +20,17 @@ import { Timeline } from './ui/timeline.js';
 import { $, el, makeOption, segmented, defaultShape, effectiveGait, applyEditedCurve } from './app/dom.js';
 import { buildMotorsTab, updateMotorUI } from './app/motorsPanel.js';
 import { buildGaitTab, exportPayload, pyDict } from './app/gaitPanel.js';
-import { buildLabTab, syncLabInputs, setFrozen } from './app/labPanel.js';
+import { buildLabTab, syncLabInputs, syncLabControls, setFrozen } from './app/labPanel.js';
 import { captureWatch } from './app/capture.js';
 
 const ASSETS = './';
 
+// Explicit UI runMode: 'interactive' | 'gait' | 'replay' | 'watch' | 'frozen'
 const app = {
-  model: 'proposed', mode: 'hung', gaitRunning: false, playing: true, speed: 1, slowmo: false, slowUntil: 0,
-  autoPause: true, frozen: false, touched: false, gaitName: 'v5e', building: false, gaitStatusKey: null,
+  model: 'proposed', mode: 'hung', runMode: 'interactive', preFreezeMode: 'interactive',
+  playing: true, speed: 1, slowmo: false, slowUntil: 0,
+  autoPause: true, collapseShown: false, collapseLocked: false,
+  touched: false, gaitName: 'v5e', building: false, gaitStatusKey: null,
   shape: defaultShape(), snaps: 0, source: 'table', watch: null, tlEvents: [],
 };
 let A, buildSeq = 0;
@@ -39,6 +42,7 @@ const ctx = {
   selectTab,
   startGait,
   stopGait,
+  startReplay,
   startWatch,
   stopWatch,
   watchFrame,
@@ -70,8 +74,11 @@ async function loadAssets() {
 async function buildSim() {
   const seq = ++buildSeq;
   app.building = true;
-  if (app.watch) stopWatch({ reset: false });
-  if (app.runner && !app.runner.isKeyframe) stopGait();
+  const wasWatch = app.runMode === 'watch';
+  const wasReplay = app.runMode === 'replay';
+  if (wasWatch) stopWatch({ reset: false, rebuildGait: false });
+  if (wasReplay) stopGait();
+  if (app.runMode === 'frozen') setFrozen(ctx, false);
   $('#loading').hidden = false;
   try {
     await new Promise(r => setTimeout(r, 20));
@@ -85,14 +92,16 @@ async function buildSim() {
     if (seq !== buildSeq) return;
     const prev = app.sim;
     const prevTendons = prev ? prev.tendons.join(',') : '';
+    const prevGantry = prev && prev.mode !== 'hung' ? { fade: prev.gantry.fade, z: prev.gantry.z } : null;
+    const prevOverrides = prev ? Object.entries(prev.overrides).map(([k, v]) => [k, { ...v }]) : [];
     const nextSim = new ForrestSim(app.mj, {
       xml: A.xml[key], meshes: A.meshes, plant: A.robot.models[app.model],
       conventions: A.robot.conventions, mode: app.mode, model: app.model,
     });
     prev?.dispose();
     app.sim = nextSim;
-    if (prev && prev.mode !== 'hung' && app.mode !== 'hung') Object.assign(app.sim.gantry, { fade: prev.gantry.fade, z: prev.gantry.z });
-    if (prev) for (const [k, v] of Object.entries(prev.overrides)) if (k in app.sim.ten) app.sim.setOverride(k, v);
+    if (prevGantry && app.mode !== 'hung') Object.assign(app.sim.gantry, prevGantry);
+    for (const [k, v] of prevOverrides) if (k in app.sim.ten) app.sim.setOverride(k, v);
     app.runner = new Runner(app.sim, effectiveGait(app.gait, app.shape, app));
     app.geom = new FrameGeom(app.sim);
     app.scene.build(app.sim, app.geom, A.visual);
@@ -105,9 +114,11 @@ async function buildSim() {
       if ($('#tab-lab').children.length) buildLabTab(ctx);
     } else {
       syncLabInputs(ctx);
+      syncLabControls(ctx);
     }
     buildMotorsTab(ctx);
     buildSupport();
+    if ($('#tab-gait').children.length && (wasWatch || wasReplay || app.source === 'recording')) buildGaitTab(ctx);
     app.building = false;
     resetSim();
     app.scene.render();
@@ -121,17 +132,17 @@ async function buildSim() {
 
 function resetSim({ keepSource = false } = {}) {
   const r = app.runner;
-  if (app.watch && !keepSource) {
-    app.watch.t = 0; app.watch.dirty = true; app.watch.lastSample = -1;
+  if (app.runMode === 'watch' && !keepSource) {
+    app.watch.t = 0; app.watch.prevT = 0; app.watch.dirty = true; app.watch.lastSample = -1;
     app.plots.clear(); r.events.reset(); $('#eventlog ol').innerHTML = '';
     return;
   }
-  r.gaitOn = app.gaitRunning;
-  const replayingNow = app.gaitRunning && !r.isKeyframe;
+  const motionOn = app.runMode === 'gait' || app.runMode === 'replay';
+  r.gaitOn = motionOn;
+  const replayingNow = app.runMode === 'replay';
   if (!keepSource && !replayingNow) r.setGait(effectiveGait(app.gait, app.shape, app), { restart: true });
   for (const mo of r.manual) mo.on = false;
-  const replaying = !r.isKeyframe;
-  r.reset({ launch: app.gaitRunning && (replaying || (app.mode !== 'hung' && !!app.gait.launch && app.launchOn !== false)) });
+  r.reset({ launch: motionOn && (replayingNow || (app.mode !== 'hung' && !!app.gait.launch && app.launchOn !== false)) });
   app.viewT = app.sim.time;
   app.plots.clear();
   app.editors?.forEach(e => { e.trace = [[], []]; });
@@ -139,7 +150,7 @@ function resetSim({ keepSource = false } = {}) {
   app.snaps = 0;
   app.tlEvents = [];
   hideCollapse();
-  setFrozen(ctx, false);
+  if (app.runMode === 'frozen') setFrozen(ctx, false);
   refreshFrame(true);
 }
 
@@ -153,10 +164,20 @@ function setGaitFromPreset(name) {
 }
 
 function gaitChanged() { branchHere(); app.runner.setGait(effectiveGait(app.gait, app.shape, app)); updateEditors(); }
-function startGait() { app.gaitRunning = true; app.playing = true; resetSim(); syncGaitButtons(); }
+function startGait() {
+  if (app.runMode === 'watch') stopWatch({ reset: false });
+  if (app.runMode === 'frozen') setFrozen(ctx, false);
+  app.runMode = 'gait';
+  app.playing = true;
+  updatePlay();
+  resetSim();
+  syncGaitButtons();
+}
 function stopGait() {
-  app.gaitRunning = false; app.runner.gaitOn = false;
-  if (!app.runner.isKeyframe) {
+  const wasReplay = app.runMode === 'replay';
+  if (app.runMode === 'gait' || app.runMode === 'replay') app.runMode = 'interactive';
+  app.runner.gaitOn = false;
+  if (wasReplay || !app.runner.isKeyframe) {
     app.runner.setGait(effectiveGait(app.gait, app.shape, app), { restart: true });
     app.runner.history.clear();
     app.runner._record();
@@ -164,6 +185,16 @@ function stopGait() {
     app.plots.clear();
   }
   syncGaitButtons();
+}
+function startReplay(makeSource) {
+  if (app.runMode === 'watch') stopWatch({ reset: false, rebuildGait: false });
+  if (app.runMode === 'frozen') setFrozen(ctx, false);
+  app.runner.setSource(makeSource);
+  app.runMode = 'replay';
+  app.playing = true;
+  updatePlay();
+  resetSim({ keepSource: true });
+  buildGaitTab(ctx);
 }
 
 function updateEditors() {
@@ -175,43 +206,66 @@ function updateEditors() {
 
 function syncGaitButtons() {
   const b = $('#gaitBtn');
-  if (b) { b.textContent = app.gaitRunning ? 'Stop gait (motors hold)' : `Start gait “${app.gaitName}”`; b.classList.toggle('primary', !app.gaitRunning); }
+  const active = app.runMode === 'gait';
+  if (b) { b.textContent = active ? 'Stop gait (motors hold)' : `Start gait “${app.gaitName}”`; b.classList.toggle('primary', !active); }
 }
 
 async function loadRecordingIndex() {
-  try { A.recIndex = (await fetchJson(ASSETS + 'recordings/index.json')).recordings; } catch { A.recIndex = []; }
+  const load = async (url, base) => {
+    try {
+      const data = await fetchJson(url);
+      return (data.recordings || []).map(r => ({ ...r, url: base + r.file }));
+    } catch {
+      return [];
+    }
+  };
+  const [builtIn, user] = await Promise.all([
+    load(ASSETS + 'recordings/index.json', ASSETS + 'recordings/'),
+    load('./user-recordings/index.json', './user-recordings/'),
+  ]);
+  const byFile = new Map();
+  for (const r of builtIn) byFile.set(r.file, r);
+  for (const r of user) byFile.set(r.file, r);
+  A.recIndex = [...byFile.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.title.localeCompare(b.title));
 }
 async function getRecording(file) {
   A.recCache ||= {};
-  return (A.recCache[file] ||= new Recording(await fetchJson(ASSETS + 'recordings/' + file)));
+  const entry = (A.recIndex || []).find(r => r.file === file);
+  const url = entry?.url || (ASSETS + 'recordings/' + file);
+  return (A.recCache[url] ||= new Recording(await fetchJson(url)));
 }
 
 async function startWatch() {
   const rec = await getRecording(app.recFile);
-  if (app.gaitRunning) stopGait();
+  if (app.runMode === 'frozen') setFrozen(ctx, false);
+  if (app.runMode === 'gait' || app.runMode === 'replay') stopGait();
   if (app.mode === 'hung') {
     app.mode = 'pitch';
     document.querySelectorAll('#setup button').forEach(x => x.setAttribute('aria-checked', String(x.dataset.mode === 'pitch')));
     await buildSim();
     toastText('Switched to "Ground, torso can tip" to show the recorded body motion.');
   }
-  app.watch = { rec, t: 0, dirty: true, lastSample: -1, gantryOn: app.sim.gantry.on };
+  app.runMode = 'watch';
+  app.watch = { rec, t: 0, prevT: 0, dirty: true, lastSample: -1, gantryOn: app.sim.gantry.on };
   app.sim.gantry.on = false;
   $('#support').hidden = true;
   app.runner.events.reset();
   app.plots.clear();
   $('#eventlog ol').innerHTML = '';
   app.playing = true; updatePlay();
+  syncLabControls(ctx);
   if (app.source === 'recording') buildGaitTab(ctx);
 }
 
-function stopWatch({ reset = true } = {}) {
+function stopWatch({ reset = true, rebuildGait = true } = {}) {
   if (app.watch && app.sim) app.sim.gantry.on = app.watch.gantryOn;
   app.watch = null;
+  if (app.runMode === 'watch') app.runMode = 'interactive';
   if (app.sim) app.sim.rigHelpers = null;
   $('#support').hidden = app.mode === 'hung';
+  syncLabControls(ctx);
   if (reset) resetSim();
-  if (app.source === 'recording') buildGaitTab(ctx);
+  if (rebuildGait && app.source === 'recording') buildGaitTab(ctx);
 }
 
 function watchFrame(wall) {
@@ -220,6 +274,7 @@ function watchFrame(wall) {
   if (w.t >= w.rec.duration) { w.t = w.rec.duration; if (app.playing) { app.playing = false; updatePlay(); } }
   if (!w.dirty) return;
   w.dirty = false;
+  const prevT = w.prevT ?? w.t;
   applyRecordedState(sim, w.rec, w.t);
   sim.d.time = w.t;
   const hp = w.rec.helpers;
@@ -229,10 +284,12 @@ function watchFrame(wall) {
     app.plots.truncate(w.t);
     app.runner.events.list = app.runner.events.list.filter(e => e.t <= w.t + 1e-9);
     rerenderEventLog();
-    app.runner.events.prime();
+    app.runner.events.prime({ quiet: false });
     w.lastSample = w.t;
+    w.prevT = w.t;
   } else {
-    app.runner.events.update();
+    app.runner.events.update(Math.max(0, w.t - prevT));
+    w.prevT = w.t;
     const ev = app.runner.events.take();
     if (ev.length) onEvents(ev);
     if (w.lastSample < 0 || w.t - w.lastSample >= 0.01) { app.plots.sample(sim); w.lastSample = w.t; }
@@ -271,7 +328,7 @@ function stepN(n) {
   for (let i = 0; i < n; i++) {
     r.step();
     app.plots.sample(sim);
-    if (r.k % sub === 0 && app.gaitRunning && app.editors?.length) {
+    if (r.k % sub === 0 && app.runMode === 'gait' && app.editors?.length) {
       for (let leg = 0; leg < 2; leg++) {
         const s = sim.sides[leg], ph = r.gait.legPhase(leg), loaded = sim.footF[leg][2] > 10;
         app.editors[0].pushTrace(leg, ph, sim.q(J.hip(s)), loaded);
@@ -312,7 +369,7 @@ function onEvents(evs) {
     const st = EVENT_STYLE[e.type];
     renderEventItem(ol, e);
     if (st.headline || ['touchdown', 'saturation', 'gst_release'].includes(e.type)) app.scene.flash(e, st);
-    if (app.gaitRunning && app.runner.isKeyframe && (st.headline || e.type === 'touchdown')) {
+    if (app.runMode === 'gait' && (st.headline || e.type === 'touchdown')) {
       app.tlEvents.push({ ph: app.runner.gait.legPhase(0), color: st.color, t: e.t });
       if (app.tlEvents.length > 30) app.tlEvents.shift();
     }
@@ -348,7 +405,7 @@ function humanWhy(why) {
 }
 
 function showCollapse(why) {
-  app.playing = false; updatePlay(); app.collapseShown = true;
+  app.playing = false; updatePlay(); app.collapseShown = true; app.collapseLocked = true;
   const c = $('#collapse');
   c.hidden = false;
   c.innerHTML = '';
@@ -360,9 +417,9 @@ function showCollapse(why) {
   c.append(msg, bRew, bReset, bGo);
   bRew.onclick = () => rewind(1.0);
   bReset.onclick = () => resetSim();
-  bGo.onclick = () => { c.hidden = true; app.playing = true; updatePlay(); };
+  bGo.onclick = () => { c.hidden = true; app.collapseLocked = false; app.playing = true; updatePlay(); };
 }
-function hideCollapse() { $('#collapse').hidden = true; app.collapseShown = false; }
+function hideCollapse() { $('#collapse').hidden = true; app.collapseShown = false; app.collapseLocked = false; }
 
 function rewind(sec) {
   const h = app.runner.history;
@@ -370,7 +427,7 @@ function rewind(sec) {
   app.viewT = Math.max(h.first, app.viewT - sec);
   hideCollapse();
 }
-function reviewing() { return !app.watch && app.viewT < app.sim.time - 1e-9; }
+function reviewing() { return app.runMode !== 'watch' && app.viewT < app.sim.time - 1e-9; }
 
 function branchHere() {
   if (!reviewing()) return;
@@ -404,9 +461,9 @@ function replayFlashes(t0, t1) {
 }
 
 function togglePlay() {
-  if (app.frozen) setFrozen(ctx, false);
+  if (app.runMode === 'frozen') setFrozen(ctx, false);
   app.playing = !app.playing;
-  if (app.playing && app.collapseShown && !reviewing()) return void (app.playing = false, updatePlay());
+  if (app.playing && app.collapseLocked && !reviewing()) return void (app.playing = false, updatePlay());
   updatePlay();
 }
 function updatePlay() { const b = $('#play'); b.textContent = app.playing ? '❚❚ Pause' : '▶ Play'; b.setAttribute('aria-label', app.playing ? 'Pause' : 'Play'); }
@@ -414,7 +471,7 @@ function updatePlay() { const b = $('#play'); b.textContent = app.playing ? '❚
 // ---------------------------------------------------------------- render + loop
 function refreshFrame(force = false) {
   if (app.building || !app.sim) return;
-  if (!app.watch && app.runner.history.n && app.viewT < app.sim.time - 1e-9) {
+  if (app.runMode !== 'watch' && app.runner.history.n && app.viewT < app.sim.time - 1e-9) {
     app.sim.withView(app.runner.history.at(app.viewT), () => drawFrame(force));
   } else drawFrame(force);
 }
@@ -423,12 +480,13 @@ function plotWindow() { return app.speed >= 1 ? 6 : Math.max(0.6, 6 * app.speed)
 
 function drawFrame(force) {
   const F = app.geom.frame();
+  const watching = app.runMode === 'watch';
   app.scene.update(app.sim, F);
   if (!$('#sidecard').hidden) app.side.draw(app.sim, F);
-  if (!$('#drawer').hidden) { app.plots.redraw(app.watch ? undefined : app.viewT, app.watch ? (app.captureWin ?? 6) : plotWindow()); if (!$('#timeline').hidden) app.timeline.draw(); }
+  if (!$('#drawer').hidden) { app.plots.redraw(watching ? undefined : app.viewT, watching ? (app.captureWin ?? 6) : plotWindow()); if (!$('#timeline').hidden) app.timeline.draw(); }
   if (app.editors && !$('#tab-gait').hidden) {
     const g = app.runner.gait;
-    app.editors.forEach(e => { e.cursor = app.gaitRunning ? [g.legPhase(0), g.legPhase(1)] : [-1, -1]; e.draw(); });
+    app.editors.forEach(e => { e.cursor = app.runMode === 'gait' ? [g.legPhase(0), g.legPhase(1)] : [-1, -1]; e.draw(); });
   }
   const now = performance.now();
   if (force || !app.lastDom || now - app.lastDom > 100) {
@@ -440,28 +498,29 @@ function drawFrame(force) {
 }
 
 function updateReadout() {
-  const s = app.sim;
+  const s = app.sim, watching = app.runMode === 'watch';
   let rt = app.rtRatio && app.playing && app.rtRatio < 0.9 * app.speed ? ` · running at ${app.rtRatio.toFixed(2)}×` : '';
   if (app.speed < 1 && !rt) rt = ` · slow motion ${app.speed}×`;
-  const behind = app.watch ? 0 : app.runner.history.last - app.viewT;
+  const behind = watching ? 0 : app.runner.history.last - app.viewT;
   const rev = behind > app.sim.dt + 1e-9;
   $('#branch').hidden = !(rev && !app.playing);
   $('#branch').title = `Discard the ${behind.toFixed(2)} s after this moment and continue the physics from here`;
   $('#transport').classList.toggle('reviewing', rev);
   const sc = $('#transport #scrub'), h = app.runner.history;
-  if (!app.watch && h.n > 1 && document.activeElement !== sc) { sc.min = h.first; sc.max = h.last; sc.step = app.sim.dt; sc.value = app.viewT; }
-  sc.disabled = !!app.watch;
-  const T = app.watch ? s.time : app.viewT, dig = app.speed < 1 || !app.playing ? 3 : 2;
+  if (!watching && h.n > 1 && document.activeElement !== sc) { sc.min = h.first; sc.max = h.last; sc.step = app.sim.dt; sc.value = app.viewT; }
+  sc.disabled = watching;
+  const T = watching ? s.time : app.viewT, dig = app.speed < 1 || !app.playing ? 3 : 2;
   $('#readout').innerHTML = s.mode === 'hung' ? `<b>${T.toFixed(dig)}</b> s${rt}`
     : `<b>${T.toFixed(dig)}</b> s<span class="xv"> · <b>${s.x.toFixed(2)}</b> m · <b>${s.vx.toFixed(2)}</b> m/s</span>${rt}`;
 }
 
 function updateHint() {
   let h = '';
-  if (app.watch) h = '';
-  else if (app.frozen) h = 'Frozen: set joints in the Lab tab. Press Play to let physics take over.';
-  else if (app.mode === 'hung' && !app.touched && !app.gaitRunning) h = 'Drag a motor slider on the left to move a leg. Point at any joint or cable to see what moves it.';
-  else if (app.mode !== 'hung' && !app.gaitRunning) h = 'Start a gait in the Gait tab, then lower the support to let the legs carry the robot.';
+  const motionOn = app.runMode === 'gait' || app.runMode === 'replay';
+  if (app.runMode === 'watch') h = '';
+  else if (app.runMode === 'frozen') h = 'Frozen: set joints in the Lab tab. Press Play to let physics take over.';
+  else if (app.mode === 'hung' && !app.touched && !motionOn) h = 'Drag a motor slider on the left to move a leg. Point at any joint or cable to see what moves it.';
+  else if (app.mode !== 'hung' && !motionOn) h = 'Start a gait in the Gait tab, then lower the support to let the legs carry the robot.';
   else if (app.mode !== 'hung' && app.sim.gantry.fade >= 0.99 && app.sim.time > 3 && !app.touched) h = 'The support still carries most of the weight. Lower it (top left) to let the legs work.';
   $('#hint').textContent = h;
 }
@@ -479,8 +538,8 @@ function frame() {
 
 function advance(wall, now = performance.now()) {
   if (app.building || !app.sim) return;
-  if (app.watch) watchFrame(wall);
-  else if (app.playing && !app.frozen) {
+  if (app.runMode === 'watch') watchFrame(wall);
+  else if (app.playing && app.runMode !== 'frozen') {
     const rate = app.speed * (now < app.slowUntil ? 0.1 : 1), sim = app.sim, dt = sim.dt, sub = ctrlSub(sim);
     const v0 = app.viewT, wasReviewing = reviewing();
     let target = v0 + wall * rate;
@@ -557,17 +616,17 @@ function chrome() {
   $('#hypo').onclick = () => selectTab('lab');
   $('#play').onclick = togglePlay;
   $('#step').onclick = () => {
-    if (app.watch) { app.playing = false; updatePlay(); app.watch.t = Math.min(app.watch.rec.duration, app.watch.t + app.sim.dt); app.watch.dirty = true; return; }
+    if (app.runMode === 'watch') { app.playing = false; updatePlay(); app.watch.t = Math.min(app.watch.rec.duration, app.watch.t + app.sim.dt); app.watch.dirty = true; return; }
     stepView(1);
   };
   $('#stepBack').onclick = () => {
-    if (app.watch) { app.playing = false; updatePlay(); app.watch.t = Math.max(0, app.watch.t - app.sim.dt); app.watch.dirty = true; return; }
+    if (app.runMode === 'watch') { app.playing = false; updatePlay(); app.watch.t = Math.max(0, app.watch.t - app.sim.dt); app.watch.dirty = true; return; }
     stepView(-1);
   };
   $('#branch').onclick = branchHere;
-  $('#transport #scrub').oninput = e => { if (app.watch) return; app.playing = false; updatePlay(); app.viewT = +e.target.value; };
+  $('#transport #scrub').oninput = e => { if (app.runMode === 'watch') return; app.playing = false; updatePlay(); app.viewT = +e.target.value; };
   $('#reset').onclick = () => resetSim();
-  $('#rewind').onclick = () => { if (app.watch) { app.watch.t = Math.max(0, app.watch.t - 1); app.watch.dirty = true; } else rewind(1.0); };
+  $('#rewind').onclick = () => { if (app.runMode === 'watch') { app.watch.t = Math.max(0, app.watch.t - 1); app.watch.dirty = true; } else rewind(1.0); };
   segmented($('#speedSeg'), 's', v => { app.speed = +v; });
   $('#slowmo').onchange = e => { app.slowmo = e.target.checked; };
   $('#drawerBtn').onclick = () => {
@@ -605,7 +664,7 @@ function chrome() {
       getKeys: kind => effectiveGait(app.gait, app.shape, app)[kind],
       getT: () => app.gait.T,
       onChange: (kind, keys) => { applyEditedCurve(app, kind, keys); gaitChanged(); },
-      getCursor: () => (app.gaitRunning && app.runner?.isKeyframe ? app.runner.gait.legPhase(0) : -1),
+      getCursor: () => (app.runMode === 'gait' ? app.runner.gait.legPhase(0) : -1),
       getFeet: () => app.editors?.[0]?.trace || [[], []],
       getEvents: () => app.tlEvents,
       getMaxSpeed: kind => app.sim.noLoadSpeed(app.sim.roles[kind](app.sim.sides[0])),

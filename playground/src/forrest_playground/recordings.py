@@ -1,4 +1,4 @@
-"""Shared recording format (`bundle/recordings/*.json` + `index.json`) and deterministic RL policy recorder.
+"""Shared recording format (`recordings/*.json` + `index.json`) and deterministic RL policy recorder.
 
 forrest-playground-record mujoco/policies/robust_v1 --speed 2.5 --seconds 8
 """
@@ -15,7 +15,7 @@ import numpy as np
 
 from forrest_playground.gait_player import NAMES
 from forrest_playground.model_export import actuator_ids_for_joints
-from forrest_playground.sources import BUNDLE, DEFAULT_ROLLOUTS, Sources, locate, repo_rel
+from forrest_playground.sources import BUNDLE, DEFAULT_ROLLOUTS, USER_RECORDINGS, Sources, locate, repo_rel
 
 FORMAT = "forrest-playground-recording/1"
 INDEX_FORMAT = "forrest-playground-recording-index/1"
@@ -78,10 +78,10 @@ def write_recording(
     contact=None,
     vx=None,
     helpers: dict | None = None,
-    bundle_dir: Path = BUNDLE,
+    recordings_dir: Path = USER_RECORDINGS,
 ) -> Path:
     stem = sanitize_stem(stem)
-    out_dir = bundle_dir / "recordings"
+    out_dir = recordings_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     time = np.asarray(time, float)
     rec = {
@@ -106,12 +106,12 @@ def write_recording(
         }
     path = out_dir / f"{stem}.json"
     path.write_text(json.dumps(rec, separators=(",", ":")), encoding="utf-8")
-    index_add(stem, rec, bundle_dir=bundle_dir)
+    index_add(stem, rec, recordings_dir=recordings_dir)
     return path
 
 
-def index_add(stem: str, rec: dict, *, bundle_dir: Path = BUNDLE) -> Path:
-    out_dir = bundle_dir / "recordings"
+def index_add(stem: str, rec: dict, *, recordings_dir: Path = USER_RECORDINGS) -> Path:
+    out_dir = recordings_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     idx_path = out_dir / "index.json"
     idx = (
@@ -123,6 +123,8 @@ def index_add(stem: str, rec: dict, *, bundle_dir: Path = BUNDLE) -> Path:
     idx["recordings"] = [r for r in idx["recordings"] if r["file"] != f"{stem}.json"]
     t = rec["time"]
     prov = rec.get("provenance") or {}
+    raw_model = prov.get("model") or (prov.get("summary") or {}).get("model")
+    model_id = Path(str(raw_model)).stem if raw_model else None
     idx["recordings"].append(
         {
             "file": f"{stem}.json",
@@ -130,6 +132,7 @@ def index_add(stem: str, rec: dict, *, bundle_dir: Path = BUNDLE) -> Path:
             "kind": rec["kind"],
             "seconds": t[-1] - t[0] if t else 0,
             "has_targets": "targets" in rec,
+            "model": model_id,
             "motor_model": prov.get("motor_model"),
             "note": prov.get("note", ""),
         }
@@ -145,7 +148,7 @@ def record_policy(
     speed: float = 2.5,
     seconds: float = 6.0,
     stem: str | None = None,
-    bundle_dir: Path = BUNDLE,
+    recordings_dir: Path = USER_RECORDINGS,
     src: Sources | None = None,
 ) -> Path | None:
     """Roll out a trained policy deterministically on CPU ForrestEnv and save a playground recording."""
@@ -229,7 +232,7 @@ def record_policy(
         "source": repo_rel(run_dir, src_root),
         "policy": pol_name,
         "checkpoint": ckpt.name,
-        "model": str(cfg.model),
+        "model": Path(str(cfg.model)).stem,
         "speed_cmd": speed,
         "motor_model": motor,
         "note": (
@@ -250,7 +253,7 @@ def record_policy(
         targets={n: tgt_arr[:, i] for i, n in enumerate(NAMES)},
         contact=contacts,
         vx=vx_arr,
-        bundle_dir=bundle_dir,
+        recordings_dir=recordings_dir,
     )
     print(f"wrote {path.name} ({len(t_arr)} frames, {path.stat().st_size / 1e3:.0f} kB, mean {mean_v:.2f} m/s)")
     return path
@@ -268,13 +271,11 @@ def export_rollouts(
         if pdir is None:
             print(f"skip {pol_name}: not found in {src.policies}")
             continue
-        record_policy(pdir, speed=speed, seconds=seconds, bundle_dir=bundle_dir, src=src)
+        record_policy(pdir, speed=speed, seconds=seconds, recordings_dir=bundle_dir / "recordings", src=src)
 
 
 def main() -> None:
-    from forrest_playground.manifest import update_manifest_files
-
-    ap = argparse.ArgumentParser(description="Record a trained Forrest policy into bundle/recordings/.")
+    ap = argparse.ArgumentParser(description="Record a trained Forrest policy into playground/recordings/.")
     ap.add_argument("policy", type=Path, help="policy folder (e.g. mujoco/policies/robust_v1) or checkpoint file")
     ap.add_argument("--speed", type=float, default=2.5, help="commanded forward speed [m/s]")
     ap.add_argument("--seconds", type=float, default=8.0, help="rollout duration [s]")
@@ -282,13 +283,14 @@ def main() -> None:
     args = ap.parse_args()
 
     src = locate()
-    path = record_policy(args.policy.resolve(), speed=args.speed, seconds=args.seconds, stem=args.name, src=src)
-    if path is not None:
-        update_manifest_files(
-            BUNDLE,
-            [path, BUNDLE / "recordings" / "index.json"],
-            notes={f"recordings/{path.name}": f"recorded from {repo_rel(args.policy, src.monorepo)}"},
-        )
+    record_policy(
+        args.policy.resolve(),
+        speed=args.speed,
+        seconds=args.seconds,
+        stem=args.name,
+        recordings_dir=USER_RECORDINGS,
+        src=src,
+    )
 
 
 if __name__ == "__main__":

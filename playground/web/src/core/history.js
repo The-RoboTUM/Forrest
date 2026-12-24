@@ -10,9 +10,9 @@ export class History {
     this.nq = m.nq; this.nv = m.nv; this.nm = hw.motors.length;
     this.cap = Math.ceil(seconds / sim.dt) + 1;
     // per step: time, qpos, qvel, qacc_warmstart, foot forces (6), foot centre x (2), support force,
-    // motor torque / asked torque / envelope limit / heat (per motor), joint torque (per hw joint)
+    // asked torque / envelope limit / heat (per motor), joint torque (per hw joint)
     this.nj = hw.joints.length;
-    this.stride = 1 + this.nq + 2 * this.nv + 6 + 2 + 1 + 4 * this.nm + this.nj;
+    this.stride = 1 + this.nq + 2 * this.nv + 6 + 2 + 1 + 3 * this.nm + this.nj;
     this.buf = new Float64Array(this.cap * this.stride);
     this.extra = new Array(this.cap); // runner state (gait clock, last targets) for resuming
     this.clear();
@@ -39,7 +39,6 @@ export class History {
     b.set(s.footF[0], o); b.set(s.footF[1], o + 3); o += 6;
     b[o++] = s.footX[0]; b[o++] = s.footX[1];
     b[o++] = s.gantry.force;
-    b.set(hw.tau, o); o += this.nm;
     b.set(hw.want, o); o += this.nm;
     b.set(hw.lim, o); o += this.nm;
     b.set(hw.heat, o); o += this.nm;
@@ -63,8 +62,8 @@ export class History {
     let p = o + 1;
     const take = n => { const v = b.subarray(p, p + n); p += n; return v; };
     const qpos = take(this.nq), qvel = take(this.nv), warm = take(this.nv), footF = take(6), footX = take(2), gantry = take(1)[0];
-    const tau = take(this.nm), want = take(this.nm), lim = take(this.nm), heat = take(this.nm), jtau = take(this.nj);
-    return { time: b[o], qpos, qvel, warm, footF, footX, gantry, hw: { tau, want, lim, heat, jtau }, extra: this.extra[this._slot(i)] };
+    const want = take(this.nm), lim = take(this.nm), heat = take(this.nm), jtau = take(this.nj);
+    return { time: b[o], qpos, qvel, warm, footF, footX, gantry, hw: { want, lim, heat, jtau }, extra: this.extra[this._slot(i)] };
   }
 
   /**
@@ -83,7 +82,7 @@ export class History {
     return {
       time: t, qpos: mix(A.qpos, B.qpos), qvel: mix(A.qvel, B.qvel), footF: mix(A.footF, B.footF), footX: mix(A.footX, B.footX),
       gantry: A.gantry + (B.gantry - A.gantry) * f,
-      hw: { tau: mix(A.hw.tau, B.hw.tau), want: mix(A.hw.want, B.hw.want), lim: mix(A.hw.lim, B.hw.lim), heat: mix(A.hw.heat, B.hw.heat), jtau: mix(A.hw.jtau, B.hw.jtau) },
+      hw: { want: mix(A.hw.want, B.hw.want), lim: mix(A.hw.lim, B.hw.lim), heat: mix(A.hw.heat, B.hw.heat), jtau: mix(A.hw.jtau, B.hw.jtau) },
       extra: A.extra,
     };
   }

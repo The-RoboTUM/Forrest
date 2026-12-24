@@ -101,9 +101,11 @@ export class ForrestSim {
       dv.qpos.set(frame.qpos); dv.qvel.set(frame.qvel); dv.time = frame.time;
       dv.qfrc_applied.fill(0);
       for (let i = 0; i < this.hw.da.length; i++) dv.qfrc_applied[this.hw.da[i]] = frame.hw.jtau[i];
-      // First forward pass computes geom poses for switchTendons(), second pass solves constraints with active tendons.
+      if (this.mode !== 'hung' && frame.gantry) dv.qfrc_applied[this.dadr('base_tz')] += frame.gantry;
+      // First forward pass computes geom poses & ten_J for switchTendons() and _virtualPulls(); second pass solves constraints.
       mj.mj_forward(this.m, dv);
       this.switchTendons();
+      this._virtualPulls();
       mj.mj_forward(this.m, dv);
       this.footF[0].set(frame.footF.subarray(0, 3)); this.footF[1].set(frame.footF.subarray(3, 6));
       this.footX[0] = frame.footX[0]; this.footX[1] = frame.footX[1];
@@ -166,10 +168,8 @@ export class ForrestSim {
       qa: [], da: [],
       kdScale: new Float64Array(hw.joints.length).fill(1),
       heat: new Float64Array(hw.motors.length),
-      tau: new Float64Array(hw.motors.length),
       want: new Float64Array(hw.motors.length),
       lim: new Float64Array(hw.motors.length),
-      speed: new Float64Array(hw.motors.length),
       jtau: new Float64Array(hw.joints.length),
     };
     for (const jn of hw.joints) {
@@ -230,7 +230,7 @@ export class ForrestSim {
     this.hw.joints.forEach((jn, i) => { this.targets[i] = d.qpos[this.hw.qa[i]]; });
     for (let i = 0; i < m.nu; i++) d.ctrl[i] = 0;
     this.hw.kdScale.fill(1);
-    this.hw.heat.fill(0); this.hw.tau.fill(0); this.hw.want.fill(0); this.hw.lim.fill(0); this.hw.jtau.fill(0);
+    this.hw.heat.fill(0); this.hw.want.fill(0); this.hw.lim.fill(0); this.hw.jtau.fill(0);
     if (this.gantry && this.gantry.z == null) this.gantry.z = P.base_z0;
     this.hit = null;
     mj.mj_forward(m, d);
@@ -325,7 +325,7 @@ export class ForrestSim {
     const scale = avail / peak;
     let lim = peak * scale;
     if (tau * speed > 0) lim = this._envelope(mt, speed) * scale;
-    hw.want[mi] = tau; hw.lim[mi] = lim; hw.speed[mi] = speed;
+    hw.want[mi] = tau; hw.lim[mi] = lim;
     return Math.min(Math.max(tau, -lim), lim);
   }
 
@@ -344,7 +344,7 @@ export class ForrestSim {
       if (kind === 0) {
         const t1 = this._motor(m1, ta, qa);
         d.qfrc_applied[hw.da[ja]] += t1;
-        hw.jtau[ja] = t1; hw.tau[m1] = t1;
+        hw.jtau[ja] = t1;
         hw.heat[m1] += dt / hw.motors[m1].tau_th * (t1 * t1 - hw.heat[m1]);
       } else {
         const qb = d.qvel[hw.da[jb]];
@@ -354,7 +354,6 @@ export class ForrestSim {
         d.qfrc_applied[hw.da[ja]] += t1 + t2;
         d.qfrc_applied[hw.da[jb]] += t1 - t2;
         hw.jtau[ja] = t1 + t2; hw.jtau[jb] = t1 - t2;
-        hw.tau[m1] = t1; hw.tau[m2] = t2;
         hw.heat[m1] += dt / hw.motors[m1].tau_th * (t1 * t1 - hw.heat[m1]);
         hw.heat[m2] += dt / hw.motors[m2].tau_th * (t2 * t2 - hw.heat[m2]);
       }

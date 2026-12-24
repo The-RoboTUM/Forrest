@@ -109,13 +109,15 @@ export class KeyframeGait {
     const sim = this.sim, d = sim.d, J = sim.roles;
     this.phase = L.phase0; this.launched = true;
     if (L.set_pose ?? true) {
+      const p0 = this.G.phase0 ?? 0;
       sim.sides.forEach((s, leg) => {
-        const ph = L.phase0 + 0.5 * leg;
+        const ph = L.phase0 + p0 + 0.5 * leg;
         d.qpos[sim.qadr(J.hip(s))] = sample(this.c_hip, ph)[0];
         const w = sample(this.c_winch, ph)[0];
         d.qpos[sim.qadr(J.winch(s))] = w;
         sim.syncSpool(s);
       });
+      sim.applyPulleyLock();
     }
     if (sim.mode !== 'hung') {
       d.qpos[sim.qadr('base_tz')] += L.dz ?? 0;

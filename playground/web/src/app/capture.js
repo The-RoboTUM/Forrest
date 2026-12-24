@@ -9,7 +9,7 @@ export async function captureWatch(ctx, { slow = 10, fps = 30, id } = {}) {
   const rec = w.rec;
   id = (id || rec.title).replace(/[^\w.-]+/g, '_').slice(0, 80) + `_x${slow}`;
   app.playing = false; ctx.updatePlay();
-  app.plots.clear(); app.runner.events.reset(); $('#eventlog ol').innerHTML = ''; w.lastSample = -1;
+  app.plots.clear(); app.runner.events.reset(); $('#eventlog ol').innerHTML = ''; w.lastSample = -1; w.prevT = 0;
   const dt = 1 / (fps * slow), n = Math.floor(rec.duration / dt) + 1;
   app.captureWin = Math.min(6, Math.max(1, rec.duration));
   const qid = encodeURIComponent(id);

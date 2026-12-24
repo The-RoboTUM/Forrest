@@ -24,13 +24,11 @@ from forrest_playground.model_export import actuator_ids_for_joints, discover_le
 from forrest_playground.sources import ModelEntry, Sources
 
 
-def _write_resolved_xml(
-    entry: ModelEntry, out_dir: Path, mode: str = "planar", torso_spring: float = 0.0
-) -> tuple[Path, str]:
+def _write_resolved_xml(entry: ModelEntry, out_dir: Path, mode: str = "planar") -> tuple[Path, str]:
     root = ET.parse(entry.xml).getroot()
     root.find("compiler").set("meshdir", str(entry.meshes))
-    base_name = replace_root_for_mode(root, mode, torso_spring=torso_spring)
-    out = out_dir / f"{entry.id}_{mode}{f'_k{torso_spring:g}' if torso_spring else ''}.xml"
+    base_name = replace_root_for_mode(root, mode)
+    out = out_dir / f"{entry.id}_{mode}.xml"
     out.write_text(ET.tostring(root, encoding="unicode"), encoding="utf-8")
     return out, base_name
 
@@ -40,7 +38,6 @@ class Plant:
         self,
         src: Sources,
         mode: str = "planar",
-        torso_spring: float = 0.0,
         ctrl_substeps: int = 10,
         timestep: float | None = None,
         motor_model: str = "hardware_v1",
@@ -49,11 +46,11 @@ class Plant:
     ):
         self.src = src
         entry = src.entry(model) if model else src.discover_models()[0]
-        self.mode, self.torso_spring, self.ctrl_substeps = mode, torso_spring, ctrl_substeps
+        self.mode, self.ctrl_substeps = mode, ctrl_substeps
         cfg = EnvCfg()
         with tempfile.TemporaryDirectory(prefix="forrest_rig_") as tmp_dir:
             tmp_root = Path(tmp_dir)
-            xml_path, base_name = _write_resolved_xml(entry, tmp_root, mode, torso_spring)
+            xml_path, base_name = _write_resolved_xml(entry, tmp_root, mode)
             free_path, _ = _write_resolved_xml(entry, tmp_root, "free")
             self.sim = WarpSim(
                 1,
