@@ -15,7 +15,7 @@ jobs:
           cache: pip
       - name: Install
         run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install "torch<2.16" --index-url https://download.pytorch.org/whl/cpu
           pip install -e "./tendons[viz,dev]"
       # No lint step yet: the code imported from IsaacNext does not pass ruff (47 findings).
       - name: Tests
@@ -31,7 +31,7 @@ jobs:
           cache: pip
       - name: Install
         run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install "torch<2.16" --index-url https://download.pytorch.org/whl/cpu
           pip install -e "./tendons[viz]" -e "./mujoco[mesh,dev]"
       - name: Lint
         working-directory: mujoco
@@ -45,3 +45,39 @@ jobs:
       - name: Fast tests
         working-directory: mujoco
         run: pytest -m "not slow"
+
+  playground:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: playground/web/package-lock.json
+      - name: Install Python packages
+        run: |
+          pip install "torch<2.16" --index-url https://download.pytorch.org/whl/cpu
+          pip install -e "./tendons[viz]" -e "./mujoco[mesh]" -e "./playground[dev]"
+      - name: Lint & format
+        working-directory: playground
+        run: ruff check src tests && ruff format --check src tests
+      - name: Decimated meshes
+        run: forrest-decimate-meshes
+      - name: Python unit tests
+        working-directory: playground
+        run: pytest
+      - name: Build & verify bundle
+        run: |
+          forrest-playground-build
+          forrest-playground-check --strict
+      - name: Web tests & build
+        working-directory: playground/web
+        run: |
+          npm ci
+          npm test
+          npm run build

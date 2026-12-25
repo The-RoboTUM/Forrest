@@ -1,0 +1,23 @@
+{
+  "name": "forrest-gait-playground",
+  "version": "1.0.0",
+  "description": "Browser workbench for inspecting Forrest models, RL policies, and keyframe gaits in MuJoCo WASM",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node tests/parity.mjs && node tests/resume_exact.mjs && node tests/run_gait.mjs v5e 5 && node tests/core_checks.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@mujoco/mujoco": "4.0.1",
+    "three": "0.187.0",
+    "uplot": "1.6.32"
+  },
+  "devDependencies": {
+    "vite": "8.4.0"
+  },
+  "private": true
+}
