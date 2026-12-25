@@ -14,6 +14,8 @@ def test_sanitize_stem():
     assert sanitize_stem("../evil") == "evil"
     with pytest.raises(ValueError):
         sanitize_stem("...")
+    with pytest.raises(ValueError):
+        sanitize_stem("..index.")
 
 
 def test_validate_recording():

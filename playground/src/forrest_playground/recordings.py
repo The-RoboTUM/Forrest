@@ -32,7 +32,7 @@ def pitch_from_quat(q) -> float:
 
 def sanitize_stem(name: str) -> str:
     clean = re.sub(r"[^\w.-]+", "_", name).strip("._")
-    if not clean:
+    if not clean or clean.lower() == "index":
         raise ValueError(f"invalid recording name: {name!r}")
     return clean
 

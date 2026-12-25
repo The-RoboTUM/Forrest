@@ -159,6 +159,7 @@ function resetSim({ keepSource = false } = {}) {
 function setGaitFromPreset(name) {
   app.gaitName = name;
   app.gait = { ...gaitDefaults(A.robot.conventions), ...structuredClone(A.gaits[name]) };
+  if (!(Number.isFinite(app.gait.T_start) && app.gait.T_start > 0)) app.gait.T_start = app.gait.T;
   app.shape = defaultShape();
   app.launchOn = !!app.gait.launch;
   app.gateOn = !!app.gait.gate;
